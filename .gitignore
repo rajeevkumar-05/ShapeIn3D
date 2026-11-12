@@ -1,0 +1,42 @@
+# Python virtual environments
+.venv/
+venv/
+env/
+
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Environment files (keep .env.example)
+.env
+.env.*
+!.env.example
+
+# Node
+node_modules/
+
+# Build outputs
+build/
+dist/
+*.egg-info/
+.eggs/
+out/
+.next/
+
+# Logs and temporary files
+*.log
+*.tmp
+*.temp
+*.swp
+.cache/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
