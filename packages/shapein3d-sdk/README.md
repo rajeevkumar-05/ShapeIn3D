@@ -15,8 +15,11 @@ Implemented:
   - An exception hierarchy with `ShapeIn3DError` as the base class.
   - Configuration management through the validated, immutable `ShapeIn3DConfig`.
   - A logging helper, `get_logger()`, that never configures the application's root logger.
+- `shapein3d.contracts` provides the contract foundation:
+  - `ContractModel`, a Pydantic v2 base class. Contract models are immutable and reject unknown fields, NaN and infinity.
+  - Shared enums: `LengthUnit`, `MeasurementStatus`, `MeasurementMethod`, `DimensionKind` and `ExportFormat`.
 
-Not yet implemented: every other module listed below is empty scaffolding.
+Not yet implemented: the contract models themselves (references, objects, measurements, analysis results, generation requests). Every other module listed below is still under development and currently empty scaffolding.
 
 ## Installation
 
@@ -26,7 +29,7 @@ From the repository root, inside the project virtual environment:
 .\.venv\Scripts\python.exe -m pip install -e .\packages\shapein3d-sdk
 ```
 
-The SDK requires Python 3.12 or later and currently has no runtime dependencies.
+The SDK requires Python 3.12 or later. Its only runtime dependency is Pydantic v2 (`pydantic>=2,<3`), which pip installs automatically. Pydantic is used by the `contracts` layer only; `core` uses the standard library and does not import Pydantic.
 
 ## Module organization
 
@@ -35,7 +38,7 @@ The public import namespace is `shapein3d`. Source code lives under `src/shapein
 | Module | Responsibility |
 |---|---|
 | `core` | Shared foundations: errors, configuration, logging (implemented) |
-| `contracts` | Data structures exchanged between modules |
+| `contracts` | Data structures exchanged between modules (foundation implemented) |
 | `ingestion` | Loading and normalizing input references |
 | `intelligence` | Analysis of inputs and design intent |
 | `providers` | Adapters for external services such as AI models |

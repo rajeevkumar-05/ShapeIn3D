@@ -8,7 +8,9 @@ version = "0.1.0"
 description = "Reusable AI-powered 3D design SDK"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "pydantic>=2,<3",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/shapein3d"]
