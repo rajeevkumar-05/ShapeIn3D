@@ -6,7 +6,17 @@ The SDK does not depend on any application. Applications depend on the SDK.
 
 ## Status
 
-Early development (version 0.1.0). The package installs and imports, but no features are implemented yet. The modules below describe the planned organization.
+Early development (version 0.1.0).
+
+Implemented:
+
+- The SDK is an installable Python package.
+- `shapein3d.core` provides:
+  - An exception hierarchy with `ShapeIn3DError` as the base class.
+  - Configuration management through the validated, immutable `ShapeIn3DConfig`.
+  - A logging helper, `get_logger()`, that never configures the application's root logger.
+
+Not yet implemented: every other module listed below is empty scaffolding.
 
 ## Installation
 
@@ -22,9 +32,9 @@ The SDK requires Python 3.12 or later and currently has no runtime dependencies.
 
 The public import namespace is `shapein3d`. Source code lives under `src/shapein3d/`.
 
-| Module | Planned responsibility |
+| Module | Responsibility |
 |---|---|
-| `core` | Shared foundations: errors, configuration, common utilities |
+| `core` | Shared foundations: errors, configuration, logging (implemented) |
 | `contracts` | Data structures exchanged between modules |
 | `ingestion` | Loading and normalizing input references |
 | `intelligence` | Analysis of inputs and design intent |
