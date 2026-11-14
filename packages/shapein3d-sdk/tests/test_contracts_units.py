@@ -4,24 +4,27 @@ from enum import StrEnum
 from pydantic import ValidationError as PydanticValidationError
 
 from shapein3d.contracts import (
+    CalibrationKind,
     ContractModel,
     DimensionKind,
     ExportFormat,
     LengthUnit,
+    MarkerDictionary,
     MeasurementMethod,
     MeasurementStatus,
+    ReferenceKind,
+    ReferenceSizeStatus,
 )
 
 EXPECTED_VALUES: dict[type[StrEnum], list[str]] = {
     LengthUnit: ["mm", "cm", "m", "in", "ft"],
-    MeasurementStatus: ["estimated", "user_provided", "verified"],
+    MeasurementStatus: ["estimated", "user_provided", "verified", "nominal"],
     MeasurementMethod: [
-        "image_estimate",
-        "image_scale_reference",
-        "video_estimate",
+        "single_view_estimate",
+        "planar_reference",
         "user_input",
-        "specification",
         "physical_measurement",
+        "specification",
     ],
     DimensionKind: [
         "length",
@@ -33,7 +36,20 @@ EXPECTED_VALUES: dict[type[StrEnum], list[str]] = {
         "depth",
     ],
     ExportFormat: ["STL", "OBJ", "GLB", "STEP"],
+    ReferenceKind: ["rectangle", "fiducial_marker"],
+    ReferenceSizeStatus: ["nominal", "user_provided", "verified"],
+    MarkerDictionary: [
+        "aruco_4x4_50",
+        "aruco_5x5_100",
+        "aruco_6x6_250",
+        "aruco_original",
+        "apriltag_36h11",
+    ],
+    CalibrationKind: ["plane_homography"],
 }
+
+# MeasurementMethod values replaced in Task 004B. They must no longer parse.
+REMOVED_METHOD_VALUES = ("image_estimate", "image_scale_reference", "video_estimate")
 
 
 class UnitHolder(ContractModel):
@@ -49,7 +65,7 @@ class UnitHolder(ContractModel):
 VALID_HOLDER = {
     "unit": "cm",
     "status": "estimated",
-    "method": "image_estimate",
+    "method": "single_view_estimate",
     "dimension": "height",
     "export_format": "STL",
 }
@@ -86,21 +102,59 @@ class EnumValueTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     enum_type(value)
 
+    def test_removed_method_values_are_rejected(self) -> None:
+        for value in REMOVED_METHOD_VALUES:
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    MeasurementMethod(value)
+
+
+class NominalStatusTests(unittest.TestCase):
+    def test_nominal_member(self) -> None:
+        self.assertIs(MeasurementStatus("nominal"), MeasurementStatus.NOMINAL)
+        self.assertEqual(MeasurementStatus.NOMINAL, "nominal")
+
+    def test_nominal_is_distinct_from_other_statuses(self) -> None:
+        others = set(MeasurementStatus) - {MeasurementStatus.NOMINAL}
+        self.assertNotIn(MeasurementStatus.NOMINAL, others)
+        self.assertEqual(len(others), 3)
+
+    def test_nominal_in_contract_field_and_json(self) -> None:
+        holder = UnitHolder(**{**VALID_HOLDER, "status": "nominal"})
+        self.assertIs(holder.status, MeasurementStatus.NOMINAL)
+        self.assertEqual(holder.model_dump(mode="json")["status"], "nominal")
+        restored = UnitHolder.model_validate_json(holder.model_dump_json())
+        self.assertIs(restored.status, MeasurementStatus.NOMINAL)
+
+    def test_schema_lists_nominal(self) -> None:
+        schema = UnitHolder.model_json_schema()
+        self.assertEqual(
+            schema["$defs"]["MeasurementStatus"]["enum"],
+            ["estimated", "user_provided", "verified", "nominal"],
+        )
+
 
 class EnumFieldTests(unittest.TestCase):
     def test_string_values_are_converted_to_members(self) -> None:
         holder = UnitHolder(**VALID_HOLDER)
         self.assertIs(holder.unit, LengthUnit.CM)
         self.assertIs(holder.status, MeasurementStatus.ESTIMATED)
-        self.assertIs(holder.method, MeasurementMethod.IMAGE_ESTIMATE)
+        self.assertIs(holder.method, MeasurementMethod.SINGLE_VIEW_ESTIMATE)
         self.assertIs(holder.dimension, DimensionKind.HEIGHT)
         self.assertIs(holder.export_format, ExportFormat.STL)
+
+    def test_every_method_is_accepted_by_contracts(self) -> None:
+        for method in MeasurementMethod:
+            with self.subTest(method=method.value):
+                holder = UnitHolder(**{**VALID_HOLDER, "method": method.value})
+                self.assertIs(holder.method, method)
 
     def test_invalid_values_are_rejected_by_contracts(self) -> None:
         for field, value in (
             ("unit", "inch"),
             ("status", "guessed"),
             ("method", "lidar"),
+            ("method", "image_estimate"),
             ("dimension", "volume"),
             ("export_format", "stl"),
         ):
