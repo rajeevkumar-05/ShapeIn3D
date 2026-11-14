@@ -96,6 +96,18 @@ class ImmutabilityTests(unittest.TestCase):
         self.assertEqual(first, second)
         self.assertEqual(hash(first), hash(second))
 
+    def test_instances_with_mutable_values_are_not_hashable(self) -> None:
+        class ListContract(ContractModel):
+            items: list[str]
+
+        class DictContract(ContractModel):
+            data: dict[str, int]
+
+        for instance in (ListContract(items=["a"]), DictContract(data={"a": 1})):
+            with self.subTest(contract=type(instance).__name__):
+                with self.assertRaises(TypeError):
+                    hash(instance)
+
 
 class NonFiniteNumberTests(unittest.TestCase):
     def test_python_nan_and_infinity_are_rejected(self) -> None:
