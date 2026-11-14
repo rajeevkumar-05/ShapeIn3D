@@ -15,6 +15,7 @@ from shapein3d.contracts import (
     ReferenceKind,
     ReferenceSizeStatus,
 )
+from shapein3d.contracts.units import MediaKind, MediaSourceKind
 
 EXPECTED_VALUES: dict[type[StrEnum], list[str]] = {
     LengthUnit: ["mm", "cm", "m", "in", "ft"],
@@ -46,6 +47,14 @@ EXPECTED_VALUES: dict[type[StrEnum], list[str]] = {
         "apriltag_36h11",
     ],
     CalibrationKind: ["plane_homography"],
+    MediaKind: ["image", "video", "document"],
+    MediaSourceKind: ["upload", "url"],
+}
+
+# Member names and values of the media enums, in definition order.
+MEDIA_ENUM_MEMBERS: dict[type[StrEnum], list[tuple[str, str]]] = {
+    MediaKind: [("IMAGE", "image"), ("VIDEO", "video"), ("DOCUMENT", "document")],
+    MediaSourceKind: [("UPLOAD", "upload"), ("URL", "url")],
 }
 
 # MeasurementMethod values replaced in Task 004B. They must no longer parse.
@@ -69,6 +78,13 @@ VALID_HOLDER = {
     "dimension": "height",
     "export_format": "STL",
 }
+
+
+class MediaHolder(ContractModel):
+    """Contract with one field per media enum, used to check validation."""
+
+    kind: MediaKind
+    source: MediaSourceKind
 
 
 class EnumValueTests(unittest.TestCase):
@@ -169,6 +185,66 @@ class EnumFieldTests(unittest.TestCase):
         holder = UnitHolder(**VALID_HOLDER)
         self.assertEqual(holder.model_dump(mode="json"), VALID_HOLDER)
         self.assertEqual(UnitHolder.model_validate_json(holder.model_dump_json()), holder)
+
+
+class MediaEnumTests(unittest.TestCase):
+    def test_members_have_exact_names_and_values(self) -> None:
+        for enum_type, expected in MEDIA_ENUM_MEMBERS.items():
+            with self.subTest(enum=enum_type.__name__):
+                self.assertEqual(
+                    [(member.name, member.value) for member in enum_type], expected
+                )
+
+    def test_no_additional_members_or_aliases(self) -> None:
+        for enum_type, expected in MEDIA_ENUM_MEMBERS.items():
+            with self.subTest(enum=enum_type.__name__):
+                # __members__ also lists aliases, which iteration skips.
+                self.assertEqual(
+                    list(enum_type.__members__), [name for name, _ in expected]
+                )
+                self.assertEqual(len(enum_type), len(expected))
+
+    def test_members_are_strings(self) -> None:
+        for enum_type, expected in MEDIA_ENUM_MEMBERS.items():
+            for name, value in expected:
+                with self.subTest(enum=enum_type.__name__, name=name):
+                    member = enum_type[name]
+                    self.assertIsInstance(member, str)
+                    self.assertIs(enum_type(value), member)
+                    self.assertEqual(member, value)
+                    self.assertEqual(f"{member}", value)
+
+    def test_unknown_values_are_rejected(self) -> None:
+        for enum_type, value in (
+            (MediaKind, "audio"),
+            (MediaKind, "model"),
+            (MediaKind, "IMAGE"),
+            (MediaKind, "Image"),
+            (MediaKind, ""),
+            (MediaSourceKind, "file"),
+            (MediaSourceKind, "uri"),
+            (MediaSourceKind, "URL"),
+            (MediaSourceKind, ""),
+        ):
+            with self.subTest(enum=enum_type.__name__, value=value):
+                with self.assertRaises(ValueError):
+                    enum_type(value)
+
+    def test_contract_fields_accept_values_and_serialize_to_them(self) -> None:
+        holder = MediaHolder(kind="document", source="url")
+        self.assertIs(holder.kind, MediaKind.DOCUMENT)
+        self.assertIs(holder.source, MediaSourceKind.URL)
+        self.assertEqual(
+            holder.model_dump(mode="json"), {"kind": "document", "source": "url"}
+        )
+        self.assertEqual(MediaHolder.model_validate_json(holder.model_dump_json()), holder)
+        for field, value in (("kind", "audio"), ("source", "file")):
+            with self.subTest(field=field, value=value):
+                with self.assertRaises(PydanticValidationError) as ctx:
+                    MediaHolder(**{"kind": "image", "source": "upload", field: value})
+                self.assertEqual(
+                    {error["type"] for error in ctx.exception.errors()}, {"enum"}
+                )
 
 
 if __name__ == "__main__":

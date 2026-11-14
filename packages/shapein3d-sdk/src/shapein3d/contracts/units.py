@@ -154,3 +154,26 @@ class CalibrationKind(StrEnum):
 
     PLANE_HOMOGRAPHY = "plane_homography"
     """A projective mapping between an image and one reference plane."""
+
+
+class MediaKind(StrEnum):
+    """Which kind of media an input contains."""
+
+    IMAGE = "image"
+    """A still image, such as a photo or a scan."""
+
+    VIDEO = "video"
+    """A video recording, made of a sequence of frames."""
+
+    DOCUMENT = "document"
+    """A document, such as a technical drawing or a datasheet."""
+
+
+class MediaSourceKind(StrEnum):
+    """Where the content of a media input comes from."""
+
+    UPLOAD = "upload"
+    """Content sent directly to ShapeIn3D, such as an uploaded file."""
+
+    URL = "url"
+    """Content available at a URL."""

@@ -23,21 +23,24 @@ from shapein3d.contracts._base import ContractModel, NonEmptyStr
 
 
 class MediaRef(ContractModel):
-    """Pointer to one media input, or to one frame of a video input.
+    """Pointer to one image input, or to one frame of a video input.
 
-    Only the identifier is stored. Whether the input exists, and whether it
-    is a video when a frame index is given, is checked by the higher-level
-    contract that contains the media inputs.
+    A MediaRef names an image, with ``frame_index`` None, or a frame of a
+    video, with ``frame_index`` set. Documents are not referenced through a
+    MediaRef. Only the identifier is stored: whether the input exists, is an
+    image or a video, and has the referenced frame is checked by the
+    contract that holds the media inputs (AnalysisResult rules A2, A4 and
+    A5).
     """
 
     input_id: UUID = Field(
-        description="Identifier of the media input: an image, video or web page."
+        description="Identifier of the media input: an image or a video."
     )
     frame_index: Annotated[int, Field(strict=True, ge=0)] | None = Field(
         default=None,
         description=(
-            "Zero-based index of the frame within a video input. None for "
-            "still images and other inputs that have no frames."
+            "Zero-based index of the frame within a video input. Required for "
+            "videos and None for images."
         ),
     )
 

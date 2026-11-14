@@ -154,6 +154,17 @@ class SchemaTests(unittest.TestCase):
         )
 
 
+class MediaRefDocumentationTests(unittest.TestCase):
+    def test_media_ref_describes_images_and_video_frames_only(self) -> None:
+        schema = MediaRef.model_json_schema()
+        texts = [schema["description"], *(field["description"] for field in schema["properties"].values())]
+        for text in texts:
+            with self.subTest(text=text[:40]):
+                self.assertNotIn("web page", text)
+        self.assertIn("image or a video", schema["properties"]["input_id"]["description"])
+        self.assertIn("Documents are not referenced", schema["description"])
+
+
 class ExportTests(unittest.TestCase):
     def test_common_types_are_exported(self) -> None:
         for name in ("MediaRef", "ImageSize", "Point2D", "ProducerInfo"):
