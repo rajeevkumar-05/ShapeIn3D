@@ -177,3 +177,29 @@ class MediaSourceKind(StrEnum):
 
     URL = "url"
     """Content available at a URL."""
+
+
+class OperationKind(StrEnum):
+    """Which kind of processing step an operation records."""
+
+    DETECTION = "detection"
+    """A machine step that looks for targets in one image."""
+
+    REVIEW = "review"
+    """A human step that confirms or rejects earlier results."""
+
+
+class RecordOrigin(StrEnum):
+    """Who produced a record, as recorded by the operation that produced it."""
+
+    MACHINE = "machine"
+    """Produced by a detection operation."""
+
+    HUMAN = "human"
+    """Produced by a review operation."""
+
+    UNATTRIBUTED = "unattributed"
+    """No operation produced the record, so its origin is not recorded.
+
+    This says nothing about who made it. Records created before operations
+    existed are unattributed, and are not assumed to be human or machine."""

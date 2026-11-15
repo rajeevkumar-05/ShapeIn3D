@@ -35,6 +35,8 @@ EXPECTED_EXPORTS = {
     "MeasurementStatus",
     "MediaKind",
     "MediaSourceKind",
+    "OperationKind",
+    "RecordOrigin",
     "ReferenceKind",
     "ReferenceSizeStatus",
     # Measurements
@@ -70,6 +72,18 @@ EXPECTED_EXPORTS = {
     "Detection",
     # Analysis
     "AnalysisResult",
+    # Operations
+    "ImageRendition",
+    "Operation",
+    # Provenance queries
+    "producing_operation",
+    "record_origin",
+    "trace_sources",
+    # Tasks and confidence policy
+    "AnalysisTask",
+    "ConfidencePolicy",
+    "ConfidenceRule",
+    "compute_task_sha256",
 }
 
 UNIONS = {
