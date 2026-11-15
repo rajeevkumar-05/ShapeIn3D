@@ -15,8 +15,8 @@ AnalysisResult checks the links between its parts.
 
 Cross-contract rules
 --------------------
-A1  Every ``id`` is unique across media inputs, targets, detections and
-    the four measurement set collections.
+A1  Every ``id`` is unique across media inputs, targets, detections,
+    operations and the four measurement set collections.
 A2  Every MediaRef names a media input: ``observation.media``,
     ``SingleViewEstimateProvenance.media`` and ``detection.media``.
 A3  A ``SpecificationProvenance.input_id``, when given, names a media input.
@@ -32,6 +32,28 @@ A8  Every ``detection.target_id`` names a target.
 A9  Every ``target.parent_id`` names another target, and parent links form
     no cycle. A target that is its own parent is reported as such, not as
     a cycle; each longer cycle is reported once.
+A10 Every operation input and output names exactly one record, in a
+    collection that the operation kind may use. A detection operation reads
+    one image from ``media_inputs`` and writes ``targets`` and
+    ``detections``. A review operation reads and writes ``detections``.
+    When the image has a known ``image_size``, it equals the size of the
+    operation's rendition. The Operation contract itself guarantees that the
+    rendition names the input image.
+A11 A record is the output of at most one operation. Every detection that a
+    detection operation produced names a target that the same operation
+    produced. Records that no operation produced stay valid.
+A12 Provenance has no cycle. A record depends on the inputs of the operation
+    that produced it, and following those links never returns to a record.
+    Cycles are found by a depth-first search; each link that closes a cycle
+    is reported once, as one issue on the operation that produced the first
+    record of the cycle.
+
+The operation rules cover the record types that exist today. Operations
+cannot yet name candidates, review requests or reviews, and the rules that
+need them are not implemented: a review operation's exact inputs and its
+replacement outputs, candidates and their evidence, and the requirement that
+those records have exactly one producer. A review operation is checked only
+for the links described by A10 to A12.
 
 All checks are exact. A MediaRef whose input ID occurs more than once
 among the media inputs is ambiguous: A1 reports the duplicate and A4 to A6
@@ -82,7 +104,10 @@ from shapein3d.contracts.measurements import (
     SpecificationProvenance,
 )
 from shapein3d.contracts.media import DocumentInput, ImageInput, MediaInput
+from shapein3d.contracts.operations import Operation
+from shapein3d.contracts.provenance import _find_cycles
 from shapein3d.contracts.targets import Detection, Target
+from shapein3d.contracts.units import OperationKind
 
 _COLLECTION_ORDER = (
     "media_inputs",
@@ -92,8 +117,21 @@ _COLLECTION_ORDER = (
     "measurement_set.observations",
     "measurement_set.calibrations",
     "measurement_set.measurements",
+    "operations",
 )
-"""Every collection holding identified entities, in issue-sorting order."""
+"""Every collection holding identified entities, in issue-sorting order.
+
+New collections are appended, so issues about existing collections keep their
+order."""
+
+_OPERATION_COLLECTIONS: dict[OperationKind, tuple[tuple[str, ...], tuple[str, ...]]] = {
+    OperationKind.DETECTION: (("media_inputs",), ("targets", "detections")),
+    OperationKind.REVIEW: (("detections",), ("detections",)),
+}
+"""Collections an operation kind may read and write, as (inputs, outputs).
+
+Only record types that exist today are listed. Candidates, review requests and
+reviews are added here when their contracts exist."""
 
 
 def _size_text(size: ImageSize) -> str:
@@ -137,6 +175,13 @@ class AnalysisResult(ContractModel):
     producer: ProducerInfo | None = Field(
         default=None, description="Software, model or service that produced the result."
     )
+    operations: tuple[Operation, ...] = Field(
+        default=(),
+        description=(
+            "The processing steps that produced records in this result, each "
+            "naming the records it read and wrote. Empty when no step is recorded."
+        ),
+    )
 
     @field_validator("schema_version", mode="before")
     @classmethod
@@ -160,6 +205,7 @@ class AnalysisResult(ContractModel):
         issues.extend(self._specification_issues(media))
         issues.extend(self._target_reference_issues(target_ids))
         issues.extend(self._parent_issues(target_ids))
+        issues.extend(self._operation_issues())
 
         if issues:
             issues.sort(
@@ -408,3 +454,246 @@ class AnalysisResult(ContractModel):
             [str(member) for member in members],
             f"parent links form a cycle of {len(members)} targets: {route}",
         )
+
+    def _record_locations(self) -> dict[UUID, list[tuple[str, int]]]:
+        """Map each identifier to the (collection, index) places that use it."""
+        locations: dict[UUID, list[tuple[str, int]]] = {}
+        for collection in _COLLECTION_ORDER:
+            for index, entity in enumerate(self._collection(collection)):
+                locations.setdefault(entity.id, []).append((collection, index))
+        return locations
+
+    def _operation_issues(self) -> list[dict[str, Any]]:
+        """A10 to A12 for the operations.
+
+        A11 and A12 look only at links that A10 accepted, and A12 only at
+        outputs that A11 accepted, so one underlying problem is not reported
+        by several rules.
+        """
+        if not self.operations:
+            return []
+        locations = self._record_locations()
+        issues: list[dict[str, Any]] = []
+        inputs: list[list[tuple[int, UUID]]] = []
+        outputs: list[list[tuple[int, UUID]]] = []
+        for index, operation in enumerate(self.operations):
+            valid_inputs, found = self._link_issues(index, operation, "input", locations)
+            issues.extend(found)
+            valid_outputs, found = self._link_issues(index, operation, "output", locations)
+            issues.extend(found)
+            issues.extend(self._rendition_issues(index, operation, valid_inputs, locations))
+            inputs.append(valid_inputs)
+            outputs.append(valid_outputs)
+        first_producer, found = self._producer_issues(outputs, locations)
+        issues.extend(found)
+        issues.extend(self._detection_target_issues(outputs, first_producer, locations))
+        issues.extend(self._cycle_issues(inputs, outputs, first_producer, locations))
+        return issues
+
+    def _link_issues(
+        self,
+        index: int,
+        operation: Operation,
+        direction: str,
+        locations: dict[UUID, list[tuple[str, int]]],
+    ) -> tuple[list[tuple[int, UUID]], list[dict[str, Any]]]:
+        """A10: every input or output id names one record in an allowed collection.
+
+        Returns the (position, id) pairs that are valid and the issues for the
+        others. An id used by several records is ambiguous: A1 reports the
+        duplicate and the id is skipped here.
+        """
+        reading = direction == "input"
+        ids = operation.input_ids if reading else operation.output_ids
+        allowed = _OPERATION_COLLECTIONS[operation.kind][0 if reading else 1]
+        valid: list[tuple[int, UUID]] = []
+        issues: list[dict[str, Any]] = []
+        for position, record_id in enumerate(ids):
+            field = f"{direction}_ids[{position}]"
+            found = locations.get(record_id)
+            if found is None:
+                issues.append(
+                    _issue(
+                        "A10", "operations", index, operation.id, field, str(record_id),
+                        f"{direction} id {record_id} does not name a record in this result",
+                    )
+                )
+                continue
+            if len(found) > 1:
+                continue
+            collection, where = found[0]
+            if collection not in allowed:
+                issues.append(
+                    _issue(
+                        "A10", "operations", index, operation.id, field, str(record_id),
+                        f"{direction} id {record_id} names {collection}[{where}], which a "
+                        f"{operation.kind.value} operation cannot use as an {direction}; "
+                        f"allowed: {', '.join(allowed)}",
+                    )
+                )
+                continue
+            if reading and collection == "media_inputs":
+                media_input = self.media_inputs[where]
+                if not isinstance(media_input, ImageInput):
+                    issues.append(
+                        _issue(
+                            "A10", "operations", index, operation.id, field, str(record_id),
+                            f"input id {record_id} names {media_input.kind.value} "
+                            f"media_inputs[{where}]; a detection operation reads an image",
+                        )
+                    )
+                    continue
+            valid.append((position, record_id))
+        return valid, issues
+
+    def _rendition_issues(
+        self,
+        index: int,
+        operation: Operation,
+        valid_inputs: list[tuple[int, UUID]],
+        locations: dict[UUID, list[tuple[str, int]]],
+    ) -> list[dict[str, Any]]:
+        """A10: a known image size equals the size of the operation's rendition."""
+        if operation.kind is not OperationKind.DETECTION or not valid_inputs:
+            return []
+        media_index = locations[valid_inputs[0][1]][0][1]
+        media_input = self.media_inputs[media_index]
+        rendition = operation.renditions[0]
+        if (
+            not isinstance(media_input, ImageInput)
+            or media_input.image_size is None
+            or media_input.image_size == rendition.size
+        ):
+            return []
+        return [
+            _issue(
+                "A10", "operations", index, operation.id, "renditions[0].size",
+                {
+                    "image_size": media_input.image_size.model_dump(),
+                    "rendition_size": rendition.size.model_dump(),
+                    "media_index": media_index,
+                },
+                f"rendition size {_size_text(rendition.size)} differs from image_size "
+                f"{_size_text(media_input.image_size)} of media_inputs[{media_index}]",
+            )
+        ]
+
+    def _producer_issues(
+        self,
+        outputs: list[list[tuple[int, UUID]]],
+        locations: dict[UUID, list[tuple[str, int]]],
+    ) -> tuple[dict[UUID, int], list[dict[str, Any]]]:
+        """A11: a record is the output of at most one operation.
+
+        Returns the index of the first operation that produced each record,
+        and an issue for every later operation that also lists it.
+        """
+        first_producer: dict[UUID, int] = {}
+        issues: list[dict[str, Any]] = []
+        for index, operation in enumerate(self.operations):
+            for position, record_id in outputs[index]:
+                earlier = first_producer.get(record_id)
+                if earlier is None:
+                    first_producer[record_id] = index
+                    continue
+                collection, where = locations[record_id][0]
+                issues.append(
+                    _issue(
+                        "A11", "operations", index, operation.id, f"output_ids[{position}]",
+                        str(record_id),
+                        f"record {record_id} ({collection}[{where}]) is already an output "
+                        f"of operations[{earlier}]",
+                    )
+                )
+        return first_producer, issues
+
+    def _detection_target_issues(
+        self,
+        outputs: list[list[tuple[int, UUID]]],
+        first_producer: dict[UUID, int],
+        locations: dict[UUID, list[tuple[str, int]]],
+    ) -> list[dict[str, Any]]:
+        """A11: a detection that a detection operation produced names a target
+        that the same operation produced.
+
+        A detection whose target does not exist is reported by A8, and a target
+        id used by several targets is reported by A1, so both are skipped here.
+        A detection that an earlier operation also produced is reported once,
+        as a duplicate producer, and is not checked again for the later one.
+        """
+        target_positions = _index_by_id(self.targets)
+        issues: list[dict[str, Any]] = []
+        for index, operation in enumerate(self.operations):
+            if operation.kind is not OperationKind.DETECTION:
+                continue
+            produced = set(operation.output_ids)
+            for position, record_id in outputs[index]:
+                if first_producer[record_id] != index:
+                    continue
+                collection, where = locations[record_id][0]
+                if collection != "detections":
+                    continue
+                target_id = self.detections[where].target_id
+                found = target_positions.get(target_id)
+                if found is None or len(found) != 1 or target_id in produced:
+                    continue
+                issues.append(
+                    _issue(
+                        "A11", "operations", index, operation.id, f"output_ids[{position}]",
+                        str(target_id),
+                        f"detection {record_id} (detections[{where}]) names target "
+                        f"{target_id} (targets[{found[0]}]), which this operation did not produce",
+                    )
+                )
+        return issues
+
+    def _cycle_issues(
+        self,
+        inputs: list[list[tuple[int, UUID]]],
+        outputs: list[list[tuple[int, UUID]]],
+        first_producer: dict[UUID, int],
+        locations: dict[UUID, list[tuple[str, int]]],
+    ) -> list[dict[str, Any]]:
+        """A12: a record never depends on itself through operation links.
+
+        A record depends on the operation that produced it, and an operation
+        depends on its inputs, so the graph has one edge per link and is
+        searched once. A cycle is reported on the operation that produced its
+        first record, in the order the operations list them.
+        """
+        dependencies: dict[tuple[str, Any], list[tuple[str, Any]]] = {}
+        order: list[tuple[str, Any]] = []
+        queued: set[tuple[str, Any]] = set()
+
+        def queue(node: tuple[str, Any]) -> None:
+            if node not in queued:
+                queued.add(node)
+                order.append(node)
+
+        for index in range(len(self.operations)):
+            for _, record_id in outputs[index]:
+                if first_producer[record_id] == index:
+                    queue(("record", record_id))
+                    dependencies[("record", record_id)] = [("operation", index)]
+            queue(("operation", index))
+            dependencies[("operation", index)] = [("record", record_id) for _, record_id in inputs[index]]
+            for _, record_id in inputs[index]:
+                queue(("record", record_id))
+
+        rank = {node: position for position, node in enumerate(order)}
+        issues: list[dict[str, Any]] = []
+        for cycle in _find_cycles(dependencies, order):
+            members = [node[1] for node in cycle if node[0] == "record"]
+            start = min(range(len(members)), key=lambda number: rank[("record", members[number])])
+            members = members[start:] + members[:start]
+            labels = [f"{collection}[{where}]" for collection, where in (locations[member][0] for member in members)]
+            producer_index = first_producer[members[0]]
+            issues.append(
+                _issue(
+                    "A12", "operations", producer_index, self.operations[producer_index].id,
+                    "input_ids", [str(member) for member in members],
+                    f"provenance forms a cycle of {len(members)} records: "
+                    + " -> ".join([*labels, labels[0]]),
+                )
+            )
+        return issues

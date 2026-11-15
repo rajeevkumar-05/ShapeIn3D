@@ -25,6 +25,8 @@ from shapein3d.contracts.media import (
     VideoInput,
 )
 from shapein3d.contracts.observations import ReferenceObservation
+from shapein3d.contracts.operations import ImageRendition, Operation
+from shapein3d.contracts.provenance import producing_operation, record_origin, trace_sources
 from shapein3d.contracts.references import (
     A4_PAPER,
     ID1_CARD,
@@ -34,6 +36,12 @@ from shapein3d.contracts.references import (
     ReferenceDefinition,
 )
 from shapein3d.contracts.targets import BoundingBox, Detection, Target
+from shapein3d.contracts.tasks import (
+    AnalysisTask,
+    ConfidencePolicy,
+    ConfidenceRule,
+    compute_task_sha256,
+)
 from shapein3d.contracts.units import (
     CalibrationKind,
     DimensionKind,
@@ -44,6 +52,8 @@ from shapein3d.contracts.units import (
     MeasurementStatus,
     MediaKind,
     MediaSourceKind,
+    OperationKind,
+    RecordOrigin,
     ReferenceKind,
     ReferenceSizeStatus,
 )
@@ -51,8 +61,11 @@ from shapein3d.contracts.units import (
 __all__ = [
     "A4_PAPER",
     "AnalysisResult",
+    "AnalysisTask",
     "BoundingBox",
     "CalibrationKind",
+    "ConfidencePolicy",
+    "ConfidenceRule",
     "ContractModel",
     "Detection",
     "DimensionKind",
@@ -60,6 +73,7 @@ __all__ = [
     "ExportFormat",
     "ID1_CARD",
     "ImageInput",
+    "ImageRendition",
     "ImageSize",
     "LengthUnit",
     "MarkerDictionary",
@@ -75,11 +89,14 @@ __all__ = [
     "MediaRef",
     "MediaSource",
     "MediaSourceKind",
+    "Operation",
+    "OperationKind",
     "PhysicalMeasurementProvenance",
     "PlanarReferenceProvenance",
     "PlaneHomography",
     "Point2D",
     "ProducerInfo",
+    "RecordOrigin",
     "RectangleReference",
     "ReferenceDefinition",
     "ReferenceKind",
@@ -93,4 +110,8 @@ __all__ = [
     "UrlSource",
     "UserInputProvenance",
     "VideoInput",
+    "compute_task_sha256",
+    "producing_operation",
+    "record_origin",
+    "trace_sources",
 ]
