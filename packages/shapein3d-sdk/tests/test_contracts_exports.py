@@ -37,6 +37,9 @@ EXPECTED_EXPORTS = {
     "MediaSourceKind",
     "OperationKind",
     "RecordOrigin",
+    "ReviewReason",
+    "ReviewDecision",
+    "IdentityStatus",
     "ReferenceKind",
     "ReferenceSizeStatus",
     # Measurements
@@ -77,7 +80,12 @@ EXPECTED_EXPORTS = {
     # Operations
     "ImageRendition",
     "Operation",
-    # Provenance queries
+    # Reviews
+    "Review",
+    "ReviewRequest",
+    # Provenance queries and effective identity
+    "EffectiveIdentity",
+    "effective_identity",
     "producing_operation",
     "record_origin",
     "trace_sources",

@@ -38,6 +38,7 @@ M1, M2 = uid(11), uid(12)
 D1, D2, D3 = uid(21), uid(22), uid(23)
 O1, O2, O3 = uid(31), uid(32), uid(33)
 C1, C2, C3, C4 = uid(61), uid(62), uid(63), uid(64)
+R1, R2, R3, R4 = uid(81), uid(82), uid(83), uid(84)
 UNKNOWN = uid(999)
 
 
@@ -116,6 +117,14 @@ def review_op(inputs: tuple[UUID, ...], outputs: tuple[UUID, ...], op_id: UUID) 
     }
 
 
+def review(review_id: UUID, subject: UUID, replacement: UUID | None = None, decision: str = "rejected") -> dict[str, Any]:
+    """A review of ``subject``; with ``replacement`` it rejects and replaces it."""
+    data: dict[str, Any] = {"id": str(review_id), "subject_id": str(subject), "decision": decision, "reviewer": "user-1"}
+    if replacement is not None:
+        data["replacement_id"] = str(replacement)
+    return data
+
+
 def scene(**changes: Any) -> dict[str, Any]:
     """One image, one detection operation, one target, one detection, one machine candidate."""
     data: dict[str, Any] = {
@@ -142,12 +151,13 @@ def ranked_scene(ranks: list[Any], labels: list[str] | None = None, confidences:
 
 
 def human_scene(**fields: Any) -> dict[str, Any]:
-    """A machine candidate C1, and a review operation that adds a human candidate C2."""
+    """A machine candidate C1, and a review operation that rejects it and adds a human candidate C2."""
     human = candidate(C2, T1, "M6 bolt", None, ())
     human.update(fields)
     return scene(
         candidates=[candidate(C1), human],
-        operations=[detect_op(M1, (T1, D1, C1), O1), review_op((C1,), (C2,), O2)],
+        operations=[detect_op(M1, (T1, D1, C1), O1), review_op((C1,), (C2, R1), O2)],
+        reviews=[review(R1, C1, C2)],
     )
 
 
@@ -486,13 +496,17 @@ class HumanCandidateTests(ResultCase):
     def test_a_human_candidate_needs_a_producing_operation(self) -> None:
         data = human_scene()
         data["operations"] = [detect_op(M1, (T1, D1, C1), O1)]
+        data["reviews"] = []
         self.assert_only(data, "A11", "candidates", 1, "id", "not an output of any operation")
 
     def test_a_human_candidate_cannot_have_two_producers(self) -> None:
+        # O3 repeats the whole review step, so C2 and its review R1 each have two producers.
         data = human_scene()
-        data["operations"].append(review_op((C1,), (C2,), O3))
-        issue = self.assert_only(data, "A11", "operations", 2, "output_ids[0]", "already an output of operations[1]")
-        self.assertEqual(issue["value"], str(C2))
+        data["operations"].append(review_op((C1,), (C2, R1), O3))
+        found = self.issues(data)
+        self.assertEqual([(item["rule"], item["collection"], item["index"], item["field"]) for item in found], [("A11", "operations", 2, "output_ids[0]"), ("A11", "operations", 2, "output_ids[1]")])
+        self.assertEqual([item["value"] for item in found], [str(C2), str(R1)])
+        self.assertIn("already an output of operations[1]", found[0]["detail"])
 
     def test_the_human_candidate_does_not_need_a_target_from_its_own_operation(self) -> None:
         # T1 was produced by the detection operation. The review operation
@@ -615,20 +629,20 @@ class OperationLinkTests(ResultCase):
 
     def test_a_review_operation_may_read_and_write_candidates(self) -> None:
         result = AnalysisResult(**human_scene())
-        self.assertEqual((result.operations[1].input_ids, result.operations[1].output_ids), ((C1,), (C2,)))
+        self.assertEqual((result.operations[1].input_ids, result.operations[1].output_ids), ((C1,), (C2, R1)))
 
     def test_a_review_operation_may_read_a_candidate_and_a_detection_together(self) -> None:
         data = human_scene()
-        data["operations"][1] = review_op((C1, D1), (C2,), O2)
+        data["operations"][1] = review_op((C1, D1), (C2, R1, R2), O2)
+        data["reviews"] = [review(R1, C1, C2), review(R2, D1, None, "confirmed")]
         AnalysisResult(**data)
 
     def test_unknown_candidate_links_are_rejected(self) -> None:
         data = human_scene()
-        data["operations"][1] = review_op((UNKNOWN,), (C2,), O2)
-        self.assert_only(data, "A10", "operations", 1, "input_ids[0]", "does not name a record")
-        data["operations"][1] = review_op((C1,), (UNKNOWN,), O2)
-        data["candidates"] = [candidate(C1)]
-        self.assert_only(data, "A10", "operations", 1, "output_ids[0]", "does not name a record")
+        data["operations"][1] = review_op((C1, UNKNOWN), (C2, R1), O2)
+        self.assert_only(data, "A10", "operations", 1, "input_ids[1]", "does not name a record")
+        data["operations"][1] = review_op((C1,), (C2, R1, UNKNOWN), O2)
+        self.assert_only(data, "A10", "operations", 1, "output_ids[2]", "does not name a record")
 
     def test_a_detection_operation_cannot_read_a_candidate(self) -> None:
         data = scene(operations=[detect_op(M1, (T1, D1, C1), O1), detect_op(C1, (), O2)])
@@ -636,19 +650,22 @@ class OperationLinkTests(ResultCase):
 
     def test_a_review_operation_cannot_write_a_target_or_read_media(self) -> None:
         data = human_scene()
-        data["operations"][1] = review_op((C1,), (C2, T1), O2)
-        self.assert_only(data, "A10", "operations", 1, "output_ids[1]", "targets[0]", "cannot use as an output", "allowed: candidates, detections")
-        data["operations"][1] = review_op((M1,), (C2,), O2)
-        self.assert_only(data, "A10", "operations", 1, "input_ids[0]", "media_inputs[0]", "allowed: candidates, detections")
+        data["operations"][1] = review_op((C1,), (C2, R1, T1), O2)
+        self.assert_only(data, "A10", "operations", 1, "output_ids[2]", "targets[0]", "cannot use as an output", "allowed: candidates, detections, reviews")
+        data["operations"][1] = review_op((C1, M1), (C2, R1), O2)
+        self.assert_only(data, "A10", "operations", 1, "input_ids[1]", "media_inputs[0]", "allowed: candidates, detections, review_requests")
 
     def test_the_allowed_collections_are_documented_in_the_error_message(self) -> None:
         data = scene(media_inputs=[image(M1), image(M2)], detections=[], candidates=[], operations=[detect_op(M1, (M2,), O1)])
         self.assert_only(data, "A10", "operations", 0, "output_ids[0]", "media_inputs[1]", "allowed: targets, detections, candidates")
 
-    def test_review_requests_and_reviews_are_not_yet_allowed_collections(self) -> None:
+    def test_the_allowed_collections_match_revision_3(self) -> None:
         inputs, outputs = analysis_module._OPERATION_COLLECTIONS[OperationKind.REVIEW]
-        self.assertEqual((inputs, outputs), (("candidates", "detections"), ("candidates", "detections")))
-        self.assertEqual(analysis_module._OPERATION_COLLECTIONS[OperationKind.DETECTION], (("media_inputs",), ("targets", "detections", "candidates")))
+        self.assertEqual(set(inputs), {"candidates", "detections", "review_requests"})
+        self.assertEqual(set(outputs), {"reviews", "candidates", "detections"})
+        inputs, outputs = analysis_module._OPERATION_COLLECTIONS[OperationKind.DETECTION]
+        self.assertEqual(inputs, ("media_inputs",))
+        self.assertEqual(set(outputs), {"targets", "detections", "candidates", "review_requests"})
 
 
 class CycleTests(ResultCase):
@@ -657,29 +674,36 @@ class CycleTests(ResultCase):
 
     def test_evidence_can_close_a_provenance_cycle(self) -> None:
         # C2 cites D2 as evidence, and D2 was produced by an operation that
-        # reads C2.
+        # reads C2: O3 rejects C2 and replaces D1 with D2.
         data = scene(
             detections=[detection(D1, T1), detection(D2, T1)],
             candidates=[candidate(C1), candidate(C2, T1, "M6 bolt", None, (D2,))],
             operations=[
                 detect_op(M1, (T1, D1, C1), O1),
-                review_op((D1,), (C2,), O2),
-                review_op((C2,), (D2,), O3),
+                review_op((C1,), (C2, R1), O2),
+                review_op((C2, D1), (D2, R2, R3), O3),
             ],
+            reviews=[review(R1, C1, C2), review(R2, D1, D2), review(R3, C2)],
         )
         issue = self.assert_only(data, "A12", "operations", 1, "input_ids", "cycle of 2 records", "candidates[1] -> detections[1] -> candidates[1]")
         self.assertEqual(issue["value"], [str(C2), str(D2)])
         self.assertEqual(issue["id"], str(O2))
 
     def test_a_cycle_through_a_candidate_with_no_producer_is_reported_on_the_cycle_operation(self) -> None:
+        # C2 has no producer and cites D2. O2 already reads C2, so the search
+        # meets C2 before D2. O3 reads C2 again and replaces D4 with D2, which
+        # closes the only cycle, C2 -> D2 -> O3 -> C2. Its first record, C2, has
+        # no producer, so the issue sits on the cycle's operation, O3.
+        d4 = uid(24)
         data = scene(
-            detections=[detection(D1, T1), detection(D2, T1), detection(D3, T1)],
+            detections=[detection(D1, T1), detection(D2, T1), detection(D3, T1), detection(d4, T1)],
             candidates=[candidate(C1), candidate(C2, T1, "M6 bolt", None, (D2,))],
             operations=[
-                detect_op(M1, (T1, D1, C1), O1),
-                review_op((C2,), (D3,), O2),
-                review_op((C2,), (D2,), O3),
+                detect_op(M1, (T1, D1, d4, C1), O1),
+                review_op((C2, D1), (D3, R1, R4), O2),
+                review_op((C2, d4), (D2, R2, R3), O3),
             ],
+            reviews=[review(R4, C2), review(R1, D1, D3), review(R2, d4, D2), review(R3, C2)],
         )
         self.assertEqual(self.keys(data), [("A11", "candidates", 1), ("A12", "operations", 2)])
         cycle = self.issues(data)[1]
@@ -698,7 +722,7 @@ class CompatibilityTests(unittest.TestCase):
         self.assertIsInstance(result.candidates, tuple)
 
     def test_the_field_is_appended_after_operations(self) -> None:
-        self.assertEqual(list(AnalysisResult.model_fields)[-2:], ["operations", "candidates"])
+        self.assertEqual(list(AnalysisResult.model_fields)[-4:-2], ["operations", "candidates"])
 
     def test_the_schema_version_is_still_one(self) -> None:
         self.assertEqual(AnalysisResult(**scene()).schema_version, 1)

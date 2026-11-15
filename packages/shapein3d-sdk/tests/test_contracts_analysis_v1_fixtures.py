@@ -106,9 +106,9 @@ class FixtureFileTests(unittest.TestCase):
         for name in PINNED_SHA256:
             with self.subTest(fixture=name):
                 self.assertNotIn(b'"operations"', fixture_bytes(name))
-                self.assertNotIn(b'"candidates"', fixture_bytes(name))
-                self.assertNotIn("operations", fixture_document(name))
-                self.assertNotIn("candidates", fixture_document(name))
+                for key in ("operations", "candidates", "review_requests", "reviews"):
+                    self.assertNotIn(f'"{key}"'.encode(), fixture_bytes(name))
+                    self.assertNotIn(key, fixture_document(name))
 
 
 class LegacyValidationTests(unittest.TestCase):
@@ -125,8 +125,9 @@ class LegacyValidationTests(unittest.TestCase):
                 result = load(name)
                 self.assertEqual(result.operations, ())
                 self.assertIsInstance(result.operations, tuple)
-                self.assertEqual(result.candidates, ())
-                self.assertIsInstance(result.candidates, tuple)
+                for key in ("candidates", "review_requests", "reviews"):
+                    self.assertEqual(getattr(result, key), ())
+                    self.assertIsInstance(getattr(result, key), tuple)
 
     def test_the_schema_version_is_still_one(self) -> None:
         for name in PINNED_SHA256:
@@ -196,6 +197,8 @@ class BackwardCompatibilityTests(unittest.TestCase):
                 dumped = json.loads(load(name).model_dump_json())
                 self.assertEqual(dumped.pop("operations"), [])
                 self.assertEqual(dumped.pop("candidates"), [])
+                self.assertEqual(dumped.pop("review_requests"), [])
+                self.assertEqual(dumped.pop("reviews"), [])
                 self.assertEqual(dumped, original)
                 self.assertEqual(list(dumped), list(original))
 

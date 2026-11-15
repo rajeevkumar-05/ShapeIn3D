@@ -16,7 +16,8 @@ AnalysisResult checks the links between its parts.
 Cross-contract rules
 --------------------
 A1  Every ``id`` is unique across media inputs, targets, detections,
-    operations, candidates and the four measurement set collections.
+    operations, candidates, review requests, reviews and the four
+    measurement set collections.
 A2  Every MediaRef names a media input: ``observation.media``,
     ``SingleViewEstimateProvenance.media`` and ``detection.media``.
 A3  A ``SpecificationProvenance.input_id``, when given, names a media input.
@@ -34,16 +35,24 @@ A9  Every ``target.parent_id`` names another target, and parent links form
     a cycle; each longer cycle is reported once.
 A10 Every operation input and output names exactly one record, in a
     collection that the operation kind may use. A detection operation reads
-    one image from ``media_inputs`` and writes ``targets``, ``detections``
-    and ``candidates``. A review operation reads and writes ``candidates``
-    and ``detections``. When the image has a known ``image_size``, it equals
-    the size of the operation's rendition. The Operation contract itself
-    guarantees that the rendition names the input image.
-A11 A record is the output of at most one operation, and a candidate is the
-    output of exactly one. Every detection and every candidate that a
-    detection operation produced names a target that the same operation
-    produced. Targets, detections and measurements that no operation
-    produced stay valid.
+    one image from ``media_inputs`` and writes ``targets``, ``detections``,
+    ``candidates`` and ``review_requests``. A review operation reads
+    ``candidates``, ``detections`` and ``review_requests`` and writes
+    ``candidates``, ``detections`` and ``reviews``. When the image has a known
+    ``image_size``, it equals the size of the operation's rendition. The
+    Operation contract itself guarantees that the rendition names the input
+    image. A review operation's inputs are exactly the subjects of the
+    reviews it produced and the requests they cite, with nothing missing and
+    nothing extra. Every candidate and detection a review operation produced
+    is named as the ``replacement_id`` of exactly one review it produced, and
+    every ``replacement_id`` of its reviews is one of its outputs.
+A11 A record is the output of at most one operation. A candidate, a review
+    request and a review are each the output of exactly one. A10 already
+    limits review requests to detection operations and reviews to review
+    operations. Every detection and every candidate that a detection
+    operation produced names a target that the same operation produced.
+    Targets, detections and measurements that no operation produced stay
+    valid.
 A12 Provenance has no cycle. A record depends on the inputs of the operation
     that produced it, and a candidate also depends on its evidence
     detections. Following those links never returns to a record. Cycles are
@@ -59,12 +68,41 @@ A13 Candidates. Each names a target. Each evidence id names a detection of
     equals the label of the target. A candidate produced by a review
     operation (a human candidate) has neither ``rank`` nor ``confidence``,
     and its evidence is optional. Confidence is never compared or changed.
+A14 Review requests and reviews.
 
-The operation rules cover the record types that exist today. Operations
-cannot yet name review requests or reviews, and the rules that need them
-are not implemented: a review operation's exact inputs, its replacement
-outputs, and the requirement that those records have exactly one producer.
-A review operation is checked only for the links described by A10 to A13.
+    A review request names a target. Each of its subjects is a candidate or
+    a detection of that target, and all of them are of one record type. Its
+    reasons fit that type: ``low_detection_confidence``,
+    ``missing_detection_confidence`` and ``missing_location`` for
+    detections; ``low_identity_confidence``, ``missing_identity_confidence``
+    and ``ambiguous_candidates`` for candidates; ``no_confidence_policy``
+    for both.
+
+    A review's subject is a candidate or a detection. When it cites a
+    request, that request lists the subject, and each (request, subject)
+    pair is answered at most once. A request is resolved once every subject
+    has a review that cites it; a review without ``request_id`` resolves
+    nothing. An ``ambiguous_candidates`` request may confirm at most one
+    candidate.
+
+    ``confirmed`` is allowed only for a record that a detection operation
+    produced. A record that a review operation produced, or that no
+    operation produced, can only be rejected. ``replacement_id`` is allowed
+    only with ``rejected``. The replacement is a different record of the
+    same type, for the same target and, for a detection, on the same media.
+    A review that names a replacement is the last review of its subject:
+    once a subject is replaced it is not reviewed again. Repeated rejections
+    without a replacement are allowed. Nothing is ever deleted: rejected
+    records, replaced records and earlier reviews all stay in the result.
+
+    The latest review of a record is the last one in ``reviews``;
+    ``reviewed_at`` never decides it. A candidate is selected when a review
+    operation produced it and its latest review is not ``rejected``, or when
+    a detection operation produced it and its latest review is
+    ``confirmed``. Each target has at most one selected candidate.
+
+A review never creates or changes a measurement, and no decision makes a
+measurement verified.
 
 All checks are exact. A MediaRef whose input ID occurs more than once
 among the media inputs is ambiguous: A1 reports the duplicate and A4 to A6
@@ -117,9 +155,15 @@ from shapein3d.contracts.measurements import (
 )
 from shapein3d.contracts.media import DocumentInput, ImageInput, MediaInput
 from shapein3d.contracts.operations import Operation
-from shapein3d.contracts.provenance import _find_cycles
+from shapein3d.contracts.provenance import _find_cycles, record_origin
+from shapein3d.contracts.reviews import Review, ReviewRequest
 from shapein3d.contracts.targets import Detection, Target
-from shapein3d.contracts.units import OperationKind
+from shapein3d.contracts.units import (
+    OperationKind,
+    RecordOrigin,
+    ReviewDecision,
+    ReviewReason,
+)
 
 _COLLECTION_ORDER = (
     "media_inputs",
@@ -131,6 +175,8 @@ _COLLECTION_ORDER = (
     "measurement_set.measurements",
     "operations",
     "candidates",
+    "review_requests",
+    "reviews",
 )
 """Every collection holding identified entities, in issue-sorting order.
 
@@ -138,13 +184,39 @@ New collections are appended, so issues about existing collections keep their
 order."""
 
 _OPERATION_COLLECTIONS: dict[OperationKind, tuple[tuple[str, ...], tuple[str, ...]]] = {
-    OperationKind.DETECTION: (("media_inputs",), ("targets", "detections", "candidates")),
-    OperationKind.REVIEW: (("candidates", "detections"), ("candidates", "detections")),
+    OperationKind.DETECTION: (
+        ("media_inputs",),
+        ("targets", "detections", "candidates", "review_requests"),
+    ),
+    OperationKind.REVIEW: (
+        ("candidates", "detections", "review_requests"),
+        ("candidates", "detections", "reviews"),
+    ),
 }
-"""Collections an operation kind may read and write, as (inputs, outputs).
+"""Collections an operation kind may read and write, as (inputs, outputs)."""
 
-Only record types that exist today are listed. Review requests and reviews are
-added here when their contracts exist."""
+_REVIEW_SUBJECT_COLLECTIONS = ("candidates", "detections")
+"""Collections whose records can be reviewed and replaced."""
+
+_REASONS_BY_SUBJECT: dict[str, frozenset[ReviewReason]] = {
+    "detections": frozenset(
+        {
+            ReviewReason.LOW_DETECTION_CONFIDENCE,
+            ReviewReason.MISSING_DETECTION_CONFIDENCE,
+            ReviewReason.MISSING_LOCATION,
+            ReviewReason.NO_CONFIDENCE_POLICY,
+        }
+    ),
+    "candidates": frozenset(
+        {
+            ReviewReason.LOW_IDENTITY_CONFIDENCE,
+            ReviewReason.MISSING_IDENTITY_CONFIDENCE,
+            ReviewReason.AMBIGUOUS_CANDIDATES,
+            ReviewReason.NO_CONFIDENCE_POLICY,
+        }
+    ),
+}
+"""Review reasons that fit each subject record type."""
 
 
 def _size_text(size: ImageSize) -> str:
@@ -201,6 +273,22 @@ class AnalysisResult(ContractModel):
             "Hypotheses about what the targets are. Each candidate is produced by "
             "exactly one operation, which decides whether it is a machine or a "
             "human candidate. Empty when none are recorded."
+        ),
+    )
+    review_requests: tuple[ReviewRequest, ...] = Field(
+        default=(),
+        description=(
+            "Requests that a person review some candidates or detections of a "
+            "target, each produced by exactly one detection operation. Empty when "
+            "none are recorded."
+        ),
+    )
+    reviews: tuple[Review, ...] = Field(
+        default=(),
+        description=(
+            "Decisions people made about candidates and detections, each produced "
+            "by exactly one review operation. The last review of a record is its "
+            "latest one. Empty when none are recorded."
         ),
     )
 
@@ -485,14 +573,15 @@ class AnalysisResult(ContractModel):
         return locations
 
     def _operation_issues(self) -> list[dict[str, Any]]:
-        """A10 to A13 for the operations and the candidates.
+        """A10 to A14 for the operations, candidates, review requests and reviews.
 
         A11 and A12 look only at links that A10 accepted, and A12 only at
         outputs that A11 accepted, so one underlying problem is not reported
-        by several rules. A13 skips a candidate whose id is ambiguous (A1) or
-        that has several producers (A11).
+        by several rules. A13 and A14 skip a record whose id is ambiguous (A1),
+        and A13 and the selection rule of A14 skip a candidate that has several
+        producers (A11).
         """
-        if not self.operations and not self.candidates:
+        if not (self.operations or self.candidates or self.review_requests or self.reviews):
             return []
         locations = self._record_locations()
         issues: list[dict[str, Any]] = []
@@ -508,9 +597,13 @@ class AnalysisResult(ContractModel):
             outputs.append(valid_outputs)
         first_producer, repeated, found = self._producer_issues(outputs, locations)
         issues.extend(found)
-        issues.extend(self._unproduced_candidate_issues(first_producer, locations))
+        issues.extend(self._unproduced_issues(first_producer, locations))
         issues.extend(self._detection_target_issues(outputs, first_producer, locations))
+        issues.extend(self._review_operation_issues(inputs, outputs, locations))
         issues.extend(self._candidate_issues(first_producer, repeated, locations))
+        issues.extend(self._review_request_issues(locations))
+        issues.extend(self._review_issues(locations))
+        issues.extend(self._selection_issues(repeated, locations))
         issues.extend(self._cycle_issues(inputs, outputs, first_producer, locations))
         return issues
 
@@ -747,26 +840,33 @@ class AnalysisResult(ContractModel):
             )
         return issues
 
-    def _unproduced_candidate_issues(
+    def _unproduced_issues(
         self,
         first_producer: dict[UUID, int],
         locations: dict[UUID, list[tuple[str, int]]],
     ) -> list[dict[str, Any]]:
-        """A11: a candidate is the output of exactly one operation.
+        """A11: a candidate, a review request and a review each have a producer.
 
         More than one producer is reported by the single-producer check. None
-        is reported here. A candidate whose id is used by several records is
+        is reported here. A record whose id is used by several records is
         ambiguous: A1 reports it and it is skipped.
         """
-        return [
-            _issue(
-                "A11", "candidates", index, candidate.id, "id", str(candidate.id),
-                f"candidate {candidate.id} is not an output of any operation; a "
-                "candidate needs exactly one producing operation",
-            )
-            for index, candidate in enumerate(self.candidates)
-            if len(locations[candidate.id]) == 1 and candidate.id not in first_producer
-        ]
+        issues: list[dict[str, Any]] = []
+        for collection, name in (
+            ("candidates", "candidate"),
+            ("review_requests", "review request"),
+            ("reviews", "review"),
+        ):
+            for index, record in enumerate(self._collection(collection)):
+                if len(locations[record.id]) == 1 and record.id not in first_producer:
+                    issues.append(
+                        _issue(
+                            "A11", collection, index, record.id, "id", str(record.id),
+                            f"{name} {record.id} is not an output of any operation; a "
+                            f"{name} needs exactly one producing operation",
+                        )
+                    )
+        return issues
 
     def _candidate_issues(
         self,
@@ -942,4 +1042,456 @@ class AnalysisResult(ContractModel):
                             f"{label!r} of targets[{found[0]}]",
                         )
                     )
+        return issues
+
+    def _record_at(self, location: tuple[str, int]) -> Any:
+        collection, where = location
+        return self._collection(collection)[where]
+
+    def _review_operation_issues(
+        self,
+        inputs: list[list[tuple[int, UUID]]],
+        outputs: list[list[tuple[int, UUID]]],
+        locations: dict[UUID, list[tuple[str, int]]],
+    ) -> list[dict[str, Any]]:
+        """A10: a review operation's inputs and replacement outputs are exact.
+
+        The inputs are the subjects of the reviews the operation produced and
+        the requests those reviews cite. An input that no review cites is
+        reported where it is listed. A subject or request that is missing from
+        the inputs is reported when it names a record; one that names nothing
+        is reported by A14. Every candidate and detection the operation
+        produced must be the replacement of exactly one of its reviews, and every
+        replacement its reviews name must be one of its outputs.
+        """
+        issues: list[dict[str, Any]] = []
+        for index, operation in enumerate(self.operations):
+            if operation.kind is not OperationKind.REVIEW:
+                continue
+            reviews: list[tuple[int, Review]] = []
+            for position, record_id in outputs[index]:
+                location = locations[record_id][0]
+                if location[0] == "reviews":
+                    reviews.append((position, self.reviews[location[1]]))
+
+            cited: dict[UUID, tuple[str, Review]] = {}
+            for _, review in reviews:
+                cited.setdefault(review.subject_id, ("subject", review))
+                if review.request_id is not None:
+                    cited.setdefault(review.request_id, ("request", review))
+            for position, record_id in inputs[index]:
+                if record_id not in cited:
+                    collection, where = locations[record_id][0]
+                    issues.append(
+                        _issue(
+                            "A10", "operations", index, operation.id, f"input_ids[{position}]",
+                            str(record_id),
+                            f"input {record_id} ({collection}[{where}]) is not the subject "
+                            "or the request of any review this operation produced",
+                        )
+                    )
+            listed = set(operation.input_ids)
+            for record_id, (role, review) in cited.items():
+                if record_id in listed or len(locations.get(record_id, ())) != 1:
+                    continue
+                issues.append(
+                    _issue(
+                        "A10", "operations", index, operation.id, "input_ids", str(record_id),
+                        f"review {review.id} cites {record_id} as its {role}, but it is not "
+                        "an input of this operation",
+                    )
+                )
+
+            named: dict[UUID, int] = {}
+            produced = set(operation.output_ids)
+            for position, review in reviews:
+                if review.replacement_id is None:
+                    continue
+                named[review.replacement_id] = named.get(review.replacement_id, 0) + 1
+                if review.replacement_id not in produced:
+                    issues.append(
+                        _issue(
+                            "A10", "operations", index, operation.id, f"output_ids[{position}]",
+                            str(review.replacement_id),
+                            f"review {review.id} names replacement {review.replacement_id}, "
+                            "which is not an output of this operation",
+                        )
+                    )
+            for position, record_id in outputs[index]:
+                collection, where = locations[record_id][0]
+                if collection not in _REVIEW_SUBJECT_COLLECTIONS:
+                    continue
+                count = named.get(record_id, 0)
+                if count == 1:
+                    continue
+                detail = (
+                    "is not the replacement_id of any review this operation produced"
+                    if count == 0
+                    else f"is the replacement_id of {count} reviews of this operation; "
+                    "exactly one is required"
+                )
+                issues.append(
+                    _issue(
+                        "A10", "operations", index, operation.id, f"output_ids[{position}]",
+                        str(record_id), f"output {record_id} ({collection}[{where}]) {detail}",
+                    )
+                )
+        return issues
+
+    def _review_request_issues(
+        self, locations: dict[UUID, list[tuple[str, int]]]
+    ) -> list[dict[str, Any]]:
+        """A14: a review request names a target and subjects of one type that fit it.
+
+        Each subject is a candidate or a detection of the request's target, all
+        subjects have one record type, and every reason fits that type. When the
+        target names nothing, the subjects are not compared with it.
+        """
+        target_positions = _index_by_id(self.targets)
+        issues: list[dict[str, Any]] = []
+        for index, request in enumerate(self.review_requests):
+            if len(locations[request.id]) != 1:
+                continue
+            target_known = request.target_id in target_positions
+            if not target_known:
+                issues.append(
+                    _issue(
+                        "A14", "review_requests", index, request.id, "target_id",
+                        str(request.target_id),
+                        f"target_id {request.target_id} does not name a target in this result",
+                    )
+                )
+            kinds: dict[str, int] = {}
+            for position, subject_id in enumerate(request.subject_ids):
+                field = f"subject_ids[{position}]"
+                found = locations.get(subject_id)
+                if found is None:
+                    issues.append(
+                        _issue(
+                            "A14", "review_requests", index, request.id, field, str(subject_id),
+                            f"subject {subject_id} does not name a record in this result",
+                        )
+                    )
+                    continue
+                if len(found) > 1:
+                    continue
+                collection, where = found[0]
+                if collection not in _REVIEW_SUBJECT_COLLECTIONS:
+                    issues.append(
+                        _issue(
+                            "A14", "review_requests", index, request.id, field, str(subject_id),
+                            f"subject {subject_id} names {collection}[{where}]; a subject must "
+                            "be a candidate or a detection",
+                        )
+                    )
+                    continue
+                kinds.setdefault(collection, position)
+                subject_target = self._record_at(found[0]).target_id
+                if target_known and subject_target != request.target_id:
+                    issues.append(
+                        _issue(
+                            "A14", "review_requests", index, request.id, field, str(subject_id),
+                            f"subject {collection}[{where}] belongs to target {subject_target}, "
+                            f"not to the request's target {request.target_id}",
+                        )
+                    )
+            if len(kinds) > 1:
+                issues.append(
+                    _issue(
+                        "A14", "review_requests", index, request.id, "subject_ids",
+                        [str(subject_id) for subject_id in request.subject_ids],
+                        "subjects mix candidates and detections; all subjects of a request "
+                        "must have one record type",
+                    )
+                )
+            elif kinds:
+                collection = next(iter(kinds))
+                allowed = _REASONS_BY_SUBJECT[collection]
+                for position, reason in enumerate(request.reasons):
+                    if reason not in allowed:
+                        issues.append(
+                            _issue(
+                                "A14", "review_requests", index, request.id,
+                                f"reasons[{position}]", reason.value,
+                                f"reason {reason.value!r} does not apply to {collection}; "
+                                f"allowed: {', '.join(sorted(item.value for item in allowed))}",
+                            )
+                        )
+        return issues
+
+    def _review_issues(self, locations: dict[UUID, list[tuple[str, int]]]) -> list[dict[str, Any]]:
+        """A14: each review names a subject, a request that lists it, and an
+        allowed decision and replacement, and respects the subject's history.
+
+        Reviews are read in collection order, which is the order of their
+        history. A later review of a subject that an earlier review replaced is
+        reported, as is a second answer to the same (request, subject) pair and
+        a second confirmed candidate within one ``ambiguous_candidates``
+        request. The origin of a subject is read with ``record_origin``.
+        """
+        issues: list[dict[str, Any]] = []
+        target_ids = {target.id for target in self.targets}
+        replaced_by: dict[UUID, int] = {}
+        answered: dict[tuple[UUID, UUID], int] = {}
+        confirmed_in: dict[UUID, int] = {}
+        for index, review in enumerate(self.reviews):
+            if len(locations[review.id]) != 1:
+                continue
+            subject = self._review_subject(index, review, locations, issues)
+
+            earlier = replaced_by.get(review.subject_id)
+            if earlier is not None:
+                issues.append(
+                    _issue(
+                        "A14", "reviews", index, review.id, "subject_id", str(review.subject_id),
+                        f"subject {review.subject_id} was already replaced by reviews[{earlier}]; "
+                        "a replaced record is not reviewed again",
+                    )
+                )
+
+            if review.request_id is not None:
+                self._request_answer_issues(
+                    index, review, subject, locations, answered, confirmed_in, issues
+                )
+
+            if review.decision is ReviewDecision.CONFIRMED:
+                if review.replacement_id is not None:
+                    issues.append(
+                        _issue(
+                            "A14", "reviews", index, review.id, "replacement_id",
+                            str(review.replacement_id),
+                            "replacement_id is allowed only with a rejected decision",
+                        )
+                    )
+                if subject is not None:
+                    origin = record_origin(self, review.subject_id)
+                    if origin is not RecordOrigin.MACHINE:
+                        reason = (
+                            "a review operation produced it, so it can only be rejected"
+                            if origin is RecordOrigin.HUMAN
+                            else "no operation produced it, so it has no recorded origin and "
+                            "can only be rejected"
+                        )
+                        issues.append(
+                            _issue(
+                                "A14", "reviews", index, review.id, "decision",
+                                review.decision.value,
+                                f"subject {subject[0]}[{subject[1]}] cannot be confirmed: {reason}",
+                            )
+                        )
+            elif review.replacement_id is not None:
+                replaced_by.setdefault(review.subject_id, index)
+                if subject is not None:
+                    issues.extend(
+                        self._replacement_issues(index, review, subject, locations, target_ids)
+                    )
+        return issues
+
+    def _review_subject(
+        self,
+        index: int,
+        review: Review,
+        locations: dict[UUID, list[tuple[str, int]]],
+        issues: list[dict[str, Any]],
+    ) -> tuple[str, int] | None:
+        """A14: return the location of a review's subject, or report why it has none."""
+        found = locations.get(review.subject_id)
+        if found is None:
+            issues.append(
+                _issue(
+                    "A14", "reviews", index, review.id, "subject_id", str(review.subject_id),
+                    f"subject_id {review.subject_id} does not name a record in this result",
+                )
+            )
+            return None
+        if len(found) > 1:
+            return None
+        collection, where = found[0]
+        if collection not in _REVIEW_SUBJECT_COLLECTIONS:
+            issues.append(
+                _issue(
+                    "A14", "reviews", index, review.id, "subject_id", str(review.subject_id),
+                    f"subject_id {review.subject_id} names {collection}[{where}]; a review's "
+                    "subject must be a candidate or a detection",
+                )
+            )
+            return None
+        return found[0]
+
+    def _request_answer_issues(
+        self,
+        index: int,
+        review: Review,
+        subject: tuple[str, int] | None,
+        locations: dict[UUID, list[tuple[str, int]]],
+        answered: dict[tuple[UUID, UUID], int],
+        confirmed_in: dict[UUID, int],
+        issues: list[dict[str, Any]],
+    ) -> None:
+        """A14: a cited request lists the subject, is answered once per subject,
+        and an ambiguity request confirms at most one candidate."""
+        request_id = review.request_id
+        assert request_id is not None
+        found = locations.get(request_id)
+        if found is None:
+            issues.append(
+                _issue(
+                    "A14", "reviews", index, review.id, "request_id", str(request_id),
+                    f"request_id {request_id} does not name a record in this result",
+                )
+            )
+            return
+        if len(found) > 1:
+            return
+        collection, where = found[0]
+        if collection != "review_requests":
+            issues.append(
+                _issue(
+                    "A14", "reviews", index, review.id, "request_id", str(request_id),
+                    f"request_id {request_id} names {collection}[{where}]; it must name a "
+                    "review request",
+                )
+            )
+            return
+        request = self.review_requests[where]
+        if review.subject_id not in request.subject_ids:
+            issues.append(
+                _issue(
+                    "A14", "reviews", index, review.id, "request_id", str(request_id),
+                    f"review_requests[{where}] does not list subject {review.subject_id}",
+                )
+            )
+            return
+        pair = (request_id, review.subject_id)
+        earlier = answered.get(pair)
+        if earlier is not None:
+            issues.append(
+                _issue(
+                    "A14", "reviews", index, review.id, "request_id", str(request_id),
+                    f"subject {review.subject_id} of review_requests[{where}] was already "
+                    f"answered by reviews[{earlier}]",
+                )
+            )
+            return
+        answered[pair] = index
+        if (
+            review.decision is ReviewDecision.CONFIRMED
+            and ReviewReason.AMBIGUOUS_CANDIDATES in request.reasons
+            and subject is not None
+            and subject[0] == "candidates"
+        ):
+            first = confirmed_in.get(request_id)
+            if first is None:
+                confirmed_in[request_id] = index
+            else:
+                issues.append(
+                    _issue(
+                        "A14", "reviews", index, review.id, "decision", review.decision.value,
+                        f"review_requests[{where}] asks to choose between ambiguous candidates "
+                        f"and reviews[{first}] already confirmed one; at most one may be confirmed",
+                    )
+                )
+
+    def _replacement_issues(
+        self,
+        index: int,
+        review: Review,
+        subject: tuple[str, int],
+        locations: dict[UUID, list[tuple[str, int]]],
+        target_ids: set[UUID],
+    ) -> list[dict[str, Any]]:
+        """A14: a replacement is another record of the subject's type, target and,
+        for a detection, media.
+
+        Whether the replacement exists and is an output of the review's own
+        operation, named by exactly one of its reviews, is checked by A10. A
+        replacement whose target names nothing is reported by A8 or A13, so its
+        target is not compared again here.
+        """
+        replacement_id = review.replacement_id
+        assert replacement_id is not None
+        field = "replacement_id"
+        if replacement_id == review.subject_id:
+            return [
+                _issue(
+                    "A14", "reviews", index, review.id, field, str(replacement_id),
+                    "a record cannot replace itself",
+                )
+            ]
+        found = locations.get(replacement_id)
+        if found is None or len(found) > 1:
+            return []
+        collection, where = found[0]
+        if collection != subject[0]:
+            return [
+                _issue(
+                    "A14", "reviews", index, review.id, field, str(replacement_id),
+                    f"replacement {collection}[{where}] is not of the same record type as the "
+                    f"subject {subject[0]}[{subject[1]}]",
+                )
+            ]
+        original = self._record_at(subject)
+        replacement = self._record_at(found[0])
+        issues: list[dict[str, Any]] = []
+        if replacement.target_id in target_ids and replacement.target_id != original.target_id:
+            issues.append(
+                _issue(
+                    "A14", "reviews", index, review.id, field, str(replacement_id),
+                    f"replacement {collection}[{where}] belongs to target "
+                    f"{replacement.target_id}, not to the subject's target {original.target_id}",
+                )
+            )
+        if collection == "detections" and replacement.media != original.media:
+            issues.append(
+                _issue(
+                    "A14", "reviews", index, review.id, field, str(replacement_id),
+                    f"replacement detections[{where}] is on media {replacement.media.input_id} "
+                    f"frame {replacement.media.frame_index}, not on the subject's media "
+                    f"{original.media.input_id} frame {original.media.frame_index}",
+                )
+            )
+        return issues
+
+    def _selection_issues(
+        self, repeated: set[UUID], locations: dict[UUID, list[tuple[str, int]]]
+    ) -> list[dict[str, Any]]:
+        """A14: each target has at most one selected candidate.
+
+        A candidate is selected when a review operation produced it and its
+        latest review is not rejected, or when a detection operation produced it
+        and its latest review is confirmed. The latest review is the last one in
+        collection order. The second and later selected candidates of a target
+        are reported. A candidate whose id is ambiguous or that has several
+        producers is skipped, as is one without a producer.
+        """
+        latest: dict[UUID, Review] = {}
+        for review in self.reviews:
+            latest[review.subject_id] = review
+        first_selected: dict[UUID, int] = {}
+        issues: list[dict[str, Any]] = []
+        for index, candidate in enumerate(self.candidates):
+            if len(locations[candidate.id]) != 1 or candidate.id in repeated:
+                continue
+            origin = record_origin(self, candidate.id)
+            review = latest.get(candidate.id)
+            if origin is RecordOrigin.HUMAN:
+                selected = review is None or review.decision is not ReviewDecision.REJECTED
+            elif origin is RecordOrigin.MACHINE:
+                selected = review is not None and review.decision is ReviewDecision.CONFIRMED
+            else:
+                selected = False
+            if not selected:
+                continue
+            earlier = first_selected.get(candidate.target_id)
+            if earlier is None:
+                first_selected[candidate.target_id] = index
+                continue
+            issues.append(
+                _issue(
+                    "A14", "candidates", index, candidate.id, "target_id",
+                    str(candidate.target_id),
+                    f"target {candidate.target_id} already has a selected candidate, "
+                    f"candidates[{earlier}]; a target has at most one selected candidate",
+                )
+            )
         return issues

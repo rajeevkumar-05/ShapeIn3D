@@ -26,15 +26,29 @@ Extending
 depends on. Today that is the inputs of its producing operation and, for a
 candidate, its evidence detections. Later record types add their own links
 there, and ``trace_sources`` follows them without further change. AnalysisResult
-rule A12 checks the same links for cycles.
+rule A12 checks the same links for cycles. Review requests and reviews need no
+links of their own: a request depends on the inputs of the detection operation
+that produced it, and a review on the inputs of its review operation, which are
+exactly its subject and the request it cites.
+
+Effective identity
+------------------
+``effective_identity`` answers "what is this target now?" from its candidates
+and their reviews. It reads only candidates, reviews, review requests and
+operations. It never reads or changes a measurement, and it never uses
+``Target.label``, which stays the provisional label a detection operation gave.
 """
 
 from collections.abc import Hashable, Mapping, Sequence
-from typing import TYPE_CHECKING, TypeVar
+from typing import TYPE_CHECKING, Self, TypeVar
 from uuid import UUID
 
+from pydantic import Field, model_validator
+
+from shapein3d.contracts._base import ContractModel, NonEmptyStr
+from shapein3d.contracts.candidates import Candidate
 from shapein3d.contracts.operations import Operation
-from shapein3d.contracts.units import RecordOrigin
+from shapein3d.contracts.units import IdentityStatus, RecordOrigin, ReviewDecision
 
 if TYPE_CHECKING:
     from shapein3d.contracts.analysis import AnalysisResult
@@ -94,13 +108,13 @@ def _find_cycles(
     return cycles
 
 
-def _require_arguments(result: object, record_id: object) -> None:
+def _require_arguments(result: object, record_id: object, name: str = "record_id") -> None:
     from shapein3d.contracts.analysis import AnalysisResult
 
     if not isinstance(result, AnalysisResult):
         raise TypeError(f"result must be an AnalysisResult, got {type(result).__name__}")
     if not isinstance(record_id, UUID):
-        raise TypeError(f"record_id must be a UUID, got {type(record_id).__name__}")
+        raise TypeError(f"{name} must be a UUID, got {type(record_id).__name__}")
 
 
 def producing_operation(result: "AnalysisResult", record_id: UUID) -> Operation | None:
@@ -203,3 +217,162 @@ def trace_sources(result: "AnalysisResult", record_id: UUID) -> tuple[UUID, ...]
         pending.extend(_upstream_ids(producers, evidence, current))
     # dict.fromkeys keeps the order of media_inputs and drops repeated ids.
     return tuple(dict.fromkeys(media.id for media in result.media_inputs if media.id in reached))
+
+
+class EffectiveIdentity(ContractModel):
+    """The current answer to "what is this target?", from ``effective_identity``.
+
+    ``status`` says where the answer comes from. ``candidate_id`` and ``label``
+    name the chosen candidate, and are both None exactly when the status is
+    ``unresolved``. ``alternatives`` are the other eligible machine candidates
+    of the target, in rank order, never including the chosen candidate or a
+    rejected one. ``pending_request_ids`` are the target's review requests that
+    are not yet resolved, in collection order.
+
+    A ``human_provided`` identity is a person's statement about what the target
+    is. It is not a verified measurement and says nothing about its size.
+    """
+
+    target_id: UUID = Field(description="Identifier of the Target the answer is about.")
+    status: IdentityStatus = Field(
+        description=(
+            "Where the answer comes from: human_provided, machine_confirmed, "
+            "machine_unconfirmed or unresolved."
+        )
+    )
+    candidate_id: UUID | None = Field(
+        default=None,
+        description="Identifier of the chosen candidate. None when the identity is unresolved.",
+    )
+    label: NonEmptyStr | None = Field(
+        default=None,
+        description=(
+            "Label of the chosen candidate. None when the identity is unresolved; "
+            "Target.label is never used in its place."
+        ),
+    )
+    alternatives: tuple[Candidate, ...] = Field(
+        default=(),
+        description=(
+            "The other eligible machine candidates of the target, in rank order. "
+            "Never includes the chosen candidate or a rejected candidate."
+        ),
+    )
+    pending_request_ids: tuple[UUID, ...] = Field(
+        default=(),
+        description=(
+            "Identifiers of the target's review requests that are not yet resolved, "
+            "in collection order."
+        ),
+    )
+
+    @model_validator(mode="after")
+    def _check_consistency(self) -> Self:
+        unresolved = self.status is IdentityStatus.UNRESOLVED
+        if unresolved and (self.candidate_id is not None or self.label is not None):
+            raise ValueError("an unresolved identity has no candidate_id and no label")
+        if not unresolved and (self.candidate_id is None or self.label is None):
+            raise ValueError(
+                f"a {self.status.value} identity needs a candidate_id and a label"
+            )
+        alternative_ids = [candidate.id for candidate in self.alternatives]
+        if len(set(alternative_ids)) != len(alternative_ids):
+            raise ValueError("alternatives must not contain the same candidate twice")
+        if self.candidate_id is not None and self.candidate_id in alternative_ids:
+            raise ValueError("the chosen candidate must not also be an alternative")
+        if any(candidate.target_id != self.target_id for candidate in self.alternatives):
+            raise ValueError("every alternative must be a candidate of target_id")
+        if len(set(self.pending_request_ids)) != len(self.pending_request_ids):
+            raise ValueError("pending_request_ids must not contain duplicates")
+        return self
+
+
+def effective_identity(result: "AnalysisResult", target_id: UUID) -> EffectiveIdentity:
+    """Return the current identity of a target, from its candidates and reviews.
+
+    The latest review of a candidate is its last review in ``result.reviews``;
+    ``reviewed_at`` is never used. A candidate whose latest review is
+    ``rejected`` is not eligible, and it stays in the result. The first rule
+    that matches decides the status:
+
+    1. ``human_provided``: a candidate that a review operation produced is
+       eligible, so a person supplied it and has not rejected it.
+    2. ``machine_confirmed``: a candidate that a detection operation produced
+       has ``confirmed`` as its latest review.
+    3. ``machine_unconfirmed``: a machine candidate is eligible. The one with
+       the lowest rank is chosen, and among equal ranks from different
+       operations the first in collection order.
+    4. ``unresolved``: no candidate is eligible. ``candidate_id`` and ``label``
+       are None; ``Target.label`` is not used as an answer.
+
+    A validated result has at most one candidate that meets rule 1 or rule 2
+    (AnalysisResult rule A14). If it was built without validation and has
+    several, the first in collection order is chosen.
+
+    ``alternatives`` are the eligible machine candidates other than the chosen
+    one, in rank order. ``pending_request_ids`` are the target's review
+    requests for which some subject has no review that cites the request.
+
+    A target that is not in the result, or that has no candidates, is
+    ``unresolved``. The function reads the result and never changes it.
+
+    Raises:
+        TypeError: If ``result`` is not an AnalysisResult or ``target_id`` is
+            not a UUID. A string identifier is not converted.
+    """
+    _require_arguments(result, target_id, "target_id")
+    latest: dict[UUID, ReviewDecision] = {}
+    for review in result.reviews:
+        latest[review.subject_id] = review.decision
+
+    human: list[Candidate] = []
+    confirmed: list[Candidate] = []
+    eligible_machine: list[Candidate] = []
+    for candidate in result.candidates:
+        if candidate.target_id != target_id:
+            continue
+        decision = latest.get(candidate.id)
+        if decision is ReviewDecision.REJECTED:
+            continue
+        origin = record_origin(result, candidate.id)
+        if origin is RecordOrigin.HUMAN:
+            human.append(candidate)
+        elif origin is RecordOrigin.MACHINE:
+            eligible_machine.append(candidate)
+            if decision is ReviewDecision.CONFIRMED:
+                confirmed.append(candidate)
+
+    # sorted() is stable, so equal ranks keep collection order. A machine
+    # candidate always has a rank in a validated result (A13).
+    ranked = sorted(
+        eligible_machine,
+        key=lambda item: item.rank if item.rank is not None else float("inf"),
+    )
+    if human:
+        status, chosen = IdentityStatus.HUMAN_PROVIDED, human[0]
+    elif confirmed:
+        status, chosen = IdentityStatus.MACHINE_CONFIRMED, confirmed[0]
+    elif ranked:
+        status, chosen = IdentityStatus.MACHINE_UNCONFIRMED, ranked[0]
+    else:
+        status, chosen = IdentityStatus.UNRESOLVED, None
+
+    answered: set[tuple[UUID, UUID]] = {
+        (review.request_id, review.subject_id)
+        for review in result.reviews
+        if review.request_id is not None
+    }
+    pending = tuple(
+        request.id
+        for request in result.review_requests
+        if request.target_id == target_id
+        and any((request.id, subject_id) not in answered for subject_id in request.subject_ids)
+    )
+    return EffectiveIdentity(
+        target_id=target_id,
+        status=status,
+        candidate_id=chosen.id if chosen is not None else None,
+        label=chosen.label if chosen is not None else None,
+        alternatives=tuple(item for item in ranked if chosen is None or item.id != chosen.id),
+        pending_request_ids=tuple(dict.fromkeys(pending)),
+    )

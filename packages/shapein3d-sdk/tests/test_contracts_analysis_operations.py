@@ -98,6 +98,19 @@ def review_op(
     return data
 
 
+def review(review_id: UUID, subject: UUID, replacement: UUID | None = None, decision: str = "rejected") -> dict[str, Any]:
+    """A review of ``subject``; with ``replacement`` it rejects and replaces it."""
+    data: dict[str, Any] = {"id": str(review_id), "subject_id": str(subject), "decision": decision, "reviewer": "user-1"}
+    if replacement is not None:
+        data["replacement_id"] = str(replacement)
+    return data
+
+
+def replace_op(subject: UUID, replacement: UUID, review_id: UUID, op_id: UUID) -> tuple[dict[str, Any], dict[str, Any]]:
+    """A review operation that rejects ``subject`` and replaces it, and its review."""
+    return review_op((subject,), (replacement, review_id), op_id), review(review_id, subject, replacement)
+
+
 def scene(**changes: Any) -> dict[str, Any]:
     """One image, analysed by one detection operation that found one target."""
     data: dict[str, Any] = {
@@ -163,7 +176,7 @@ class OperationsFieldTests(OperationsTestCase):
     def test_field_is_appended_after_the_existing_fields(self) -> None:
         self.assertEqual(
             list(AnalysisResult.model_fields),
-            ["schema_version", "id", "media_inputs", "targets", "detections", "measurement_set", "producer", "operations", "candidates"],
+            ["schema_version", "id", "media_inputs", "targets", "detections", "measurement_set", "producer", "operations", "candidates", "review_requests", "reviews"],
         )
 
     def test_schema_version_is_still_one(self) -> None:
@@ -251,7 +264,8 @@ class A1OperationIdTests(OperationsTestCase):
         self.assertIn("targets[1]", found[0]["detail"])
 
     def test_two_operations_with_the_same_id_are_duplicates(self) -> None:
-        data = scene(operations=[detect_op(M1, (T1, D1), O1), review_op((D1,), (D2,), O1)], detections=[detection(D1, T1, M1), detection(D2, T1, M1)])
+        operation, record = replace_op(D1, D2, X2, O1)
+        data = scene(operations=[detect_op(M1, (T1, D1), O1), operation], detections=[detection(D1, T1, M1), detection(D2, T1, M1)], reviews=[record])
         found = [item for item in self.issues(data) if item["rule"] == "A1"]
         self.assertEqual([(item["collection"], item["index"]) for item in found], [("operations", 1)])
         self.assertIn("operations[0]", found[0]["detail"])
@@ -361,12 +375,14 @@ class A10LinkTests(OperationsTestCase):
 
 
 class A10ReviewOperationTests(OperationsTestCase):
-    """Review operations are checked for the links of the record types that exist."""
+    """Review operations: the record links of A10, plus the review rules of Task 6."""
 
-    def review_scene(self, **changes: Any) -> dict[str, Any]:
+    def review_scene(self, review_operation: dict[str, Any] | None = None, **changes: Any) -> dict[str, Any]:
+        """D1 from the detection operation, replaced by D2 through review X1."""
         data = scene(
             detections=[detection(D1, T1, M1), detection(D2, T1, M1)],
-            operations=[detect_op(M1, (T1, D1), O1), review_op((D1,), (D2,), O2)],
+            operations=[detect_op(M1, (T1, D1), O1), review_operation or review_op((D1,), (D2, X1), O2)],
+            reviews=[review(X1, D1, D2)],
         )
         data.update(changes)
         return data
@@ -374,27 +390,27 @@ class A10ReviewOperationTests(OperationsTestCase):
     def test_a_review_between_detections_is_valid(self) -> None:
         result = self.assert_valid(self.review_scene())
         self.assertEqual(result.operations[1].input_ids, (D1,))
+        self.assertEqual(result.operations[1].output_ids, (D2, X1))
 
     def test_unknown_review_inputs_and_outputs_are_rejected(self) -> None:
-        data = self.review_scene(operations=[detect_op(M1, (T1, D1), O1), review_op((UNKNOWN,), (D2,), O2)])
-        self.assert_one_issue(data, "A10", 1, "input_ids[0]", "does not name a record")
-        data = self.review_scene(operations=[detect_op(M1, (T1, D1), O1), review_op((D1,), (UNKNOWN,), O2)])
-        self.assert_one_issue(data, "A10", 1, "output_ids[0]", "does not name a record")
+        data = self.review_scene(review_op((D1, UNKNOWN), (D2, X1), O2))
+        self.assert_one_issue(data, "A10", 1, "input_ids[1]", "does not name a record")
+        data = self.review_scene(review_op((D1,), (D2, X1, UNKNOWN), O2))
+        self.assert_one_issue(data, "A10", 1, "output_ids[2]", "does not name a record")
 
-    def test_review_links_to_other_collections_are_rejected_for_now(self) -> None:
-        data = self.review_scene(operations=[detect_op(M1, (T1, D1), O1), review_op((T1,), (D2,), O2)])
-        self.assert_one_issue(data, "A10", 1, "input_ids[0]", "targets[0]", "review operation cannot use as an input", "allowed: candidates, detections")
-        data = self.review_scene(operations=[detect_op(M1, (T1, D1), O1), review_op((M1,), (D2,), O2)])
-        self.assert_one_issue(data, "A10", 1, "input_ids[0]", "media_inputs[0]")
+    def test_review_links_to_other_collections_are_rejected(self) -> None:
+        data = self.review_scene(review_op((D1, T1), (D2, X1), O2))
+        self.assert_one_issue(data, "A10", 1, "input_ids[1]", "targets[0]", "review operation cannot use as an input", "allowed: candidates, detections, review_requests")
+        data = self.review_scene(review_op((D1, M1), (D2, X1), O2))
+        self.assert_one_issue(data, "A10", 1, "input_ids[1]", "media_inputs[0]")
 
-    def test_the_review_specific_rules_are_not_enforced_yet(self) -> None:
-        # Exact review inputs and replacement outputs need the review
-        # contracts. Only the links of existing record types are checked.
-        data = self.review_scene(
-            targets=[target(T1), target(T2)],
-            detections=[detection(D1, T1, M1), detection(D2, T2, M1)],
-        )
-        self.assert_valid(data)
+    def test_a_replacement_for_another_target_is_rejected(self) -> None:
+        # Task 4 accepted this before the review rules existed. A replacement
+        # now has the subject's target.
+        data = self.review_scene(targets=[target(T1), target(T2)], detections=[detection(D1, T1, M1), detection(D2, T2, M1)])
+        found = self.issues(data)
+        self.assertEqual([(item["rule"], item["collection"], item["field"]) for item in found], [("A14", "reviews", "replacement_id")])
+        self.assertIn("not to the subject's target", found[0]["detail"])
 
 
 class A11ProducerTests(OperationsTestCase):
@@ -464,11 +480,13 @@ class A11ProducerTests(OperationsTestCase):
         data = scene(targets=[target(T1), target(T1)])
         self.assertEqual({item["rule"] for item in self.issues(data)}, {"A1"})
 
-    def test_a_review_operation_may_produce_a_detection_for_any_target(self) -> None:
+    def test_a_review_operation_need_not_produce_the_target_of_its_replacement(self) -> None:
+        # The same-operation target rule applies to detection operations only.
+        operation, record = replace_op(D1, D2, X1, O2)
         data = scene(
-            targets=[target(T1), target(T2)],
-            detections=[detection(D1, T1, M1), detection(D2, T2, M1)],
-            operations=[detect_op(M1, (T1, D1), O1), review_op((D1,), (D2,), O2)],
+            detections=[detection(D1, T1, M1), detection(D2, T1, M1)],
+            operations=[detect_op(M1, (T1, D1), O1), operation],
+            reviews=[record],
         )
         self.assert_valid(data)
 
@@ -477,62 +495,69 @@ class A11ProducerTests(OperationsTestCase):
 
 
 def chain_scene(length: int, closed: bool = False) -> dict[str, Any]:
-    """Detections d0 to d{length} where review operation k reads d{k} and writes d{k+1}."""
+    """Detections d0 to d{length}. Review operation k rejects d{k} and replaces it with d{k+1}.
+
+    When ``closed``, a last operation replaces d{length} with d0, which closes a ring.
+    """
     detections = [detection(uid(1000 + number), T1, M1) for number in range(length + 1)]
-    operations = [review_op((uid(1000 + number),), (uid(1000 + number + 1),), uid(5000 + number)) for number in range(length)]
+    steps = [replace_op(uid(1000 + number), uid(1000 + number + 1), uid(9000 + number), uid(5000 + number)) for number in range(length)]
     if closed:
-        operations.append(review_op((uid(1000 + length),), (uid(1000),), uid(5000 + length)))
+        steps.append(replace_op(uid(1000 + length), uid(1000), uid(9000 + length), uid(5000 + length)))
     return {
         "schema_version": 1,
         "media_inputs": [image(M1)],
         "targets": [target(T1)],
         "detections": detections,
-        "operations": operations,
+        "operations": [operation for operation, _ in steps],
+        "reviews": [record for _, record in steps],
     }
 
 
 class A12CycleTests(OperationsTestCase):
-    def ring(self, size: int, offset: int = 0) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-        """Detections e0 to e{size-1} and review operations that make them a ring."""
+    def ring(self, size: int, offset: int = 0) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
+        """Detections e0 to e{size-1}, and review operations that replace each e{i} with e{i+1}, in a ring."""
         ids = [uid(100 + offset + number) for number in range(size)]
         detections = [detection(item, T1, M1) for item in ids]
-        operations = [
-            review_op((ids[number],), (ids[(number + 1) % size],), uid(200 + offset + number))
+        steps = [
+            replace_op(ids[number], ids[(number + 1) % size], uid(300 + offset + number), uid(200 + offset + number))
             for number in range(size)
         ]
-        return detections, operations
+        return detections, [operation for operation, _ in steps], [record for _, record in steps]
 
     def test_an_acyclic_chain_is_accepted(self) -> None:
         self.assert_valid(chain_scene(5))
 
     def test_a_branching_acyclic_graph_is_accepted(self) -> None:
+        # O2 reviews D1 and D3 together; O3 joins the two branches again.
+        d5, reviews = uid(25), [uid(51), uid(52), uid(53), uid(54)]
         data = scene(
-            detections=[detection(D1, T1, M1), detection(D2, T1, M1), detection(D3, T1, M1), detection(D4, T1, M1)],
+            detections=[detection(item, T1, M1) for item in (D1, D2, D3, D4, d5)],
             operations=[
-                detect_op(M1, (T1, D1), O1),
-                review_op((D1,), (D2, D3), O2),
-                review_op((D2, D3), (D4,), O3),
+                detect_op(M1, (T1, D1, D3), O1),
+                review_op((D1, D3), (D2, D4, reviews[0], reviews[1]), O2),
+                review_op((D2, D4), (d5, reviews[2], reviews[3]), O3),
             ],
+            reviews=[review(reviews[0], D1, D2), review(reviews[1], D3, D4), review(reviews[2], D2), review(reviews[3], D4, d5)],
         )
         self.assert_valid(data)
 
     def test_a_two_record_cycle_is_one_issue(self) -> None:
-        detections, operations = self.ring(2)
-        data = scene(detections=detections, operations=operations)
+        detections, operations, reviews = self.ring(2)
+        data = scene(detections=detections, operations=operations, reviews=reviews)
         issue = self.assert_one_issue(data, "A12", 0, "input_ids", "cycle of 2 records", "detections[1] -> detections[0] -> detections[1]")
         self.assertEqual(issue["id"], str(uid(200)))
         self.assertEqual(issue["value"], [str(uid(101)), str(uid(100))])
 
     def test_a_longer_cycle_is_one_issue(self) -> None:
-        detections, operations = self.ring(3)
-        issue = self.assert_one_issue(scene(detections=detections, operations=operations), "A12", 0, "input_ids", "cycle of 3 records")
+        detections, operations, reviews = self.ring(3)
+        issue = self.assert_one_issue(scene(detections=detections, operations=operations, reviews=reviews), "A12", 0, "input_ids", "cycle of 3 records")
         self.assertEqual(len(issue["value"]), 3)
         self.assertEqual(set(issue["value"]), {str(uid(100)), str(uid(101)), str(uid(102))})
 
     def test_independent_cycles_are_each_reported_in_a_fixed_order(self) -> None:
         first = self.ring(2, 0)
         second = self.ring(3, 20)
-        data = scene(detections=first[0] + second[0], operations=first[1] + second[1])
+        data = scene(detections=first[0] + second[0], operations=first[1] + second[1], reviews=first[2] + second[2])
         found = self.issues(data)
         self.assertEqual([(item["rule"], item["collection"], item["index"]) for item in found], [("A12", "operations", 0), ("A12", "operations", 2)])
         self.assertEqual([len(item["value"]) for item in found], [2, 3])
@@ -542,30 +567,34 @@ class A12CycleTests(OperationsTestCase):
     def test_the_result_does_not_depend_on_the_order_of_independent_cycles_in_the_input(self) -> None:
         first = self.ring(2, 0)
         second = self.ring(3, 20)
-        forward = self.issues(scene(detections=first[0] + second[0], operations=first[1] + second[1]))
-        backward = self.issues(scene(detections=first[0] + second[0], operations=second[1] + first[1]))
+        forward = self.issues(scene(detections=first[0] + second[0], operations=first[1] + second[1], reviews=first[2] + second[2]))
+        backward = self.issues(scene(detections=first[0] + second[0], operations=second[1] + first[1], reviews=first[2] + second[2]))
         self.assertEqual(sorted(len(item["value"]) for item in forward), sorted(len(item["value"]) for item in backward))
         self.assertEqual([item["rule"] for item in backward], ["A12", "A12"])
 
     def test_two_producers_in_a_loop_are_a_producer_problem_not_a_cycle(self) -> None:
         detections = [detection(item, T1, M1) for item in (D1, D2, D3)]
+        steps = [replace_op(D1, D2, uid(51), O1), replace_op(D2, D3, uid(52), O2), replace_op(D3, D2, uid(53), O3)]
         data = scene(
             detections=detections,
-            operations=[review_op((D1,), (D2,), O1), review_op((D2,), (D3,), O2), review_op((D3,), (D2,), O3)],
+            operations=[operation for operation, _ in steps],
+            reviews=[record for _, record in steps],
         )
         # O1 and O3 both write D2. That is one A11 issue, and the second
         # producer adds no link to the graph, so there is no cycle to report.
         self.assertEqual([(item["rule"], item["index"]) for item in self.issues(data)], [("A11", 2)])
 
     def test_a_cycle_is_reported_from_its_earliest_record_even_if_the_search_enters_elsewhere(self) -> None:
-        # One operation writes s and m, and reads e. Another reads m and writes
+        # One operation replaces e with s and x with m. Another replaces m with
         # e. The cycle is m -> e -> m, but the search starts at s and enters the
         # cycle at e. The issue still names m first, and sits on the operation
         # that produced m.
-        s, m, e = uid(701), uid(702), uid(703)
+        s, m, e, x = uid(701), uid(702), uid(703), uid(704)
+        r1, r2, r3 = uid(711), uid(712), uid(713)
         data = scene(
-            detections=[detection(s, T1, M1), detection(m, T1, M1), detection(e, T1, M1)],
-            operations=[review_op((e,), (s, m), O1), review_op((m,), (e,), O2)],
+            detections=[detection(s, T1, M1), detection(m, T1, M1), detection(e, T1, M1), detection(x, T1, M1)],
+            operations=[review_op((e, x), (s, m, r1, r2), O1), review_op((m,), (e, r3), O2)],
+            reviews=[review(r1, e, s), review(r2, x, m), review(r3, m, e)],
         )
         issue = self.assert_one_issue(data, "A12", 0, "input_ids", "cycle of 2 records", "detections[1] -> detections[2] -> detections[1]")
         self.assertEqual(issue["value"], [str(m), str(e)])
@@ -575,12 +604,15 @@ class A12CycleTests(OperationsTestCase):
         ids = [uid(300 + number) for number in range(4)]
         detections = [detection(item, T1, M1) for item in ids]
         # d1 <- d0 (chain), then d2 and d3 depend on each other. d0 has no producer.
+        # Operation 401 replaces d1 with d2 and also rejects d3.
+        r = [uid(410 + number) for number in range(4)]
         operations = [
-            review_op((ids[0],), (ids[1],), uid(400)),
-            review_op((ids[1], ids[3]), (ids[2],), uid(401)),
-            review_op((ids[2],), (ids[3],), uid(402)),
+            review_op((ids[0],), (ids[1], r[0]), uid(400)),
+            review_op((ids[1], ids[3]), (ids[2], r[1], r[2]), uid(401)),
+            review_op((ids[2],), (ids[3], r[3]), uid(402)),
         ]
-        found = self.issues(scene(detections=detections, operations=operations))
+        reviews = [review(r[0], ids[0], ids[1]), review(r[1], ids[1], ids[2]), review(r[2], ids[3]), review(r[3], ids[2], ids[3])]
+        found = self.issues(scene(detections=detections, operations=operations, reviews=reviews))
         self.assertEqual([item["rule"] for item in found], ["A12"])
         self.assertEqual(len(found[0]["value"]), 2)
         self.assertEqual(set(found[0]["value"]), {str(ids[2]), str(ids[3])})
@@ -608,8 +640,13 @@ class A12CycleTests(OperationsTestCase):
                 self.assertNotIn(node.name, calls)
 
     def test_unresolved_links_are_not_also_reported_as_cycles(self) -> None:
-        detections = [detection(item, T1, M1) for item in (D1, D2)]
-        data = scene(detections=detections, operations=[review_op((UNKNOWN,), (D1,), O1), review_op((D1,), (D2,), O2)])
+        # O1 also lists an input that names nothing; it adds no edge to the graph.
+        detections = [detection(item, T1, M1) for item in (D3, D1, D2)]
+        data = scene(
+            detections=detections,
+            operations=[review_op((D3, UNKNOWN), (D1, X1), O1), review_op((D1,), (D2, X2), O2)],
+            reviews=[review(X1, D3, D1), review(X2, D1, D2)],
+        )
         self.assertEqual({item["rule"] for item in self.issues(data)}, {"A10"})
 
     def test_a9_is_unchanged_for_parent_cycles(self) -> None:

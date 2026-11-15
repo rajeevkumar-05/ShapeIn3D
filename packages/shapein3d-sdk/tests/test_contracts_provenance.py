@@ -39,6 +39,7 @@ T1, T2, T3 = uid(1), uid(2), uid(3)
 M1, M2, M3 = uid(11), uid(12), uid(13)
 D1, D2, D3, D4, D5 = uid(21), uid(22), uid(23), uid(24), uid(25)
 O1, O2, O3, O4 = uid(31), uid(32), uid(33), uid(34)
+R1, R2, R3, R4 = uid(41), uid(42), uid(43), uid(44)
 UNKNOWN = uid(999)
 
 
@@ -91,15 +92,24 @@ def review_op(inputs: tuple[UUID, ...], outputs: tuple[UUID, ...], op_id: UUID) 
     }
 
 
+def review(review_id: UUID, subject: UUID, replacement: UUID | None = None, decision: str = "rejected") -> dict[str, Any]:
+    """A review of ``subject``; with ``replacement`` it rejects and replaces it."""
+    data: dict[str, Any] = {"id": str(review_id), "subject_id": str(subject), "decision": decision, "reviewer": "user-1"}
+    if replacement is not None:
+        data["replacement_id"] = str(replacement)
+    return data
+
+
 def sample() -> AnalysisResult:
-    """Two images. M1 gives T1 and D1, and a review replaces D1 with D2.
+    """Two images. M1 gives T1 and D1, and review R1 replaces D1 with D2.
     T2 is a legacy target that no operation produced."""
     return AnalysisResult(
         schema_version=1,
         media_inputs=[image(M1), image(M2), document(M3)],
         targets=[target(T1), target(T2)],
         detections=[detection(D1, T1, M1), detection(D2, T1, M1)],
-        operations=[detect_op(M1, (T1, D1), O1), review_op((D1,), (D2,), O2)],
+        operations=[detect_op(M1, (T1, D1), O1), review_op((D1,), (D2, R1), O2)],
+        reviews=[review(R1, D1, D2)],
     )
 
 
@@ -245,12 +255,14 @@ class TraceSourcesTests(unittest.TestCase):
             media_inputs=[image(M1)],
             targets=[target(T1)],
             detections=[detection(D1, T1, M1), detection(D2, T1, M1)],
-            operations=[review_op((D1,), (D2,), O1)],
+            operations=[review_op((D1,), (D2, R1), O1)],
+            reviews=[review(R1, D1, D2)],
         )
         self.assertEqual(trace_sources(legacy_detection, D2), ())
         self.assertEqual(trace_sources(legacy_detection, D1), ())
 
     def build_two_image_result(self, media_order: tuple[dict[str, Any], dict[str, Any]], review_inputs: tuple[UUID, UUID]) -> AnalysisResult:
+        """O3 replaces D1 with D3 and confirms D2, so D3 traces to both images."""
         return AnalysisResult(
             schema_version=1,
             media_inputs=list(media_order),
@@ -259,8 +271,9 @@ class TraceSourcesTests(unittest.TestCase):
             operations=[
                 detect_op(M1, (T1, D1), O1),
                 detect_op(M2, (T2, D2), O2),
-                review_op(review_inputs, (D3,), O3),
+                review_op(review_inputs, (D3, R1, R2), O3),
             ],
+            reviews=[review(R1, D1, D3), review(R2, D2, None, "confirmed")],
         )
 
     def test_several_sources_are_returned_in_media_input_order(self) -> None:
@@ -280,13 +293,15 @@ class TraceSourcesTests(unittest.TestCase):
             schema_version=1,
             media_inputs=[image(M1)],
             targets=[target(T1)],
-            detections=[detection(D1, T1, M1), detection(D2, T1, M1), detection(D3, T1, M1)],
+            detections=[detection(D1, T1, M1), detection(D2, T1, M1), detection(D3, T1, M1), detection(D4, T1, M1)],
             operations=[
-                detect_op(M1, (T1, D1), O1),
-                review_op((D1,), (D2,), O2),
-                review_op((D1, D2), (D3,), O3),
+                detect_op(M1, (T1, D1, D4), O1),
+                review_op((D1,), (D2, R1), O2),
+                review_op((D2, D4), (D3, R2, R3), O3),
             ],
+            reviews=[review(R1, D1, D2), review(R2, D2, D3), review(R3, D4, None, "confirmed")],
         )
+        # D3 reaches M1 through D2 -> O2 -> D1 -> O1 and through D4 -> O1.
         self.assertEqual(trace_sources(result, D3), (M1,))
 
     def test_a_source_is_returned_once_when_several_operations_read_it(self) -> None:
@@ -295,7 +310,8 @@ class TraceSourcesTests(unittest.TestCase):
             media_inputs=[image(M1)],
             targets=[target(T1), target(T2)],
             detections=[detection(D1, T1, M1), detection(D2, T2, M1), detection(D3, T1, M1)],
-            operations=[detect_op(M1, (T1, D1), O1), detect_op(M1, (T2, D2), O2), review_op((D1, D2), (D3,), O3)],
+            operations=[detect_op(M1, (T1, D1), O1), detect_op(M1, (T2, D2), O2), review_op((D1, D2), (D3, R1, R2), O3)],
+            reviews=[review(R1, D1, D3), review(R2, D2, None, "confirmed")],
         )
         found = trace_sources(result, D3)
         self.assertEqual(found, (M1,))
@@ -316,7 +332,8 @@ class TraceSourcesTests(unittest.TestCase):
             targets=[target(T1)],
             detections=[detection(item, T1, M1) for item in ids],
             operations=[detect_op(M1, (T1, ids[0]), O1)]
-            + [review_op((ids[number],), (ids[number + 1],), uid(20_000 + number)) for number in range(length)],
+            + [review_op((ids[number],), (ids[number + 1], uid(30_000 + number)), uid(20_000 + number)) for number in range(length)],
+            reviews=[review(uid(30_000 + number), ids[number], ids[number + 1]) for number in range(length)],
         )
         self.assertEqual(trace_sources(result, ids[-1]), (M1,))
         self.assertEqual(trace_sources(result, ids[0]), (M1,))
@@ -519,18 +536,22 @@ def candidate(candidate_id: UUID, target_id: UUID, label: str, rank: int | None,
 class CandidateProvenanceTests(unittest.TestCase):
     """Candidates are traced through their operation and through their evidence.
 
-    M1 gives T1, D1 and the machine candidate C1. M2 gives T2 and D2. A review
-    reads D2 and writes D5, a detection of T1 whose lineage is M2. Another
-    review reads C1 and writes the human candidate H, which cites D1 and D5.
-    So H reaches M1 through its input and its evidence D1, and M2 only
-    through its evidence D5. D9 is a legacy detection with no producer.
+    M1 gives T1, D1 and the machine candidate C1. M2 gives T2, D2 and the
+    machine candidate C2. Review O3 replaces D1 with D5 and confirms D2, so D5
+    traces to M1 and M2. Review O4 rejects C1 and replaces it with the human
+    candidate H, which cites D1 and D5. Its operation input C1 reaches only M1,
+    so H reaches M2 only through its evidence D5. Review O7 rejects C2 and
+    replaces it with the human candidate H4, which has no evidence. D9 is a
+    legacy detection with no producer.
     """
 
     T1, T2 = uid(601), uid(602)
     D1, D2, D5, D9 = uid(611), uid(612), uid(615), uid(619)
-    C1, H, H2, H3, H4 = uid(621), uid(622), uid(623), uid(624), uid(625)
-    O1, O2, O3, O4, O5, O6, O7 = uid(631), uid(632), uid(633), uid(634), uid(635), uid(636), uid(637)
-    T1_LABEL = f"target {uid(601).int}"  # the label that target() gives this target
+    C1, C2, H, H4 = uid(621), uid(626), uid(622), uid(625)
+    O1, O2, O3, O4, O7 = uid(631), uid(632), uid(633), uid(634), uid(637)
+    R3A, R3B, R4, R7 = uid(641), uid(642), uid(643), uid(644)
+    T1_LABEL = f"target {uid(601).int}"  # the labels that target() gives these targets
+    T2_LABEL = f"target {uid(602).int}"
 
     def build(self, media_order: tuple[UUID, UUID] = (M1, M2), **changes: Any) -> AnalysisResult:
         data: dict[str, Any] = {
@@ -540,67 +561,101 @@ class CandidateProvenanceTests(unittest.TestCase):
             "detections": [
                 detection(self.D1, self.T1, M1),
                 detection(self.D2, self.T2, M2),
-                detection(self.D5, self.T1, M2),
+                detection(self.D5, self.T1, M1),
                 detection(self.D9, self.T1, M1),
             ],
             "candidates": [
                 candidate(self.C1, self.T1, self.T1_LABEL, 1, (self.D1,)),
+                candidate(self.C2, self.T2, self.T2_LABEL, 1, (self.D2,)),
                 candidate(self.H, self.T1, "M6 bolt", None, (self.D1, self.D5)),
-                candidate(self.H2, self.T1, "M8 bolt", None, (self.D1,)),
-                candidate(self.H3, self.T1, "M10 bolt", None, ()),
-                candidate(self.H4, self.T1, "M12 bolt", None, ()),
+                candidate(self.H4, self.T2, "M12 bolt", None, ()),
             ],
             "operations": [
                 detect_op(M1, (self.T1, self.D1, self.C1), self.O1),
-                detect_op(M2, (self.T2, self.D2), self.O2),
-                review_op((self.D2,), (self.D5,), self.O3),
-                review_op((self.C1,), (self.H,), self.O4),
-                review_op((self.D9,), (self.H2,), self.O5),
-                review_op((self.D9,), (self.H3,), self.O6),
-                review_op((self.D1,), (self.H4,), self.O7),
+                detect_op(M2, (self.T2, self.D2, self.C2), self.O2),
+                review_op((self.D1, self.D2), (self.D5, self.R3A, self.R3B), self.O3),
+                review_op((self.C1,), (self.H, self.R4), self.O4),
+                review_op((self.C2,), (self.H4, self.R7), self.O7),
+            ],
+            "reviews": [
+                review(self.R3A, self.D1, self.D5),
+                review(self.R3B, self.D2, None, "confirmed"),
+                review(self.R4, self.C1, self.H),
+                review(self.R7, self.C2, self.H4),
             ],
         }
         data.update(changes)
         return AnalysisResult(**data)
 
+    def unvalidated(self) -> AnalysisResult:
+        """Candidates without producers, which validation would reject (rule A11).
+
+        X cites D1, which O1 produced from M1. Y cites nothing. In a validated
+        result every candidate has a producer, so these cases exist only to pin
+        the behaviour of trace_sources itself.
+        """
+        from shapein3d.contracts import Operation
+
+        x, y = uid(681), uid(682)
+        media = AnalysisResult(schema_version=1, media_inputs=[image(M1)]).media_inputs
+        return AnalysisResult.model_construct(
+            schema_version=1,
+            media_inputs=media,
+            candidates=(
+                Candidate(id=x, target_id=self.T1, label="x", evidence_ids=(self.D1,)),
+                Candidate(id=y, target_id=self.T1, label="y"),
+            ),
+            operations=(Operation(**detect_op(M1, (self.T1, self.D1), self.O1)),),
+        )
+
+    def test_the_scenario_is_valid(self) -> None:
+        result = self.build()
+        self.assertEqual(len(result.candidates), 4)
+        self.assertEqual(len(result.reviews), 4)
+
     def test_a_candidates_producer_is_discoverable(self) -> None:
         result = self.build()
         self.assertEqual(producing_operation(result, self.C1), result.operations[0])
         self.assertEqual(producing_operation(result, self.H), result.operations[3])
-        self.assertEqual(producing_operation(result, self.H2), result.operations[4])
+        self.assertEqual(producing_operation(result, self.H4), result.operations[4])
 
     def test_candidate_origin_follows_the_producing_operation(self) -> None:
         result = self.build()
-        self.assertIs(record_origin(result, self.C1), RecordOrigin.MACHINE)
-        for human in (self.H, self.H2, self.H3, self.H4):
+        for machine in (self.C1, self.C2):
+            with self.subTest(candidate=machine):
+                self.assertIs(record_origin(result, machine), RecordOrigin.MACHINE)
+        for human in (self.H, self.H4):
             with self.subTest(candidate=human):
                 self.assertIs(record_origin(result, human), RecordOrigin.HUMAN)
 
     def test_a_candidate_traces_through_its_operation_and_its_evidence(self) -> None:
         result = self.build()
         # Its operation input C1 leads to M1, and its evidence D1 also leads to M1.
-        # Its evidence D5 leads to M2 through a review and a detection operation.
+        # Its evidence D5 leads to M1 and M2 through a review and two detection operations.
         self.assertEqual(trace_sources(result, self.H), (M1, M2))
 
-    def test_the_evidence_path_alone_reaches_its_source(self) -> None:
+    def test_the_evidence_path_reaches_a_source_the_operation_path_does_not(self) -> None:
         result = self.build()
-        # H2 reads D9, which has no producer, so only its evidence D1 leads anywhere.
-        self.assertEqual(trace_sources(result, self.H2), (M1,))
+        self.assertEqual(trace_sources(result, self.C1), (M1,))  # H's only operation input
+        self.assertIn(M2, trace_sources(result, self.H))
+
+    def test_the_evidence_path_alone_reaches_its_source(self) -> None:
+        self.assertEqual(trace_sources(self.unvalidated(), uid(681)), (M1,))
 
     def test_a_candidate_without_any_traceable_path_has_no_source(self) -> None:
-        self.assertEqual(trace_sources(self.build(), self.H3), ())
+        self.assertEqual(trace_sources(self.unvalidated(), uid(682)), ())
 
     def test_the_operation_input_path_alone_reaches_its_source(self) -> None:
-        # H4 has no evidence, so its only route to M1 is the input D1 of its operation.
+        # H4 has no evidence, so its only route to M2 is the input C2 of its operation.
         result = self.build()
-        self.assertEqual(result.candidates[-1].evidence_ids, ())
-        self.assertEqual(trace_sources(result, self.H4), (M1,))
-        self.assertEqual(trace_sources(result, self.C1), (M1,))
+        self.assertEqual(result.candidates[3].evidence_ids, ())
+        self.assertEqual(trace_sources(result, self.H4), (M2,))
+        self.assertEqual(trace_sources(result, self.C2), (M2,))
 
     def test_an_evidence_detection_traces_to_its_source_media(self) -> None:
         result = self.build()
         self.assertEqual(trace_sources(result, self.D1), (M1,))
-        self.assertEqual(trace_sources(result, self.D5), (M2,))
+        self.assertEqual(trace_sources(result, self.D5), (M1, M2))
         self.assertEqual(trace_sources(result, self.D9), ())
 
     def test_several_paths_to_one_source_give_one_entry(self) -> None:
@@ -608,6 +663,8 @@ class CandidateProvenanceTests(unittest.TestCase):
         found = trace_sources(result, self.C1)
         self.assertEqual(found, (M1,))
         self.assertEqual(len(found), len(set(found)))
+        # H reaches M1 three ways (C1, D1 and D5) and returns it once.
+        self.assertEqual(trace_sources(result, self.H).count(M1), 1)
 
     def test_several_evidence_detections_give_unique_sources_in_media_order(self) -> None:
         self.assertEqual(trace_sources(self.build((M1, M2)), self.H), (M1, M2))
@@ -625,8 +682,9 @@ class CandidateProvenanceTests(unittest.TestCase):
                 candidates=[candidate(self.C1, self.T1, self.T1_LABEL, 1, (self.D1,)), bad],
                 operations=[
                     detect_op(M1, (self.T1, self.D1, self.C1), self.O1),
-                    review_op((self.C1,), (self.H,), self.O4),
+                    review_op((self.C1,), (self.H, self.R4), self.O4),
                 ],
+                reviews=[review(self.R4, self.C1, self.H)],
                 detections=[detection(self.D1, self.T1, M1)],
                 targets=[target(self.T1)],
             )
@@ -634,16 +692,18 @@ class CandidateProvenanceTests(unittest.TestCase):
         self.assertEqual([(item["rule"], item["collection"], item["field"]) for item in issues], [("A13", "candidates", "evidence_ids[0]")])
 
     def test_cyclic_evidence_is_rejected_by_validation(self) -> None:
+        # H cites D5 as evidence, and D5 was produced by O3, which reads H.
         with self.assertRaises(PydanticValidationError) as ctx:
             self.build(
                 candidates=[candidate(self.C1, self.T1, self.T1_LABEL, 1, (self.D1,)), candidate(self.H, self.T1, "M6 bolt", None, (self.D5,))],
-                detections=[detection(self.D1, self.T1, M1), detection(self.D5, self.T1, M2)],
+                detections=[detection(self.D1, self.T1, M1), detection(self.D5, self.T1, M1)],
                 targets=[target(self.T1)],
                 operations=[
                     detect_op(M1, (self.T1, self.D1, self.C1), self.O1),
-                    review_op((self.D1,), (self.H,), self.O4),
-                    review_op((self.H,), (self.D5,), self.O3),
+                    review_op((self.C1,), (self.H, self.R4), self.O4),
+                    review_op((self.H, self.D1), (self.D5, self.R3A, self.R3B), self.O3),
                 ],
+                reviews=[review(self.R4, self.C1, self.H), review(self.R3A, self.H), review(self.R3B, self.D1, self.D5)],
             )
         issues = ctx.exception.errors()[0]["ctx"]["issues"]
         self.assertEqual([item["rule"] for item in issues], ["A12"])
@@ -662,29 +722,37 @@ class CandidateProvenanceTests(unittest.TestCase):
         self.assertEqual(trace_sources(cyclic, d), ())
 
     def test_a_long_evidence_chain_is_traced_without_recursion(self) -> None:
+        # Detections d0 .. d{n-1} form a chain of replacements. The human
+        # candidate H cites only the last one, so its evidence leads back
+        # through every step of the chain.
         length = 2500
         self.assertGreater(length, sys.getrecursionlimit())
         detections = [uid(10_000 + number) for number in range(length)]
-        candidates = [uid(20_000 + number) for number in range(length)]
+        reviews = [uid(20_000 + number) for number in range(length - 1)]
+        human, human_review = uid(30_000), uid(30_001)
         result = AnalysisResult(
             schema_version=1,
             media_inputs=[image(M1)],
             targets=[target(T1)],
             detections=[detection(item, T1, M1) for item in detections],
             candidates=[
-                candidate(candidates[number], T1, "x", None, (detections[number],)) for number in range(length)
+                candidate(self.C1, T1, f"target {T1.int}", 1, (detections[0],)),
+                candidate(human, T1, "x", None, (detections[-1],)),
             ],
-            operations=[detect_op(M1, (T1, detections[0]), O1)]
-            + [review_op((detections[number],), (detections[number + 1],), uid(30_000 + number)) for number in range(length - 1)]
-            + [review_op((detections[number],), (candidates[number],), uid(40_000 + number)) for number in range(length)],
+            operations=[detect_op(M1, (T1, detections[0], self.C1), O1)]
+            + [review_op((detections[number],), (detections[number + 1], reviews[number]), uid(40_000 + number)) for number in range(length - 1)]
+            + [review_op((self.C1,), (human, human_review), uid(50_000))],
+            reviews=[review(reviews[number], detections[number], detections[number + 1]) for number in range(length - 1)]
+            + [review(human_review, self.C1, human)],
         )
-        self.assertEqual(trace_sources(result, candidates[-1]), (M1,))
+        self.assertEqual(trace_sources(result, human), (M1,))
+        self.assertEqual(trace_sources(result, detections[-1]), (M1,))
 
     def test_queries_do_not_change_the_result(self) -> None:
         result = self.build()
         before = result.model_dump_json()
         candidates_before = result.candidates
-        for record_id in (self.C1, self.H, self.H2, self.H3, self.D5, UNKNOWN):
+        for record_id in (self.C1, self.C2, self.H, self.H4, self.D5, UNKNOWN):
             producing_operation(result, record_id)
             record_origin(result, record_id)
             trace_sources(result, record_id)
@@ -696,7 +764,6 @@ class CandidateProvenanceTests(unittest.TestCase):
         self.assertIsNone(producing_operation(result, UNKNOWN))
         self.assertIs(record_origin(result, UNKNOWN), RecordOrigin.UNATTRIBUTED)
         self.assertIsNone(producing_operation(result, M1))
-
 
 if __name__ == "__main__":
     unittest.main()
