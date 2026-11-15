@@ -26,7 +26,7 @@ Not yet implemented:
 - Contracts for model generation requests.
 - All detection, calibration, measurement and geometry algorithms.
 
-Apart from the media inputs that upload ingestion creates, nothing in the SDK produces contract data yet. Every module listed under [Module organization](#module-organization) other than `core`, `contracts` and `ingestion` is still empty scaffolding.
+Apart from the media inputs that upload ingestion creates, nothing in the SDK produces contract data yet. Every module listed under [Module organization](#module-organization) other than `core`, `contracts`, `ingestion` and `providers` is still empty scaffolding. `providers` defines the provider boundary only; it contains no provider (see [Providers](#providers)).
 
 ## Contracts
 
@@ -307,6 +307,92 @@ Ingestion reduces risk but does not make an upload safe.
 - **No URL fetching.** `UrlSource` can be described by the contracts, but nothing fetches URLs yet, and SSRF protection does not exist yet.
 - **No identity checks.** Duplicate detection, quotas, authentication, retention and storage policy belong to your application. The SHA-256 digest is provided to support them.
 
+## Providers
+
+`shapein3d.providers` is the boundary between the SDK and an external model that finds objects in an image. It defines the data that crosses the boundary, one interface, and the failures that can occur. It contains no provider. Applications supply adapters, and no real adapter is implemented yet: the package has no network code, no credential handling and no dependency on any vendor library. The SDK's own tests use a scripted fake that lives only in the test suite.
+
+The package depends only on `shapein3d.core`, `shapein3d.contracts` and the standard library (plus Pydantic, which the contracts already use). It is synchronous. This boundary is not yet used by anything else in the SDK: nothing converts a response into `AnalysisResult` records, applies a `ConfidencePolicy`, or prepares images.
+
+| Name | Purpose |
+|---|---|
+| `ObjectDetector` | The protocol an adapter satisfies. |
+| `DetectionRequest`, `ProviderImage` | What a provider is given. |
+| `DetectionResponse`, `ProviderDetection`, `ProviderLabel`, `ProviderBox` | What a provider returns. |
+| `ProviderCallError`, `ProviderErrorCode` | The safe failures. |
+| `validate_detection_response`, `call_detector` | Whole-response validation against an `AnalysisTask`, and one guarded call. |
+
+### ObjectDetector
+
+`ObjectDetector` is a structural `typing.Protocol`. A class satisfies it by having this method; it does not inherit from anything:
+
+```python
+def detect(self, request: DetectionRequest, /) -> DetectionResponse: ...
+```
+
+The request is positional-only. The interface is synchronous and has no start, stop, retry or storage methods. An adapter owns its own client, credentials, timeouts and settings. For example:
+
+```python
+from shapein3d.providers import DetectionRequest, DetectionResponse
+
+
+class MyDetector:
+    """An adapter you write. It keeps its own client and credentials."""
+
+    def __init__(self, client) -> None:
+        self._client = client
+
+    def detect(self, request: DetectionRequest, /) -> DetectionResponse:
+        answer = self._client.find_objects(request.image.data, request.task_text)  # your call
+        return DetectionResponse(
+            provider="my-adapter",
+            model={"name": answer.model_name, "version": answer.model_version},
+            detections=[...],  # built from the answer
+        )
+```
+
+### DetectionRequest and ProviderImage
+
+A request carries exactly two things: `image`, a `ProviderImage`, and `task_text`, the instruction for the model (at least one character, no secrets). A `ProviderImage` has `data` (the encoded bytes of the prepared image, at least one byte), `width_px` and `height_px` (positive integers; booleans and floats are rejected).
+
+The models have no field for the original media identifier, file name, source URL, path, digest, EXIF or other source metadata, API keys or provider settings, and unknown fields are rejected. Both are immutable. `data` accepts `bytes` or `bytearray`; a `bytearray` is copied, so changing it later does not change the stored image. The bytes never appear in `repr` or in serialized output, which also means a `ProviderImage` cannot be rebuilt from its serialized form. Pydantic's `ValidationError` text does not repeat rejected values, but `ValidationError.errors()` includes each rejected input by default. When you inspect or log validation details, call `errors(include_input=False)`. Do not log raw image payloads or unfiltered validation error details. The SDK does not decode the image and sets no size limit. The closed label list and the detection limit of an `AnalysisTask` are not request fields: they are checked against the response, and a caller that wants the model to know them puts them in the task text.
+
+### DetectionResponse
+
+| Field | Meaning |
+|---|---|
+| `provider` | Name of the provider adapter that answered. Required, nonempty. |
+| `model` | The model that actually answered, a `ProducerInfo`: `name` is required and `version` is `None` when the provider reports none. |
+| `detections` | A tuple of `ProviderDetection`. Required; an empty tuple is valid and means nothing was found. |
+
+A `ProviderDetection` has an optional `box`, an optional `confidence` and `labels`, a tuple of at least one `ProviderLabel` without duplicates (compared after Unicode NFC normalization, case-sensitive), in the provider's order of preference. A `ProviderLabel` has a `label` and an optional `confidence`.
+
+- **Two scores.** `ProviderDetection.confidence` is the detection confidence: how sure the producer is that the region shows the target. `ProviderLabel.confidence` is the identity confidence: how sure it is of that label. They are kept apart and never combined. Both are numbers from 0 to 1 as reported, not necessarily calibrated, not comparable across producers, and never rescaled. A missing score is `None`, not zero. Booleans, NaN, infinity and values outside 0 to 1 are rejected.
+- **Boxes.** A `ProviderBox` uses normalized coordinates of the image the provider was given: origin at the top-left corner, x to the right, y downward, 0.0 and 1.0 at the image edges. Every value must lie in 0 to 1 and the box must have positive width and height. A box in pixels, or one extending past the image, is invalid; nothing is clamped or converted.
+- **No SDK records.** A response holds no identifiers, targets, detection or candidate records, operations, review status or provenance. Later code creates those.
+
+### Validation
+
+Building a `DetectionResponse` validates all of it. One invalid detail rejects the whole response: nothing is accepted in part, dropped or repaired.
+
+`validate_detection_response(response, task)` adds the checks that need the `AnalysisTask`: there must be no more detections than `task.max_detections`, and when `task.label_vocabulary` is not `None` every label must equal an entry exactly (no case folding or normalization). It validates the response again from its fields, so an instance changed without validation is rejected. It returns the validated response or raises `ProviderCallError`.
+
+### ProviderCallError
+
+`ProviderCallError` derives from `ProviderError`. Branch on its `code`, a `ProviderErrorCode`:
+
+| Code | Meaning |
+|---|---|
+| `provider_failed` | The call raised an exception. |
+| `invalid_provider_response` | The response is not a valid `DetectionResponse`, or does not fit the task. |
+
+The message is fixed text for the code. It never includes provider output, labels, image data, credentials or Pydantic validation details. A response rejected by validation is raised with neither a cause nor a context, so the Pydantic error that rejected it, which can hold the provider's payload, is not reachable from the `ProviderCallError`. When an unexpected exception is wrapped as `provider_failed`, the original is kept as `__cause__`; it comes from your adapter and can contain sensitive text, so handle it carefully and take care when you log it. An adapter may raise `ProviderCallError` itself.
+
+`call_detector(detector, request, task)` makes one call. An ordinary `Exception` from `detect` becomes `provider_failed`; a `pydantic.ValidationError` raised while the adapter builds its response, or a response that fails `validate_detection_response`, becomes `invalid_provider_response`. `KeyboardInterrupt`, `SystemExit` and other `BaseException` subclasses are never caught. Arguments of the wrong type raise `TypeError`.
+
+### No retries
+
+The SDK never retries a provider call, on any failure. A failed call is reported once, and your application decides whether to try again.
+
 ## Installation
 
 From the repository root, inside the project virtual environment:
@@ -327,7 +413,7 @@ The public import namespace is `shapein3d`. Source code lives under `src/shapein
 | `contracts` | Data structures exchanged between modules (implemented) |
 | `ingestion` | Turning uploaded media into media input contracts (upload ingestion implemented; URL fetching, image decoding and video probing are not) |
 | `intelligence` | Analysis of inputs and design intent |
-| `providers` | Adapters for external services such as AI models |
+| `providers` | Provider-neutral request and response types, the provider errors and the `ObjectDetector` protocol. Applications supply the concrete adapters; the SDK contains no vendor adapter (see [Providers](#providers)). |
 | `compiler` | Translating analyzed intent into parametric model definitions |
 | `geometry` | Creating and measuring 3D geometry |
 | `verification` | Checking generated geometry against requirements |
