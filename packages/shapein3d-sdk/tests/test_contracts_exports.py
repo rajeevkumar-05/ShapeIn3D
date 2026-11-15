@@ -94,6 +94,9 @@ EXPECTED_EXPORTS = {
     "ConfidencePolicy",
     "ConfidenceRule",
     "compute_task_sha256",
+    # Workflow checkpoints
+    "CompletedStep",
+    "WorkflowCheckpoint",
 }
 
 UNIONS = {
@@ -127,6 +130,7 @@ PRIVATE_HELPERS = (
     "_check_domain_name",
     "_issue",
     "_index_by_id",
+    "_pending_review_requests",
     "idna",
 )
 

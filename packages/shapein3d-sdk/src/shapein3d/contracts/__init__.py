@@ -4,6 +4,7 @@ from shapein3d.contracts._base import ContractModel
 from shapein3d.contracts.analysis import AnalysisResult
 from shapein3d.contracts.calibration import PlaneHomography
 from shapein3d.contracts.candidates import Candidate
+from shapein3d.contracts.checkpoint import CompletedStep, WorkflowCheckpoint
 from shapein3d.contracts.common import ImageSize, MediaRef, Point2D, ProducerInfo
 from shapein3d.contracts.measurement_set import MeasurementSet
 from shapein3d.contracts.measurements import (
@@ -76,6 +77,7 @@ __all__ = [
     "BoundingBox",
     "CalibrationKind",
     "Candidate",
+    "CompletedStep",
     "ConfidencePolicy",
     "ConfidenceRule",
     "ContractModel",
@@ -128,6 +130,7 @@ __all__ = [
     "UrlSource",
     "UserInputProvenance",
     "VideoInput",
+    "WorkflowCheckpoint",
     "compute_task_sha256",
     "effective_identity",
     "producing_operation",
