@@ -120,6 +120,9 @@ EXPECTED_FIELDS = {
     "measurement_set",
     "producer",
     "operations",
+    "candidates",
+    "review_requests",
+    "reviews",
 }
 
 
@@ -543,7 +546,7 @@ class SerializationTests(unittest.TestCase):
         data = json.loads(result.model_dump_json())
         self.assertEqual(
             list(data),
-            ["schema_version", "id", "media_inputs", "targets", "detections", "measurement_set", "producer", "operations"],
+            ["schema_version", "id", "media_inputs", "targets", "detections", "measurement_set", "producer", "operations", "candidates", "review_requests", "reviews"],
         )
         self.assertEqual((data["schema_version"], data["id"]), (1, str(RESULT_ID)))
         self.assertEqual([media["kind"] for media in data["media_inputs"]], ["image", "video", "document"])
@@ -577,6 +580,9 @@ class SerializationTests(unittest.TestCase):
                 },
                 "producer": None,
                 "operations": [],
+                "candidates": [],
+                "review_requests": [],
+                "reviews": [],
             },
         )
 
@@ -1216,6 +1222,9 @@ class ErrorReportingTests(IntegrityTestCase):
             "measurement_set.calibrations",
             "measurement_set.measurements",
             "operations",
+            "candidates",
+            "review_requests",
+            "reviews",
         ]
         self.assertEqual(order, sorted(order, key=lambda key: (key[0], collections.index(key[1]), key[2])))
 

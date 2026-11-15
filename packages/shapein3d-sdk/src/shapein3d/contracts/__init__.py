@@ -3,6 +3,7 @@
 from shapein3d.contracts._base import ContractModel
 from shapein3d.contracts.analysis import AnalysisResult
 from shapein3d.contracts.calibration import PlaneHomography
+from shapein3d.contracts.candidates import Candidate
 from shapein3d.contracts.common import ImageSize, MediaRef, Point2D, ProducerInfo
 from shapein3d.contracts.measurement_set import MeasurementSet
 from shapein3d.contracts.measurements import (
@@ -26,7 +27,13 @@ from shapein3d.contracts.media import (
 )
 from shapein3d.contracts.observations import ReferenceObservation
 from shapein3d.contracts.operations import ImageRendition, Operation
-from shapein3d.contracts.provenance import producing_operation, record_origin, trace_sources
+from shapein3d.contracts.provenance import (
+    EffectiveIdentity,
+    effective_identity,
+    producing_operation,
+    record_origin,
+    trace_sources,
+)
 from shapein3d.contracts.references import (
     A4_PAPER,
     ID1_CARD,
@@ -35,6 +42,7 @@ from shapein3d.contracts.references import (
     RectangleReference,
     ReferenceDefinition,
 )
+from shapein3d.contracts.reviews import Review, ReviewRequest
 from shapein3d.contracts.targets import BoundingBox, Detection, Target
 from shapein3d.contracts.tasks import (
     AnalysisTask,
@@ -46,6 +54,7 @@ from shapein3d.contracts.units import (
     CalibrationKind,
     DimensionKind,
     ExportFormat,
+    IdentityStatus,
     LengthUnit,
     MarkerDictionary,
     MeasurementMethod,
@@ -56,6 +65,8 @@ from shapein3d.contracts.units import (
     RecordOrigin,
     ReferenceKind,
     ReferenceSizeStatus,
+    ReviewDecision,
+    ReviewReason,
 )
 
 __all__ = [
@@ -64,14 +75,17 @@ __all__ = [
     "AnalysisTask",
     "BoundingBox",
     "CalibrationKind",
+    "Candidate",
     "ConfidencePolicy",
     "ConfidenceRule",
     "ContractModel",
     "Detection",
     "DimensionKind",
     "DocumentInput",
+    "EffectiveIdentity",
     "ExportFormat",
     "ID1_CARD",
+    "IdentityStatus",
     "ImageInput",
     "ImageRendition",
     "ImageSize",
@@ -102,6 +116,10 @@ __all__ = [
     "ReferenceKind",
     "ReferenceObservation",
     "ReferenceSizeStatus",
+    "Review",
+    "ReviewDecision",
+    "ReviewReason",
+    "ReviewRequest",
     "SingleViewEstimateProvenance",
     "SpecificationProvenance",
     "Target",
@@ -111,6 +129,7 @@ __all__ = [
     "UserInputProvenance",
     "VideoInput",
     "compute_task_sha256",
+    "effective_identity",
     "producing_operation",
     "record_origin",
     "trace_sources",

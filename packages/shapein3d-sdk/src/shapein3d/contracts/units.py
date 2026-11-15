@@ -203,3 +203,60 @@ class RecordOrigin(StrEnum):
 
     This says nothing about who made it. Records created before operations
     existed are unattributed, and are not assumed to be human or machine."""
+
+
+class ReviewReason(StrEnum):
+    """Why a person is asked to review a record.
+
+    The first three apply to detections, the next three to candidates, and
+    ``no_confidence_policy`` to both. Which reasons fit which subjects is
+    checked by AnalysisResult (rule A14).
+    """
+
+    LOW_DETECTION_CONFIDENCE = "low_detection_confidence"
+    """The detection's reported confidence is below the applied threshold."""
+
+    MISSING_DETECTION_CONFIDENCE = "missing_detection_confidence"
+    """The detection has no reported confidence."""
+
+    MISSING_LOCATION = "missing_location"
+    """The detection has no bounding box."""
+
+    LOW_IDENTITY_CONFIDENCE = "low_identity_confidence"
+    """The leading candidate's reported confidence is below the applied threshold."""
+
+    MISSING_IDENTITY_CONFIDENCE = "missing_identity_confidence"
+    """The leading candidate has no reported confidence."""
+
+    AMBIGUOUS_CANDIDATES = "ambiguous_candidates"
+    """The leading candidates are too close to choose between them."""
+
+    NO_CONFIDENCE_POLICY = "no_confidence_policy"
+    """No confidence rule matched the provider, model name and model version."""
+
+
+class ReviewDecision(StrEnum):
+    """What a reviewer decided about a record."""
+
+    CONFIRMED = "confirmed"
+    """The reviewer judged the record correct as recorded. This is not a claim
+    that a measurement is physically true."""
+
+    REJECTED = "rejected"
+    """The reviewer judged the record wrong or unacceptable. The record is kept."""
+
+
+class IdentityStatus(StrEnum):
+    """Where the current answer to "what is this target?" comes from."""
+
+    HUMAN_PROVIDED = "human_provided"
+    """A person supplied the identity. It is not a verified measurement."""
+
+    MACHINE_CONFIRMED = "machine_confirmed"
+    """A machine hypothesis that a reviewer confirmed."""
+
+    MACHINE_UNCONFIRMED = "machine_unconfirmed"
+    """A machine hypothesis that no reviewer has confirmed."""
+
+    UNRESOLVED = "unresolved"
+    """No eligible candidate exists, so the identity is unknown."""
