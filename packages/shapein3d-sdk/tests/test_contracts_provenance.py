@@ -15,8 +15,11 @@ import shapein3d
 import shapein3d.contracts as contracts
 import shapein3d.contracts.provenance as provenance_module
 import shapein3d.contracts.units as units_module
+from pydantic import ValidationError as PydanticValidationError
+
 from shapein3d.contracts import (
     AnalysisResult,
+    Candidate,
     RecordOrigin,
     producing_operation,
     record_origin,
@@ -507,6 +510,192 @@ class PublicExportTests(unittest.TestCase):
             timeout=60,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
+
+
+def candidate(candidate_id: UUID, target_id: UUID, label: str, rank: int | None, evidence: tuple[UUID, ...]) -> dict[str, Any]:
+    return {"id": str(candidate_id), "target_id": str(target_id), "label": label, "rank": rank, "evidence_ids": [str(item) for item in evidence]}
+
+
+class CandidateProvenanceTests(unittest.TestCase):
+    """Candidates are traced through their operation and through their evidence.
+
+    M1 gives T1, D1 and the machine candidate C1. M2 gives T2 and D2. A review
+    reads D2 and writes D5, a detection of T1 whose lineage is M2. Another
+    review reads C1 and writes the human candidate H, which cites D1 and D5.
+    So H reaches M1 through its input and its evidence D1, and M2 only
+    through its evidence D5. D9 is a legacy detection with no producer.
+    """
+
+    T1, T2 = uid(601), uid(602)
+    D1, D2, D5, D9 = uid(611), uid(612), uid(615), uid(619)
+    C1, H, H2, H3, H4 = uid(621), uid(622), uid(623), uid(624), uid(625)
+    O1, O2, O3, O4, O5, O6, O7 = uid(631), uid(632), uid(633), uid(634), uid(635), uid(636), uid(637)
+    T1_LABEL = f"target {uid(601).int}"  # the label that target() gives this target
+
+    def build(self, media_order: tuple[UUID, UUID] = (M1, M2), **changes: Any) -> AnalysisResult:
+        data: dict[str, Any] = {
+            "schema_version": 1,
+            "media_inputs": [image(item) for item in media_order],
+            "targets": [target(self.T1), target(self.T2)],
+            "detections": [
+                detection(self.D1, self.T1, M1),
+                detection(self.D2, self.T2, M2),
+                detection(self.D5, self.T1, M2),
+                detection(self.D9, self.T1, M1),
+            ],
+            "candidates": [
+                candidate(self.C1, self.T1, self.T1_LABEL, 1, (self.D1,)),
+                candidate(self.H, self.T1, "M6 bolt", None, (self.D1, self.D5)),
+                candidate(self.H2, self.T1, "M8 bolt", None, (self.D1,)),
+                candidate(self.H3, self.T1, "M10 bolt", None, ()),
+                candidate(self.H4, self.T1, "M12 bolt", None, ()),
+            ],
+            "operations": [
+                detect_op(M1, (self.T1, self.D1, self.C1), self.O1),
+                detect_op(M2, (self.T2, self.D2), self.O2),
+                review_op((self.D2,), (self.D5,), self.O3),
+                review_op((self.C1,), (self.H,), self.O4),
+                review_op((self.D9,), (self.H2,), self.O5),
+                review_op((self.D9,), (self.H3,), self.O6),
+                review_op((self.D1,), (self.H4,), self.O7),
+            ],
+        }
+        data.update(changes)
+        return AnalysisResult(**data)
+
+    def test_a_candidates_producer_is_discoverable(self) -> None:
+        result = self.build()
+        self.assertEqual(producing_operation(result, self.C1), result.operations[0])
+        self.assertEqual(producing_operation(result, self.H), result.operations[3])
+        self.assertEqual(producing_operation(result, self.H2), result.operations[4])
+
+    def test_candidate_origin_follows_the_producing_operation(self) -> None:
+        result = self.build()
+        self.assertIs(record_origin(result, self.C1), RecordOrigin.MACHINE)
+        for human in (self.H, self.H2, self.H3, self.H4):
+            with self.subTest(candidate=human):
+                self.assertIs(record_origin(result, human), RecordOrigin.HUMAN)
+
+    def test_a_candidate_traces_through_its_operation_and_its_evidence(self) -> None:
+        result = self.build()
+        # Its operation input C1 leads to M1, and its evidence D1 also leads to M1.
+        # Its evidence D5 leads to M2 through a review and a detection operation.
+        self.assertEqual(trace_sources(result, self.H), (M1, M2))
+
+    def test_the_evidence_path_alone_reaches_its_source(self) -> None:
+        result = self.build()
+        # H2 reads D9, which has no producer, so only its evidence D1 leads anywhere.
+        self.assertEqual(trace_sources(result, self.H2), (M1,))
+
+    def test_a_candidate_without_any_traceable_path_has_no_source(self) -> None:
+        self.assertEqual(trace_sources(self.build(), self.H3), ())
+
+    def test_the_operation_input_path_alone_reaches_its_source(self) -> None:
+        # H4 has no evidence, so its only route to M1 is the input D1 of its operation.
+        result = self.build()
+        self.assertEqual(result.candidates[-1].evidence_ids, ())
+        self.assertEqual(trace_sources(result, self.H4), (M1,))
+        self.assertEqual(trace_sources(result, self.C1), (M1,))
+
+    def test_an_evidence_detection_traces_to_its_source_media(self) -> None:
+        result = self.build()
+        self.assertEqual(trace_sources(result, self.D1), (M1,))
+        self.assertEqual(trace_sources(result, self.D5), (M2,))
+        self.assertEqual(trace_sources(result, self.D9), ())
+
+    def test_several_paths_to_one_source_give_one_entry(self) -> None:
+        result = self.build()
+        found = trace_sources(result, self.C1)
+        self.assertEqual(found, (M1,))
+        self.assertEqual(len(found), len(set(found)))
+
+    def test_several_evidence_detections_give_unique_sources_in_media_order(self) -> None:
+        self.assertEqual(trace_sources(self.build((M1, M2)), self.H), (M1, M2))
+        self.assertEqual(trace_sources(self.build((M2, M1)), self.H), (M2, M1))
+
+    def test_the_result_is_deterministic(self) -> None:
+        result = self.build()
+        runs = {trace_sources(result, self.H) for _ in range(5)}
+        self.assertEqual(runs, {(M1, M2)})
+
+    def test_unknown_evidence_is_rejected_by_validation(self) -> None:
+        bad = candidate(self.H, self.T1, "M6 bolt", None, (UNKNOWN,))
+        with self.assertRaises(PydanticValidationError) as ctx:
+            self.build(
+                candidates=[candidate(self.C1, self.T1, self.T1_LABEL, 1, (self.D1,)), bad],
+                operations=[
+                    detect_op(M1, (self.T1, self.D1, self.C1), self.O1),
+                    review_op((self.C1,), (self.H,), self.O4),
+                ],
+                detections=[detection(self.D1, self.T1, M1)],
+                targets=[target(self.T1)],
+            )
+        issues = ctx.exception.errors()[0]["ctx"]["issues"]
+        self.assertEqual([(item["rule"], item["collection"], item["field"]) for item in issues], [("A13", "candidates", "evidence_ids[0]")])
+
+    def test_cyclic_evidence_is_rejected_by_validation(self) -> None:
+        with self.assertRaises(PydanticValidationError) as ctx:
+            self.build(
+                candidates=[candidate(self.C1, self.T1, self.T1_LABEL, 1, (self.D1,)), candidate(self.H, self.T1, "M6 bolt", None, (self.D5,))],
+                detections=[detection(self.D1, self.T1, M1), detection(self.D5, self.T1, M2)],
+                targets=[target(self.T1)],
+                operations=[
+                    detect_op(M1, (self.T1, self.D1, self.C1), self.O1),
+                    review_op((self.D1,), (self.H,), self.O4),
+                    review_op((self.H,), (self.D5,), self.O3),
+                ],
+            )
+        issues = ctx.exception.errors()[0]["ctx"]["issues"]
+        self.assertEqual([item["rule"] for item in issues], ["A12"])
+
+    def test_traversal_terminates_on_a_malformed_cyclic_result(self) -> None:
+        # Validation rejects this result, so it is built without it. The
+        # candidate cites D, and a review of the candidate wrote D.
+        x, d = uid(701), uid(702)
+        cyclic = AnalysisResult.model_construct(
+            schema_version=1,
+            media_inputs=(),
+            candidates=(Candidate(id=x, target_id=T1, label="x", evidence_ids=(d,)),),
+            operations=(_plain_review((x,), (d,), O1),),
+        )
+        self.assertEqual(trace_sources(cyclic, x), ())
+        self.assertEqual(trace_sources(cyclic, d), ())
+
+    def test_a_long_evidence_chain_is_traced_without_recursion(self) -> None:
+        length = 2500
+        self.assertGreater(length, sys.getrecursionlimit())
+        detections = [uid(10_000 + number) for number in range(length)]
+        candidates = [uid(20_000 + number) for number in range(length)]
+        result = AnalysisResult(
+            schema_version=1,
+            media_inputs=[image(M1)],
+            targets=[target(T1)],
+            detections=[detection(item, T1, M1) for item in detections],
+            candidates=[
+                candidate(candidates[number], T1, "x", None, (detections[number],)) for number in range(length)
+            ],
+            operations=[detect_op(M1, (T1, detections[0]), O1)]
+            + [review_op((detections[number],), (detections[number + 1],), uid(30_000 + number)) for number in range(length - 1)]
+            + [review_op((detections[number],), (candidates[number],), uid(40_000 + number)) for number in range(length)],
+        )
+        self.assertEqual(trace_sources(result, candidates[-1]), (M1,))
+
+    def test_queries_do_not_change_the_result(self) -> None:
+        result = self.build()
+        before = result.model_dump_json()
+        candidates_before = result.candidates
+        for record_id in (self.C1, self.H, self.H2, self.H3, self.D5, UNKNOWN):
+            producing_operation(result, record_id)
+            record_origin(result, record_id)
+            trace_sources(result, record_id)
+        self.assertEqual(result.model_dump_json(), before)
+        self.assertIs(result.candidates, candidates_before)
+
+    def test_origin_and_producer_queries_have_no_new_semantics(self) -> None:
+        result = self.build()
+        self.assertIsNone(producing_operation(result, UNKNOWN))
+        self.assertIs(record_origin(result, UNKNOWN), RecordOrigin.UNATTRIBUTED)
+        self.assertIsNone(producing_operation(result, M1))
 
 
 if __name__ == "__main__":

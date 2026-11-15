@@ -106,7 +106,9 @@ class FixtureFileTests(unittest.TestCase):
         for name in PINNED_SHA256:
             with self.subTest(fixture=name):
                 self.assertNotIn(b'"operations"', fixture_bytes(name))
+                self.assertNotIn(b'"candidates"', fixture_bytes(name))
                 self.assertNotIn("operations", fixture_document(name))
+                self.assertNotIn("candidates", fixture_document(name))
 
 
 class LegacyValidationTests(unittest.TestCase):
@@ -117,12 +119,14 @@ class LegacyValidationTests(unittest.TestCase):
                 self.assertIsInstance(result, AnalysisResult)
                 self.assertEqual(result.id, RESULT_ID)
 
-    def test_a_missing_operations_field_defaults_to_an_empty_tuple(self) -> None:
+    def test_missing_new_collections_default_to_empty_tuples(self) -> None:
         for name in PINNED_SHA256:
             with self.subTest(fixture=name):
                 result = load(name)
                 self.assertEqual(result.operations, ())
                 self.assertIsInstance(result.operations, tuple)
+                self.assertEqual(result.candidates, ())
+                self.assertIsInstance(result.candidates, tuple)
 
     def test_the_schema_version_is_still_one(self) -> None:
         for name in PINNED_SHA256:
@@ -185,12 +189,13 @@ class LegacyValidationTests(unittest.TestCase):
 
 
 class BackwardCompatibilityTests(unittest.TestCase):
-    def test_the_current_default_dump_is_the_old_document_plus_an_empty_operations_list(self) -> None:
+    def test_the_current_default_dump_is_the_old_document_plus_empty_new_collections(self) -> None:
         for name in ("empty_default.json", "populated.json"):
             with self.subTest(fixture=name):
                 original = fixture_document(name)
                 dumped = json.loads(load(name).model_dump_json())
                 self.assertEqual(dumped.pop("operations"), [])
+                self.assertEqual(dumped.pop("candidates"), [])
                 self.assertEqual(dumped, original)
                 self.assertEqual(list(dumped), list(original))
 

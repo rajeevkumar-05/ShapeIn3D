@@ -163,7 +163,7 @@ class OperationsFieldTests(OperationsTestCase):
     def test_field_is_appended_after_the_existing_fields(self) -> None:
         self.assertEqual(
             list(AnalysisResult.model_fields),
-            ["schema_version", "id", "media_inputs", "targets", "detections", "measurement_set", "producer", "operations"],
+            ["schema_version", "id", "media_inputs", "targets", "detections", "measurement_set", "producer", "operations", "candidates"],
         )
 
     def test_schema_version_is_still_one(self) -> None:
@@ -383,7 +383,7 @@ class A10ReviewOperationTests(OperationsTestCase):
 
     def test_review_links_to_other_collections_are_rejected_for_now(self) -> None:
         data = self.review_scene(operations=[detect_op(M1, (T1, D1), O1), review_op((T1,), (D2,), O2)])
-        self.assert_one_issue(data, "A10", 1, "input_ids[0]", "targets[0]", "review operation cannot use as an input", "allowed: detections")
+        self.assert_one_issue(data, "A10", 1, "input_ids[0]", "targets[0]", "review operation cannot use as an input", "allowed: candidates, detections")
         data = self.review_scene(operations=[detect_op(M1, (T1, D1), O1), review_op((M1,), (D2,), O2)])
         self.assert_one_issue(data, "A10", 1, "input_ids[0]", "media_inputs[0]")
 

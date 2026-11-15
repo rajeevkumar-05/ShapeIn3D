@@ -72,6 +72,8 @@ EXPECTED_EXPORTS = {
     "Detection",
     # Analysis
     "AnalysisResult",
+    # Candidates
+    "Candidate",
     # Operations
     "ImageRendition",
     "Operation",

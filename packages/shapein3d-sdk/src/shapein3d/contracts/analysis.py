@@ -16,7 +16,7 @@ AnalysisResult checks the links between its parts.
 Cross-contract rules
 --------------------
 A1  Every ``id`` is unique across media inputs, targets, detections,
-    operations and the four measurement set collections.
+    operations, candidates and the four measurement set collections.
 A2  Every MediaRef names a media input: ``observation.media``,
     ``SingleViewEstimateProvenance.media`` and ``detection.media``.
 A3  A ``SpecificationProvenance.input_id``, when given, names a media input.
@@ -34,26 +34,37 @@ A9  Every ``target.parent_id`` names another target, and parent links form
     a cycle; each longer cycle is reported once.
 A10 Every operation input and output names exactly one record, in a
     collection that the operation kind may use. A detection operation reads
-    one image from ``media_inputs`` and writes ``targets`` and
-    ``detections``. A review operation reads and writes ``detections``.
-    When the image has a known ``image_size``, it equals the size of the
-    operation's rendition. The Operation contract itself guarantees that the
-    rendition names the input image.
-A11 A record is the output of at most one operation. Every detection that a
+    one image from ``media_inputs`` and writes ``targets``, ``detections``
+    and ``candidates``. A review operation reads and writes ``candidates``
+    and ``detections``. When the image has a known ``image_size``, it equals
+    the size of the operation's rendition. The Operation contract itself
+    guarantees that the rendition names the input image.
+A11 A record is the output of at most one operation, and a candidate is the
+    output of exactly one. Every detection and every candidate that a
     detection operation produced names a target that the same operation
-    produced. Records that no operation produced stay valid.
+    produced. Targets, detections and measurements that no operation
+    produced stay valid.
 A12 Provenance has no cycle. A record depends on the inputs of the operation
-    that produced it, and following those links never returns to a record.
-    Cycles are found by a depth-first search; each link that closes a cycle
-    is reported once, as one issue on the operation that produced the first
-    record of the cycle.
+    that produced it, and a candidate also depends on its evidence
+    detections. Following those links never returns to a record. Cycles are
+    found by a depth-first search; each link that closes a cycle is reported
+    once, as one issue on the operation that produced the first record of
+    the cycle, or on the first operation of the cycle when that record has
+    no producer.
+A13 Candidates. Each names a target. Each evidence id names a detection of
+    the same target. The producing operation decides the rest. A candidate
+    produced by a detection operation (a machine candidate) has a ``rank``
+    and at least one evidence id. Within one target and one operation the
+    ranks are unique and run from 1 without gaps, and the rank-1 label
+    equals the label of the target. A candidate produced by a review
+    operation (a human candidate) has neither ``rank`` nor ``confidence``,
+    and its evidence is optional. Confidence is never compared or changed.
 
 The operation rules cover the record types that exist today. Operations
-cannot yet name candidates, review requests or reviews, and the rules that
-need them are not implemented: a review operation's exact inputs and its
-replacement outputs, candidates and their evidence, and the requirement that
-those records have exactly one producer. A review operation is checked only
-for the links described by A10 to A12.
+cannot yet name review requests or reviews, and the rules that need them
+are not implemented: a review operation's exact inputs, its replacement
+outputs, and the requirement that those records have exactly one producer.
+A review operation is checked only for the links described by A10 to A13.
 
 All checks are exact. A MediaRef whose input ID occurs more than once
 among the media inputs is ambiguous: A1 reports the duplicate and A4 to A6
@@ -97,6 +108,7 @@ from pydantic import Field, field_validator, model_validator
 from pydantic_core import PydanticCustomError
 
 from shapein3d.contracts._base import ContractModel, Identifier
+from shapein3d.contracts.candidates import Candidate
 from shapein3d.contracts.common import ImageSize, MediaRef, ProducerInfo
 from shapein3d.contracts.measurement_set import MeasurementSet, _index_by_id, _issue
 from shapein3d.contracts.measurements import (
@@ -118,6 +130,7 @@ _COLLECTION_ORDER = (
     "measurement_set.calibrations",
     "measurement_set.measurements",
     "operations",
+    "candidates",
 )
 """Every collection holding identified entities, in issue-sorting order.
 
@@ -125,13 +138,13 @@ New collections are appended, so issues about existing collections keep their
 order."""
 
 _OPERATION_COLLECTIONS: dict[OperationKind, tuple[tuple[str, ...], tuple[str, ...]]] = {
-    OperationKind.DETECTION: (("media_inputs",), ("targets", "detections")),
-    OperationKind.REVIEW: (("detections",), ("detections",)),
+    OperationKind.DETECTION: (("media_inputs",), ("targets", "detections", "candidates")),
+    OperationKind.REVIEW: (("candidates", "detections"), ("candidates", "detections")),
 }
 """Collections an operation kind may read and write, as (inputs, outputs).
 
-Only record types that exist today are listed. Candidates, review requests and
-reviews are added here when their contracts exist."""
+Only record types that exist today are listed. Review requests and reviews are
+added here when their contracts exist."""
 
 
 def _size_text(size: ImageSize) -> str:
@@ -180,6 +193,14 @@ class AnalysisResult(ContractModel):
         description=(
             "The processing steps that produced records in this result, each "
             "naming the records it read and wrote. Empty when no step is recorded."
+        ),
+    )
+    candidates: tuple[Candidate, ...] = Field(
+        default=(),
+        description=(
+            "Hypotheses about what the targets are. Each candidate is produced by "
+            "exactly one operation, which decides whether it is a machine or a "
+            "human candidate. Empty when none are recorded."
         ),
     )
 
@@ -464,13 +485,14 @@ class AnalysisResult(ContractModel):
         return locations
 
     def _operation_issues(self) -> list[dict[str, Any]]:
-        """A10 to A12 for the operations.
+        """A10 to A13 for the operations and the candidates.
 
         A11 and A12 look only at links that A10 accepted, and A12 only at
         outputs that A11 accepted, so one underlying problem is not reported
-        by several rules.
+        by several rules. A13 skips a candidate whose id is ambiguous (A1) or
+        that has several producers (A11).
         """
-        if not self.operations:
+        if not self.operations and not self.candidates:
             return []
         locations = self._record_locations()
         issues: list[dict[str, Any]] = []
@@ -484,9 +506,11 @@ class AnalysisResult(ContractModel):
             issues.extend(self._rendition_issues(index, operation, valid_inputs, locations))
             inputs.append(valid_inputs)
             outputs.append(valid_outputs)
-        first_producer, found = self._producer_issues(outputs, locations)
+        first_producer, repeated, found = self._producer_issues(outputs, locations)
         issues.extend(found)
+        issues.extend(self._unproduced_candidate_issues(first_producer, locations))
         issues.extend(self._detection_target_issues(outputs, first_producer, locations))
+        issues.extend(self._candidate_issues(first_producer, repeated, locations))
         issues.extend(self._cycle_issues(inputs, outputs, first_producer, locations))
         return issues
 
@@ -582,13 +606,15 @@ class AnalysisResult(ContractModel):
         self,
         outputs: list[list[tuple[int, UUID]]],
         locations: dict[UUID, list[tuple[str, int]]],
-    ) -> tuple[dict[UUID, int], list[dict[str, Any]]]:
+    ) -> tuple[dict[UUID, int], set[UUID], list[dict[str, Any]]]:
         """A11: a record is the output of at most one operation.
 
         Returns the index of the first operation that produced each record,
-        and an issue for every later operation that also lists it.
+        the records that more than one operation produced, and an issue for
+        every later operation that also lists a record.
         """
         first_producer: dict[UUID, int] = {}
+        repeated: set[UUID] = set()
         issues: list[dict[str, Any]] = []
         for index, operation in enumerate(self.operations):
             for position, record_id in outputs[index]:
@@ -596,6 +622,7 @@ class AnalysisResult(ContractModel):
                 if earlier is None:
                     first_producer[record_id] = index
                     continue
+                repeated.add(record_id)
                 collection, where = locations[record_id][0]
                 issues.append(
                     _issue(
@@ -605,7 +632,7 @@ class AnalysisResult(ContractModel):
                         f"of operations[{earlier}]",
                     )
                 )
-        return first_producer, issues
+        return first_producer, repeated, issues
 
     def _detection_target_issues(
         self,
@@ -613,13 +640,14 @@ class AnalysisResult(ContractModel):
         first_producer: dict[UUID, int],
         locations: dict[UUID, list[tuple[str, int]]],
     ) -> list[dict[str, Any]]:
-        """A11: a detection that a detection operation produced names a target
-        that the same operation produced.
+        """A11: a detection or a candidate that a detection operation produced
+        names a target that the same operation produced.
 
-        A detection whose target does not exist is reported by A8, and a target
-        id used by several targets is reported by A1, so both are skipped here.
-        A detection that an earlier operation also produced is reported once,
-        as a duplicate producer, and is not checked again for the later one.
+        A detection whose target does not exist is reported by A8, a candidate
+        whose target does not exist by A13, and a target id used by several
+        targets by A1, so all three are skipped here. A record that an earlier
+        operation also produced is reported once, as a duplicate producer, and
+        is not checked again for the later one.
         """
         target_positions = _index_by_id(self.targets)
         issues: list[dict[str, Any]] = []
@@ -631,9 +659,12 @@ class AnalysisResult(ContractModel):
                 if first_producer[record_id] != index:
                     continue
                 collection, where = locations[record_id][0]
-                if collection != "detections":
+                if collection == "detections":
+                    kind, target_id = "detection", self.detections[where].target_id
+                elif collection == "candidates":
+                    kind, target_id = "candidate", self.candidates[where].target_id
+                else:
                     continue
-                target_id = self.detections[where].target_id
                 found = target_positions.get(target_id)
                 if found is None or len(found) != 1 or target_id in produced:
                     continue
@@ -641,7 +672,7 @@ class AnalysisResult(ContractModel):
                     _issue(
                         "A11", "operations", index, operation.id, f"output_ids[{position}]",
                         str(target_id),
-                        f"detection {record_id} (detections[{where}]) names target "
+                        f"{kind} {record_id} ({collection}[{where}]) names target "
                         f"{target_id} (targets[{found[0]}]), which this operation did not produce",
                     )
                 )
@@ -658,8 +689,10 @@ class AnalysisResult(ContractModel):
 
         A record depends on the operation that produced it, and an operation
         depends on its inputs, so the graph has one edge per link and is
-        searched once. A cycle is reported on the operation that produced its
-        first record, in the order the operations list them.
+        searched once. A candidate also depends on each of its evidence
+        detections. A cycle is reported on the operation that produced its
+        first record, in the order the operations list them, or on the first
+        operation of the cycle when that record has no producer.
         """
         dependencies: dict[tuple[str, Any], list[tuple[str, Any]]] = {}
         order: list[tuple[str, Any]] = []
@@ -680,6 +713,20 @@ class AnalysisResult(ContractModel):
             for _, record_id in inputs[index]:
                 queue(("record", record_id))
 
+        for candidate in self.candidates:
+            if len(locations[candidate.id]) != 1:
+                continue
+            linked = [
+                ("record", evidence_id)
+                for evidence_id in candidate.evidence_ids
+                if len(locations.get(evidence_id, ())) == 1 and locations[evidence_id][0][0] == "detections"
+            ]
+            if linked:
+                dependencies.setdefault(("record", candidate.id), []).extend(linked)
+                queue(("record", candidate.id))
+                for node in linked:
+                    queue(node)
+
         rank = {node: position for position, node in enumerate(order)}
         issues: list[dict[str, Any]] = []
         for cycle in _find_cycles(dependencies, order):
@@ -687,7 +734,9 @@ class AnalysisResult(ContractModel):
             start = min(range(len(members)), key=lambda number: rank[("record", members[number])])
             members = members[start:] + members[:start]
             labels = [f"{collection}[{where}]" for collection, where in (locations[member][0] for member in members)]
-            producer_index = first_producer[members[0]]
+            producer_index = first_producer.get(members[0])
+            if producer_index is None:
+                producer_index = min((node[1] for node in cycle if node[0] == "operation"), default=0)
             issues.append(
                 _issue(
                     "A12", "operations", producer_index, self.operations[producer_index].id,
@@ -696,4 +745,201 @@ class AnalysisResult(ContractModel):
                     + " -> ".join([*labels, labels[0]]),
                 )
             )
+        return issues
+
+    def _unproduced_candidate_issues(
+        self,
+        first_producer: dict[UUID, int],
+        locations: dict[UUID, list[tuple[str, int]]],
+    ) -> list[dict[str, Any]]:
+        """A11: a candidate is the output of exactly one operation.
+
+        More than one producer is reported by the single-producer check. None
+        is reported here. A candidate whose id is used by several records is
+        ambiguous: A1 reports it and it is skipped.
+        """
+        return [
+            _issue(
+                "A11", "candidates", index, candidate.id, "id", str(candidate.id),
+                f"candidate {candidate.id} is not an output of any operation; a "
+                "candidate needs exactly one producing operation",
+            )
+            for index, candidate in enumerate(self.candidates)
+            if len(locations[candidate.id]) == 1 and candidate.id not in first_producer
+        ]
+
+    def _candidate_issues(
+        self,
+        first_producer: dict[UUID, int],
+        repeated: set[UUID],
+        locations: dict[UUID, list[tuple[str, int]]],
+    ) -> list[dict[str, Any]]:
+        """A13: candidates name a target and evidence, and follow their producer's rules.
+
+        The operation that produced a candidate decides its kind: a detection
+        operation makes a machine candidate and a review operation a human
+        one. A candidate with no producer cannot be classified and is reported
+        by A11. An ambiguous target is reported by A1, so only the checks that
+        need the target are skipped for it.
+        """
+        target_positions = _index_by_id(self.targets)
+        issues: list[dict[str, Any]] = []
+        groups: dict[tuple[UUID, int], list[tuple[int, int]]] = {}
+        for index, candidate in enumerate(self.candidates):
+            if len(locations[candidate.id]) != 1 or candidate.id in repeated:
+                continue
+            if candidate.target_id not in target_positions:
+                issues.append(
+                    _issue(
+                        "A13", "candidates", index, candidate.id, "target_id",
+                        str(candidate.target_id),
+                        f"target_id {candidate.target_id} does not name a target in this result",
+                    )
+                )
+            issues.extend(self._evidence_issues(index, candidate, locations))
+            producer = first_producer.get(candidate.id)
+            if producer is None:
+                continue
+            kind = self.operations[producer].kind
+            if kind is OperationKind.DETECTION:
+                issues.extend(self._machine_candidate_issues(index, candidate))
+                if candidate.rank is not None:
+                    groups.setdefault((candidate.target_id, producer), []).append((index, candidate.rank))
+            elif kind is OperationKind.REVIEW:
+                issues.extend(self._human_candidate_issues(index, candidate))
+        issues.extend(self._rank_issues(groups, target_positions))
+        return issues
+
+    def _evidence_issues(
+        self,
+        index: int,
+        candidate: Candidate,
+        locations: dict[UUID, list[tuple[str, int]]],
+    ) -> list[dict[str, Any]]:
+        """A13: each evidence id names a detection of the candidate's target."""
+        issues: list[dict[str, Any]] = []
+        for position, evidence_id in enumerate(candidate.evidence_ids):
+            field = f"evidence_ids[{position}]"
+            found = locations.get(evidence_id)
+            if found is None:
+                issues.append(
+                    _issue(
+                        "A13", "candidates", index, candidate.id, field, str(evidence_id),
+                        f"evidence id {evidence_id} does not name a record in this result",
+                    )
+                )
+                continue
+            if len(found) > 1:
+                continue
+            collection, where = found[0]
+            if collection != "detections":
+                issues.append(
+                    _issue(
+                        "A13", "candidates", index, candidate.id, field, str(evidence_id),
+                        f"evidence id {evidence_id} names {collection}[{where}]; "
+                        "evidence must be a detection",
+                    )
+                )
+                continue
+            evidence_target = self.detections[where].target_id
+            if evidence_target != candidate.target_id:
+                issues.append(
+                    _issue(
+                        "A13", "candidates", index, candidate.id, field, str(evidence_id),
+                        f"evidence detections[{where}] belongs to target {evidence_target}, "
+                        f"not to the candidate's target {candidate.target_id}",
+                    )
+                )
+        return issues
+
+    def _machine_candidate_issues(self, index: int, candidate: Candidate) -> list[dict[str, Any]]:
+        """A13: a candidate produced by a detection operation has a rank and evidence."""
+        issues: list[dict[str, Any]] = []
+        if candidate.rank is None:
+            issues.append(
+                _issue(
+                    "A13", "candidates", index, candidate.id, "rank", None,
+                    "rank is required for a candidate produced by a detection operation",
+                )
+            )
+        if not candidate.evidence_ids:
+            issues.append(
+                _issue(
+                    "A13", "candidates", index, candidate.id, "evidence_ids", [],
+                    "at least one evidence id is required for a candidate produced by "
+                    "a detection operation",
+                )
+            )
+        return issues
+
+    def _human_candidate_issues(self, index: int, candidate: Candidate) -> list[dict[str, Any]]:
+        """A13: a candidate produced by a review operation has no rank or confidence."""
+        issues: list[dict[str, Any]] = []
+        if candidate.rank is not None:
+            issues.append(
+                _issue(
+                    "A13", "candidates", index, candidate.id, "rank", candidate.rank,
+                    "rank must be None for a candidate produced by a review operation",
+                )
+            )
+        if candidate.confidence is not None:
+            issues.append(
+                _issue(
+                    "A13", "candidates", index, candidate.id, "confidence", candidate.confidence,
+                    "confidence must be None for a candidate produced by a review operation",
+                )
+            )
+        return issues
+
+    def _rank_issues(
+        self,
+        groups: dict[tuple[UUID, int], list[tuple[int, int]]],
+        target_positions: dict[UUID, list[int]],
+    ) -> list[dict[str, Any]]:
+        """A13: within one target and one operation, ranks are unique and run
+        from 1 without gaps, and the rank-1 label equals the target's label.
+
+        Each group lists the (candidate index, rank) pairs in candidate order.
+        Ranks are compared as numbers and never against confidence. A rank that
+        a candidate repeats is reported once, at the later candidate, and the
+        label is checked on the first candidate with rank 1.
+        """
+        issues: list[dict[str, Any]] = []
+        for (target_id, producer), members in groups.items():
+            first_with_rank: dict[int, int] = {}
+            for index, rank in members:
+                earlier = first_with_rank.get(rank)
+                if earlier is None:
+                    first_with_rank[rank] = index
+                    continue
+                issues.append(
+                    _issue(
+                        "A13", "candidates", index, self.candidates[index].id, "rank", rank,
+                        f"rank {rank} is already used by candidates[{earlier}] for target "
+                        f"{target_id} from operations[{producer}]",
+                    )
+                )
+            ranks = sorted(first_with_rank)
+            if ranks != list(range(1, len(ranks) + 1)):
+                first = members[0][0]
+                issues.append(
+                    _issue(
+                        "A13", "candidates", first, self.candidates[first].id, "rank", ranks,
+                        f"ranks {ranks} for target {target_id} from operations[{producer}] "
+                        "must run from 1 without gaps",
+                    )
+                )
+            top = first_with_rank.get(1)
+            found = target_positions.get(target_id)
+            if top is not None and found is not None and len(found) == 1:
+                label = self.targets[found[0]].label
+                candidate = self.candidates[top]
+                if candidate.label != label:
+                    issues.append(
+                        _issue(
+                            "A13", "candidates", top, candidate.id, "label", candidate.label,
+                            f"the rank-1 label {candidate.label!r} differs from the label "
+                            f"{label!r} of targets[{found[0]}]",
+                        )
+                    )
         return issues

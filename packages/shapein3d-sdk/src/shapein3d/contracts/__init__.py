@@ -3,6 +3,7 @@
 from shapein3d.contracts._base import ContractModel
 from shapein3d.contracts.analysis import AnalysisResult
 from shapein3d.contracts.calibration import PlaneHomography
+from shapein3d.contracts.candidates import Candidate
 from shapein3d.contracts.common import ImageSize, MediaRef, Point2D, ProducerInfo
 from shapein3d.contracts.measurement_set import MeasurementSet
 from shapein3d.contracts.measurements import (
@@ -64,6 +65,7 @@ __all__ = [
     "AnalysisTask",
     "BoundingBox",
     "CalibrationKind",
+    "Candidate",
     "ConfidencePolicy",
     "ConfidenceRule",
     "ContractModel",

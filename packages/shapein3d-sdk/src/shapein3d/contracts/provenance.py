@@ -23,9 +23,10 @@ were created before operations existed, have no traceable source.
 Extending
 ---------
 ``_upstream_ids`` is the one place that says which identifiers a record
-depends on. Today that is the inputs of its producing operation. Later
-record types add their own links there, for example the evidence of a
-candidate, and ``trace_sources`` follows them without further change.
+depends on. Today that is the inputs of its producing operation and, for a
+candidate, its evidence detections. Later record types add their own links
+there, and ``trace_sources`` follows them without further change. AnalysisResult
+rule A12 checks the same links for cycles.
 """
 
 from collections.abc import Hashable, Mapping, Sequence
@@ -141,23 +142,28 @@ def record_origin(result: "AnalysisResult", record_id: UUID) -> RecordOrigin:
 
 
 def _upstream_ids(
-    producers: Mapping[UUID, Operation], record_id: UUID
+    producers: Mapping[UUID, Operation],
+    evidence: Mapping[UUID, tuple[UUID, ...]],
+    record_id: UUID,
 ) -> tuple[UUID, ...]:
     """Return the identifiers a record directly depends on.
 
-    Today these are the inputs of the operation that produced it. This is the
-    single place to add other kinds of links.
+    Today these are the inputs of the operation that produced it and, for a
+    candidate, the detections named by its ``evidence_ids``. This is the single
+    place to add other kinds of links.
     """
     operation = producers.get(record_id)
-    return operation.input_ids if operation is not None else ()
+    inputs = operation.input_ids if operation is not None else ()
+    return inputs + evidence.get(record_id, ())
 
 
 def trace_sources(result: "AnalysisResult", record_id: UUID) -> tuple[UUID, ...]:
     """Return the media inputs a record was derived from.
 
     The record is followed back through the operations that produced it,
-    through each operation's inputs, until media inputs are reached. A media
-    input traces to itself. Only identifiers of ``result.media_inputs`` are
+    through each operation's inputs, until media inputs are reached. A
+    candidate is also followed through its evidence detections. A media input
+    traces to itself. Only identifiers of ``result.media_inputs`` are
     returned. The result:
 
     - has no duplicates, however many paths lead to the same media input;
@@ -179,6 +185,9 @@ def trace_sources(result: "AnalysisResult", record_id: UUID) -> tuple[UUID, ...]
     for operation in result.operations:
         for output_id in operation.output_ids:
             producers.setdefault(output_id, operation)
+    evidence: dict[UUID, tuple[UUID, ...]] = {}
+    for candidate in result.candidates:
+        evidence.setdefault(candidate.id, candidate.evidence_ids)
     media_ids = {media.id for media in result.media_inputs}
     reached: set[UUID] = set()
     visited: set[UUID] = set()
@@ -191,6 +200,6 @@ def trace_sources(result: "AnalysisResult", record_id: UUID) -> tuple[UUID, ...]
         if current in media_ids:
             reached.add(current)
             continue
-        pending.extend(_upstream_ids(producers, current))
+        pending.extend(_upstream_ids(producers, evidence, current))
     # dict.fromkeys keeps the order of media_inputs and drops repeated ids.
     return tuple(dict.fromkeys(media.id for media in result.media_inputs if media.id in reached))
