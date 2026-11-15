@@ -49,6 +49,7 @@ All contracts are importable from `shapein3d.contracts` and derive from `Contrac
 | `calibration` | `PlaneHomography` |
 | `measurement_set` | `MeasurementSet` |
 | `analysis` | `AnalysisResult` |
+| `checkpoint` | `CompletedStep`, `WorkflowCheckpoint` (described [below](#workflowcheckpoint)) |
 
 Image coordinates have their origin at the top-left corner of the top-left pixel, x to the right and y downward, measured after orientation metadata is applied. Physical coordinates use each reference's own plane frame and unit.
 
@@ -82,18 +83,111 @@ Hostnames are validated with the `idna` package. The host is mapped with UTS #46
 
 ### AnalysisResult
 
-`AnalysisResult` holds the media inputs, targets, detections and measurement set of one analysis, with an optional producer. `schema_version` is required and must be `1`.
+`AnalysisResult` is the complete record of one analysis. It holds what the analysis used, what it found, who or what produced each record, and what people decided. Every field except `schema_version` and `id` can be left out and then holds an empty collection (`producer` is `None`).
 
-Its cross-contract rules check that:
+| Field | Holds |
+|---|---|
+| `schema_version` | Structure version. Required; `1` is the only version. |
+| `id` | Identifier of the result. Generated when omitted. |
+| `media_inputs` | Images, videos and documents the analysis used. |
+| `targets` | Physical objects and components the analysis is about. A target can name a parent target. |
+| `detections` | Appearances of targets in images or video frames. |
+| `measurement_set` | The `MeasurementSet`: reference definitions, observations, calibrations and measurements. |
+| `producer` | The software, model or service that produced the result, or `None`. |
+| `operations` | `Operation` records: the processing steps that produced records. `kind` is `detection` (a machine step that reads one image and writes targets, detections, candidates and review requests) or `review` (a human step that reads candidates, detections and review requests and writes candidates, detections and reviews). Each lists the identifiers it read (`input_ids`) and produced (`output_ids`). A detection operation also records its provider, model, task digest, the confidence rule that was applied, and the derived image (rendition) the model saw. |
+| `candidates` | `Candidate` records: hypotheses about what a target is. Whether a candidate is a machine or a human statement is the kind of the operation that produced it, not a field. |
+| `review_requests` | `ReviewRequest` records: questions to a person about the candidates or the detections of one target, with the reasons. |
+| `reviews` | `Review` records: one decision, `confirmed` or `rejected`, about one candidate or detection, optionally citing a request and optionally naming a corrected replacement. Nothing is deleted: rejected records, replaced records and earlier reviews stay in the result. |
 
-- A1: identifiers are unique across all seven collections, including those inside the measurement set.
+The collections added with operations (`operations`, `candidates`, `review_requests`, `reviews`) default to empty, so every version 1 document written before they existed is still valid.
+
+#### Integrity rules
+
+The cross-contract rules check that:
+
+- A1: identifiers are unique across `media_inputs`, `targets`, `detections`, the four collections of the measurement set (`reference_definitions`, `observations`, `calibrations`, `measurements`), `operations`, `candidates`, `review_requests` and `reviews`.
 - A2, A3: every `MediaRef` and every specification `input_id` names a media input.
 - A4, A5: a `MediaRef` names an image without a frame index, or a video frame that exists when the frame count is known.
 - A6: an observation's image size matches the image or frame size, when that is known.
 - A7, A8: every measurement and detection names a target.
 - A9: every parent link names another target, and parent links form no cycles.
+- A10: every operation input and output names exactly one record, in a collection that the operation kind may use. A detection operation reads one image and its rendition has that image's size, when the size is known. A review operation's inputs are exactly the subjects of its reviews and the requests they cite, every candidate or detection it produced is the `replacement_id` of exactly one of its reviews, and every `replacement_id` of its reviews is one of its outputs.
+- A11: a record is the output of at most one operation. A candidate, a review request and a review are each the output of exactly one. A detection or candidate produced by a detection operation names a target that the same operation produced. Targets, detections and measurements that no operation produced stay valid.
+- A12: provenance has no cycle. A record depends on the inputs of the operation that produced it, and a candidate also on its evidence detections.
+- A13: a candidate names a target, and each of its evidence identifiers names a detection of that target. A machine candidate (produced by a detection operation) has a `rank` and evidence. Within one target and one operation the ranks run from 1 without gaps, and the rank-1 label equals the target's label. A human candidate (produced by a review operation) has neither `rank` nor `confidence`.
+- A14: a review request names a target, and its subjects are all candidates or all detections of that target, with reasons that fit that type. A review's subject is a candidate or a detection. A review that cites a request cites one that lists the subject, and each (request, subject) pair is answered at most once. `confirmed` is allowed only for a record that a detection operation produced, and `replacement_id` only with `rejected`. A replacement is a different record of the same type, for the same target (and, for a detection, on the same media), and a replaced record is not reviewed again. An `ambiguous_candidates` request may confirm at most one candidate, and each target has at most one selected candidate. The latest review of a record is the last one in `reviews`; `reviewed_at` never decides it.
+
+A review never creates or changes a measurement, and no decision makes a measurement verified.
 
 All problems are reported together in one `analysis_result_integrity` error, sorted by rule, collection and index, with the same issue structure as `measurement_set_integrity`. Nested contracts are validated first: an invalid nested contract, including a `MeasurementSet` that breaks its own rules, is reported as that contract's error before these rules run.
+
+#### Provenance and identity queries
+
+These functions read a validated result and never change it:
+
+- `producing_operation(result, record_id)` returns the operation that produced a record, or `None`.
+- `record_origin(result, record_id)` returns `RecordOrigin.MACHINE` (a detection operation produced it), `HUMAN` (a review operation produced it) or `UNATTRIBUTED` (no operation produced it, which is not a claim about who made it).
+- `trace_sources(result, record_id)` returns the media inputs a record was derived from, in the order of `media_inputs`.
+- `effective_identity(result, target_id)` answers "what is this target now?" from its candidates and their reviews, as an `EffectiveIdentity` whose `status` is `human_provided`, `machine_confirmed`, `machine_unconfirmed` or `unresolved`. It never uses `Target.label` and never reads a measurement.
+
+A `WorkflowCheckpoint` (below) embeds an `AnalysisResult`. It does not repeat these rules. It uses the same meaning of "resolved" for a review request that A14 uses: every subject has a review that cites the request.
+
+### WorkflowCheckpoint
+
+A `WorkflowCheckpoint` is the saved state of one workflow run: the task that was asked, the confidence policy that was applied, the `AnalysisResult` built so far, and which steps have completed. An application stores it as JSON, for example while it waits for a person to answer review requests, and loads it later to continue. The contract is data only. The SDK does not store, sign or load checkpoints, and this release has no code that creates one or continues from one.
+
+#### Fields
+
+| Field | Meaning |
+|---|---|
+| `schema_version` | Structure version of the checkpoint. Required; `1` is the only version. |
+| `id` | Identifier of the checkpoint. Generated when omitted. |
+| `workflow_name` | Name of the workflow, a nonempty string with surrounding whitespace removed. |
+| `workflow_version` | Version of the workflow, an integer of at least 1. Booleans are rejected. |
+| `sequence` | Position of the checkpoint within its run, an integer of at least 0. Required. A first checkpoint has sequence `0`. Booleans and floats are rejected. |
+| `status` | `awaiting_review` or `completed`. No other value is accepted. |
+| `completed_steps` | A tuple of `CompletedStep`, in the order the steps completed. Required; it may be empty for a workflow without a shape rule. |
+| `task` | The `AnalysisTask` the workflow was asked to perform. |
+| `confidence_policy` | The `ConfidencePolicy` that decides when a person is asked to review. |
+| `analysis` | The `AnalysisResult` recorded so far. It has its own `schema_version`. |
+
+`task`, `confidence_policy` and `analysis` are the existing contracts and are validated as such. A checkpoint adds no field for provider objects, credentials, media bytes, file paths, private URLs or database connections, and it rejects unknown fields. Do not put secrets in the free text of the task. `sequence` is a plain number: the contract checks that it is valid, but it never sees earlier checkpoints, so it cannot check that a checkpoint follows the one before it.
+
+#### CompletedStep
+
+A `CompletedStep` has a `name`, either `detect` or `review`, and `operation_ids`, a nonempty tuple of operation identifiers without duplicates. Unknown names, invalid UUIDs, an empty list and extra fields are rejected. Every identifier must name an operation in `analysis.operations`, and the operation's kind must fit the step: a `detect` step names only `detection` operations and a `review` step names only `review` operations.
+
+#### Derived pending requests
+
+`pending_review_requests` is a read-only property that returns the review requests of `analysis` that still need answers, in the order of `analysis.review_requests`. A request is pending until every subject in its `subject_ids` has a `Review` whose `request_id` is that request's `id` and whose `subject_id` is that subject. A review without a `request_id` resolves nothing, and a review of one subject does not resolve the other subjects of the same request. The decision does not matter, only the citation.
+
+It is computed each time from `analysis` and is not a field: it is not serialized, it cannot be passed to the constructor (unknown fields are rejected) and it cannot be assigned. Storing it separately would let the stored list and the analysis disagree. Deriving it keeps one source of truth.
+
+#### State consistency
+
+Problems are reported together in one `workflow_checkpoint_integrity` error, in the same structure as `analysis_result_integrity`. The embedded contracts are validated first, and `AnalysisResult` rules A1 to A14 are not repeated.
+
+- C1: every operation identifier of every completed step names an operation of `analysis.operations`, and that operation's kind fits the step name (`detect` with `detection`, `review` with `review`). An identifier that names no operation is reported once, as missing, and its kind is not compared.
+- C2: a checkpoint with status `awaiting_review` has at least one pending review request.
+- C3: a checkpoint with status `completed` has no pending review request.
+- C4: for workflow `detection` version 1, the analysis has exactly one media input, `completed_steps` has exactly one `detect` step, and every `review` step comes after the `detect` step in `completed_steps` order. Any number of `review` steps may follow. Other workflows, including `detection` with another version, are not subject to C4, and their steps may appear in any order.
+
+#### Serialization and schema policy
+
+```python
+from shapein3d.contracts import WorkflowCheckpoint
+
+text = checkpoint.model_dump_json()               # store this; storage is yours
+restored = WorkflowCheckpoint.model_validate_json(text)
+```
+
+- `schema_version` is required and has no default, so it is always serialized, including with `exclude_defaults=True`. A document without it, or with any version other than the integer `1` (including `true` and `1.0`), is rejected. It is never read as version 1.
+- A newer SDK must keep validating documents written under every supported older version.
+- An additive change that keeps every previously valid document valid, such as a new optional field with a default, may stay in the same schema version.
+- A change that makes a previously valid document invalid, or changes what a field means, needs a new schema version and a migration plan. No migration code exists yet.
+- The serialized document holds the complete state. `pending_review_requests` is not part of it.
+
+Storage belongs to your application. Checkpoints are not signed or authenticated: validation shows that a document is well formed and consistent, not who wrote it. An application that reads checkpoints from storage an attacker could change should protect them, for example with an HMAC that it verifies before validating. When several writers can update the same run, the application should compare-and-swap on `sequence` in its own store. The SDK provides neither authentication nor concurrency control.
 
 ### Boundaries
 
