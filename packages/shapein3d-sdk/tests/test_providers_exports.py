@@ -264,10 +264,13 @@ class ArchitectureTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_no_new_runtime_dependency(self) -> None:
+        # The providers package needs no extra. The only optional dependency
+        # group is "images" (Pillow, for intelligence/images.py), which this
+        # package must not use; the import checks above enforce that.
         self.assertTrue(PYPROJECT.is_file(), PYPROJECT)
         project = tomllib.loads(PYPROJECT.read_text(encoding="utf-8"))["project"]
         self.assertEqual(project["dependencies"], ["pydantic>=2,<3", "idna>=3.19,<4"])
-        self.assertNotIn("optional-dependencies", project)
+        self.assertEqual(set(project.get("optional-dependencies", {})), {"images"})
 
     def test_there_is_no_real_provider_adapter(self) -> None:
         text = "\n".join(path.read_text(encoding="utf-8").lower() for path in source_files())

@@ -17,16 +17,17 @@ Implemented:
   - A logging helper, `get_logger()`, that never configures the application's root logger.
 - `shapein3d.contracts` provides validated data contracts for media inputs, targets and detections, reference-based measurements, and the `AnalysisResult` that combines them (described below).
 - `shapein3d.ingestion` provides upload ingestion: it turns an uploaded binary stream into an `ImageInput`, `VideoInput` or `DocumentInput` (described below).
+- `shapein3d.intelligence` provides image preparation: it turns an uploaded JPEG, PNG or WebP image into the PNG rendition a provider is given (described below). It needs the optional `images` extra.
 
 Not yet implemented:
 
 - Fetching media from URLs, and the protection against server-side request forgery (SSRF) that fetching needs.
-- Decoding images or videos, reading image sizes or video metadata, and extracting frames.
+- Decoding videos, reading video metadata, and extracting frames. Ingestion does not decode images either; only image preparation does.
 - Malware scanning.
 - Contracts for model generation requests.
 - All detection, calibration, measurement and geometry algorithms.
 
-Apart from the media inputs that upload ingestion creates, nothing in the SDK produces contract data yet. Every module listed under [Module organization](#module-organization) other than `core`, `contracts`, `ingestion` and `providers` is still empty scaffolding. `providers` defines the provider boundary only; it contains no provider (see [Providers](#providers)).
+Apart from the media inputs that upload ingestion creates and the image renditions that image preparation creates, nothing in the SDK produces contract data yet. Every module listed under [Module organization](#module-organization) other than `core`, `contracts`, `ingestion`, `providers` and `intelligence` is still empty scaffolding. `providers` defines the provider boundary only; it contains no provider (see [Providers](#providers)).
 
 ## Contracts
 
@@ -393,6 +394,117 @@ The message is fixed text for the code. It never includes provider output, label
 
 The SDK never retries a provider call, on any failure. A failed call is reported once, and your application decides whether to try again.
 
+## Image preparation
+
+A provider is never given an uploaded file. `shapein3d.intelligence.prepare_image()` turns the bytes of an uploaded JPEG, PNG or WebP image into a clean RGB PNG, the rendition a provider is given, and returns it with the `ImageRendition` that describes it. It is synchronous and decodes with Pillow, in the calling process.
+
+Pillow is optional: install `shapein3d-sdk[images]` (see [Installation](#installation)). Pillow is imported only when an image is prepared, so `shapein3d`, `shapein3d.intelligence` and every other module import without it.
+
+```python
+from shapein3d.intelligence import ImageLimits, IntelligenceError, prepare_image
+
+try:
+    prepared = prepare_image(media, data, limits=ImageLimits(max_pixels=20_000_000))
+except IntelligenceError as error:
+    log.info("image rejected: %s", error.code)
+else:
+    png_bytes = prepared.data              # the rendition's PNG bytes
+    rendition = prepared.rendition         # an ImageRendition describing them
+```
+
+`media` is the `ImageInput` that ingestion returned for the upload and `data` is the upload's bytes. `limits` is optional and defaults to `ImageLimits()`.
+
+### ImageLimits
+
+`ImageLimits` is a frozen dataclass of three limits, checked before any pixel is decoded. Values must be positive `int`s (booleans and floats are rejected); invalid values raise `ConfigurationError`. Use stricter limits as your application needs.
+
+| Field | Default | Meaning |
+|---|---|---|
+| `max_bytes` | 25 MiB | Largest upload accepted, checked before the bytes are even hashed. |
+| `max_pixels` | 40,000,000 | Largest width times height. It may not exceed 89,478,485, Pillow 13's default decompression-bomb limit. |
+| `max_side` | 12,000 | Largest width or height. |
+
+The SDK checks its own limits on every image, whatever Pillow's globals are. It also reads Pillow's `Image.MAX_IMAGE_PIXELS` at the start of each call and applies it as one more limit, but never changes it; see [Pillow's global settings and warnings](#pillows-global-settings-and-warnings).
+
+### Supported formats
+
+Only JPEG (`image/jpeg`), PNG (`image/png`) and WebP (`image/webp`) are supported. The format is detected from the first bytes and must match the media input's `media_type`; the file name is never used. The SDK never calls Pillow's `Image.open`: it builds exactly one plugin, Pillow's JPEG, PNG or WebP plugin for the detected format, so no other decoder (GIF, TIFF, FlashPix, JPEG 2000, EPS and so on) parses the data, whatever the file contains. Animated and multi-frame images, such as animated PNG, animated WebP and multi-picture JPEG (MPO), are rejected.
+
+### What is checked
+
+In order, before Pillow decodes any pixel:
+
+1. The upload is no larger than `max_bytes`.
+2. The media input gives `media_type`, `byte_size` and `sha256`, and the bytes have exactly that length and digest.
+3. `media_type` is one of the three supported types.
+4. Pillow is a supported release with the decoder for the format and the zlib encoder for the PNG output, and Pillow's `LOAD_TRUNCATED_IMAGES` and `MAX_IMAGE_PIXELS` are safe (see [Errors](#errors)).
+5. For WebP, the canvas size in the file header is within the limits. This is checked after the Pillow and settings checks, because they do not depend on the image, and before any Pillow plugin is built on the file, because Pillow's WebP decoder allocates the whole canvas when it is built.
+6. The plugin for the detected format reads the header. The image has no more pixels than `MAX_IMAGE_PIXELS` (for WebP, checked on the header's canvas before the plugin is built, and Pillow's size must equal that canvas), has one frame, its format matches `media_type`, and its width and height are positive and within `max_side` and `max_pixels`.
+7. A PNG passes the SDK's structure scan and transparency rules (see [PNG input](#png-input)).
+
+Then the pixels are decoded, and data that fails to decode is rejected. For PNG this is reliable; for lossy JPEG and WebP, corruption detection is best-effort, and some damaged payloads decode without error into a damaged rendition. When the media input's `image_size` is known, it must equal the size of the result.
+
+### PNG input
+
+Pillow tolerates some malformed PNG structure, mostly after the image data, so the SDK scans every PNG first. The scan reads only chunk headers, from the signature to the first IEND, in one pass: it never decompresses image data and copies no chunk body, so it needs constant extra memory and time linear in the upload's size, which `max_bytes` bounds. It rejects, as `image_decode_failed`:
+
+- a truncated chunk, a chunk length above 2^31 - 1 or past the end of the data, and data that ends before IEND;
+- a chunk type that is not four ASCII letters;
+- an IHDR that is not first, appears twice, has a length other than 13 or has a bad checksum, and a bad checksum in PLTE or tRNS;
+- an IEND with a non-zero length (anything after an empty IEND is ignored, and the IEND checksum is not checked);
+- no IDAT;
+- a PLTE that appears twice, comes after tRNS or the image data, has a length that is zero, not a multiple of 3 or more than 256 entries, appears in a greyscale image (colour types 0 and 4) or an invalid colour type, and a palette image (colour type 3) without PLTE or with more entries than its bit depth can index. A truecolour image (colour types 2 and 6) may carry a suggested palette of 1 to 256 entries;
+- a tRNS that appears twice, comes after the image data or is longer than 256 bytes.
+
+PNG transparency (tRNS) is accepted only in the forms that Pillow 13.0.0 was verified to apply pixel-correctly: greyscale at bit depth 1 (key 0 or 1) and 8 (key up to 255), 8-bit RGB (each key sample up to 255), and palette images at bit depths 1, 2, 4 and 8 (tRNS after PLTE, no longer than the palette). Every other form, such as greyscale at bit depths 2, 4 and 16, 16-bit RGB, or tRNS in a greyscale-with-alpha or RGBA image, is `image_decode_failed`, because Pillow would ignore or misapply it. The allow-list must be verified again whenever the supported Pillow range changes.
+
+Pillow 13.0.0 clips 16-bit greyscale samples to 255 when it converts them, instead of scaling them, and reduces 16-bit RGB samples to their high byte, so a 16-bit PNG can lose tonal detail in its rendition. This is a known limitation; the SDK applies no color management.
+
+### Rendition policy
+
+Every rendition follows the policy `oriented-png-rgb-white-v1`:
+
+1. The EXIF orientation is applied. All eight values are supported, and 5 to 8 swap the width and the height. A missing, invalid or unreadable orientation counts as 1 (no change). The value used is recorded as `exif_orientation`.
+2. An image with transparency (an alpha channel, a transparent palette entry or a transparent color) is converted to RGBA and composited over opaque white, `(255, 255, 255)`. Any other image is converted to RGB. `alpha_composited` is true only when at least one pixel had alpha below 255; an image whose pixels are all opaque, such as an RGBA image with a fully opaque alpha channel or a palette image whose transparent entry no pixel uses, gives `false`. The pixels are the same either way.
+3. A new image is built from the raw RGB pixels, so no EXIF (including GPS), XMP, ICC profile, PNG text or comment, palette or other metadata is carried over.
+4. It is saved as an 8-bit RGB PNG with only the IHDR, IDAT and IEND chunks.
+
+The image is never resized, and no color management or other correction is applied; a CMYK JPEG, for example, is converted to RGB without its color profile. The same upload always gives the same PNG bytes for the same Pillow and zlib versions.
+
+The result is a `PreparedImage`: `data` holds the PNG bytes and `rendition` holds the `ImageRendition`, with the media input's `id` as `media_id`, the SHA-256 of exactly those bytes (never the upload's digest), the oriented size, the orientation, `alpha_composited` and the policy. Like `ProviderImage`, a `PreparedImage` never shows its bytes in `repr` or serialized output; store the rendition, not the image.
+
+### Errors
+
+Every rejection raises `IntelligenceError`, which derives from `ShapeIn3DError`. Branch on its `code`, an `IntelligenceErrorCode`. The message is fixed text for the code and never contains image bytes, file names, metadata or digests, and the error has neither a cause nor a context, so no Pillow exception travels with it. Arguments of the wrong type, such as `data` that is not `bytes`, raise `TypeError`.
+
+| Code | Meaning |
+|---|---|
+| `image_support_unavailable` | Pillow is missing, is not a final release in `>=13.0.0,<14.0.0` (pre-releases, development releases and non-canonical version strings are rejected), or lacks what the image needs: the JPEG decoder for JPEG, the zlib decoder for PNG or the WebP module for WebP, and, for every format, the zlib encoder for the PNG output. Capabilities the format does not need are not checked. Install `shapein3d-sdk[images]`. |
+| `image_settings_unsafe` | `PIL.ImageFile.LOAD_TRUNCATED_IMAGES` is enabled, which makes Pillow accept truncated files silently, or `PIL.Image.MAX_IMAGE_PIXELS` is neither `None` nor a plain `int` of at least 1 (floats, booleans, `int` subclasses, zero, negative numbers and other types are invalid). Preparation refuses to run; the SDK does not change either setting for you. Both are read once at the start of each call, and another thread can change them while an image is being decoded: the SDK provides no isolation between threads. |
+| `image_unverified` | The media input has no `media_type`, `byte_size` or `sha256`. |
+| `image_integrity_mismatch` | The bytes do not match the media input's `byte_size`, `sha256` or known `image_size`. |
+| `image_too_large` | A byte, side or pixel limit is exceeded, or Pillow reports a decompression bomb. |
+| `unsupported_image_format` | `media_type` is not JPEG, PNG or WebP. |
+| `image_format_mismatch` | The image is one supported format but `media_type` names another. |
+| `image_multi_frame` | The image has more than one frame. |
+| `image_decode_failed` | The data is corrupt or truncated (detection is best-effort for lossy JPEG and WebP), it is not JPEG, PNG or WebP, for example a GIF declared as `image/png`, or it is a PNG that the structure scan or the transparency rules reject (see [PNG input](#png-input)). |
+
+#### Pillow's global settings and warnings
+
+The SDK reads `Image.MAX_IMAGE_PIXELS` and `ImageFile.LOAD_TRUNCATED_IMAGES` but never changes them, never changes `warnings.filters`, and installs no warning handler. Any image with more pixels than a valid `MAX_IMAGE_PIXELS` is `image_too_large`, whatever your warning filters are: the SDK builds Pillow's plugin directly instead of calling `Image.open`, so Pillow's `DecompressionBombWarning`, whose effect would depend on the filters, is never emitted. `None` disables only Pillow's threshold; the SDK's limits still apply. An invalid value is `image_settings_unsafe`.
+
+Pillow may still emit other `UserWarning`s while it reads an image, for example about malformed EXIF or TIFF metadata, a malformed multi-picture JPEG, an APNG, or a WebP module that cannot be loaded. They go through your application's warning filters like any other warning; the SDK does not suppress or change them.
+
+### ImagePreparer
+
+`ImagePreparer` is a synchronous structural protocol, `prepare(self, media: ImageInput, data: bytes, /) -> PreparedImage`, with no other methods. An application can supply its own implementation, for example one that runs `prepare_image()` in an isolated worker process and returns the result. The SDK provides no worker, subprocess or queue infrastructure.
+
+### Security limits
+
+- **Decoding happens in this process.** The limits, the format allowlist, the integrity checks and a current Pillow reduce the risk of a malicious image, but they do not isolate your process from a vulnerability in a native image decoder. Pillow's security guidance recommends decoding untrusted images in a sandboxed process; that is your application's responsibility, through `ImagePreparer`.
+- **Memory.** These are conservative estimates, not measurements. At the default 40,000,000 pixels, one decoded RGB copy is 40,000,000 x 3 bytes (about 114 MiB) and one RGBA copy is 40,000,000 x 4 bytes (about 153 MiB); an image with transparency also needs one alpha band of about 38 MiB (40,000,000 x 1 byte). Preparation holds several such copies at once while it orients, composites and encodes the image, so peak memory is a multiple of these figures. Set `ImageLimits` and your process's memory limits to suit your workload.
+- **Pillow's globals belong to your process.** The SDK reads `LOAD_TRUNCATED_IMAGES` and `MAX_IMAGE_PIXELS` once per call and refuses to run when either is unsafe, and it changes no Pillow setting.
+
 ## Installation
 
 From the repository root, inside the project virtual environment:
@@ -403,6 +515,14 @@ From the repository root, inside the project virtual environment:
 
 The SDK requires Python 3.12 or later. Its runtime dependencies are Pydantic v2 (`pydantic>=2,<3`) and idna (`idna>=3.19,<4`), which pip installs automatically. Both are used by the `contracts` layer, and so by `ingestion`, which builds contracts; `core` uses the standard library and imports neither. `ingestion` adds no dependencies of its own.
 
+Image preparation needs Pillow, which is optional and is installed with the `images` extra (`Pillow>=13.0.0,<14.0.0`):
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -e ".\packages\shapein3d-sdk[images]"
+```
+
+Without the extra, the SDK installs and imports normally, and only `prepare_image()` is unavailable (see [Image preparation](#image-preparation)).
+
 ## Module organization
 
 The public import namespace is `shapein3d`. Source code lives under `src/shapein3d/`.
@@ -412,7 +532,7 @@ The public import namespace is `shapein3d`. Source code lives under `src/shapein
 | `core` | Shared foundations: errors, configuration, logging (implemented) |
 | `contracts` | Data structures exchanged between modules (implemented) |
 | `ingestion` | Turning uploaded media into media input contracts (upload ingestion implemented; URL fetching, image decoding and video probing are not) |
-| `intelligence` | Analysis of inputs and design intent |
+| `intelligence` | Analysis of inputs and design intent (image preparation implemented, with the optional `images` extra; detection is not) |
 | `providers` | Provider-neutral request and response types, the provider errors and the `ObjectDetector` protocol. Applications supply the concrete adapters; the SDK contains no vendor adapter (see [Providers](#providers)). |
 | `compiler` | Translating analyzed intent into parametric model definitions |
 | `geometry` | Creating and measuring 3D geometry |

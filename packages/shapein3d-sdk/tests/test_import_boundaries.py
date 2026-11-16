@@ -39,8 +39,11 @@ Other rules, applied to every file regardless of its package:
 
 - No import of ``partscout``, ``spacefit`` or ``apps``.
 - No relative imports.
-- No import of ``PIL`` until the future allowlist for
-  ``intelligence/images.py`` is added to this guard.
+- No import of ``PIL`` anywhere except in the modules listed in
+  ``PIL_ALLOWED_MODULES``, which is ``intelligence/images.py`` only. Even
+  there, Pillow must be imported inside a function, so that importing the
+  module never imports Pillow. A module-level import, including one inside
+  ``if TYPE_CHECKING``, is reported.
 - No ``async def``, no ``await`` and no import of ``asyncio``.
 
 Scope and limits: only static ``import`` and ``from ... import``
@@ -91,6 +94,12 @@ PROVISIONAL_PACKAGES = frozenset(
 """Packages whose rules are provisional and may be tightened or changed."""
 
 APPLICATION_PACKAGES = frozenset({"partscout", "spacefit", "apps"})
+
+PIL_ALLOWED_MODULES = frozenset({"intelligence/images.py"})
+"""Source files, by path relative to the SDK root, that may import Pillow.
+
+Pillow is an optional dependency (the ``images`` extra). A listed module may
+import it only inside a function body."""
 
 RULE_SDK_BOUNDARY = "sdk-boundary"
 RULE_APPLICATION_IMPORT = "application-import"
@@ -184,15 +193,29 @@ def _boundary_violations(package: str, node: ast.AST) -> Iterator[Violation]:
             )
 
 
-def _module_violations(node: ast.AST) -> Iterator[Violation]:
-    """Application, PIL and asyncio imports."""
+def _module_violations(
+    node: ast.AST, *, pil_module: bool = False, in_function: bool = False
+) -> Iterator[Violation]:
+    """Application, PIL and asyncio imports.
+
+    ``pil_module`` says the source is a module listed in
+    ``PIL_ALLOWED_MODULES``; ``in_function`` says the statement is inside a
+    function body. Pillow is allowed only when both are true.
+    """
     statement = ast.unparse(node)
     for module in _imported_modules(node):
         top = _top_level(module)
         if top in APPLICATION_PACKAGES:
             rule, reason = RULE_APPLICATION_IMPORT, "the SDK must not import an application"
         elif top == "PIL":
-            rule, reason = RULE_PIL_IMPORT, "Pillow is not allowed anywhere yet"
+            if pil_module and in_function:
+                continue
+            rule = RULE_PIL_IMPORT
+            if pil_module:
+                reason = "Pillow must be imported inside a function, never at module level"
+            else:
+                allowed = ", ".join(sorted(PIL_ALLOWED_MODULES))
+                reason = f"Pillow may be imported only in {allowed}, inside a function"
         elif top == "asyncio":
             rule, reason = RULE_ASYNCIO_IMPORT, "the SDK is synchronous only"
         else:
@@ -200,17 +223,34 @@ def _module_violations(node: ast.AST) -> Iterator[Violation]:
         yield Violation(rule, node.lineno, f"{reason}: `{statement}`")  # type: ignore[attr-defined]
 
 
-def find_violations(package: str, source: str) -> list[Violation]:
+def _nodes_inside_functions(tree: ast.AST) -> set[int]:
+    """Return the ids of every node nested in a function body, at any depth."""
+    inside: set[int] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+            for child in ast.walk(node):
+                if child is not node:
+                    inside.add(id(child))
+    return inside
+
+
+def find_violations(package: str, source: str, module: str | None = None) -> list[Violation]:
     """Return every rule violation in ``source``, which belongs to ``package``.
 
     ``package`` must be a key of ``ALLOWED_IMPORTS``; otherwise ValueError is
-    raised, so a mistyped package name cannot pass silently. Source that is
+    raised, so a mistyped package name cannot pass silently. ``module`` is
+    the file's path relative to the SDK root, such as
+    ``intelligence/images.py``; it matters only for the Pillow rule, and
+    None means a file that is not in ``PIL_ALLOWED_MODULES``. Source that is
     not valid Python raises SyntaxError. The result is sorted by line.
     """
     if package not in ALLOWED_IMPORTS:
         raise ValueError(f"unknown package {package!r}; add it to ALLOWED_IMPORTS")
+    pil_module = module in PIL_ALLOWED_MODULES
+    tree = ast.parse(source)
+    inside = _nodes_inside_functions(tree)
     violations: list[Violation] = []
-    for node in ast.walk(ast.parse(source)):
+    for node in ast.walk(tree):
         if isinstance(node, (ast.Import, ast.ImportFrom)):
             if isinstance(node, ast.ImportFrom) and node.level > 0:
                 violations.append(
@@ -222,7 +262,9 @@ def find_violations(package: str, source: str) -> list[Violation]:
                 )
                 continue
             violations.extend(_boundary_violations(package, node))
-            violations.extend(_module_violations(node))
+            violations.extend(
+                _module_violations(node, pil_module=pil_module, in_function=id(node) in inside)
+            )
         elif isinstance(node, ast.AsyncFunctionDef):
             violations.append(
                 Violation(RULE_ASYNC_DEF, node.lineno, f"async function {node.name!r}")
@@ -268,7 +310,7 @@ def scan_tree(root: Path) -> list[str]:
             messages.append(f"{location}: [unlisted-package] {package!r} has no entry in ALLOWED_IMPORTS")
             continue
         source = path.read_text(encoding="utf-8")
-        for violation in find_violations(package, source):
+        for violation in find_violations(package, source, location):
             messages.append(f"{location}:{violation}")
     return messages
 
@@ -561,6 +603,95 @@ class PillowImportTests(unittest.TestCase):
     def test_lazy_pil_import_inside_a_function_is_still_reported(self) -> None:
         source = "def prepare():\n    from PIL import Image\n    return Image\n"
         self.assertEqual(rules_found("intelligence", source), [RULE_PIL_IMPORT])
+
+    def test_the_allowlist_is_exactly_intelligence_images(self) -> None:
+        self.assertEqual(PIL_ALLOWED_MODULES, frozenset({"intelligence/images.py"}))
+
+    def test_a_lazy_import_in_the_allowed_module_is_clean(self) -> None:
+        cases = (
+            "def prepare():\n    from PIL import Image\n    return Image\n",
+            "def prepare():\n    import PIL.Image\n    return PIL.Image\n",
+            "def prepare():\n    from PIL import Image, ImageOps\n    return Image, ImageOps\n",
+            "class Preparer:\n    def prepare(self):\n        from PIL import Image\n        return Image\n",
+            "def outer():\n    def inner():\n        from PIL import Image\n        return Image\n    return inner\n",
+            "def prepare():\n    try:\n        from PIL import Image\n    except ImportError:\n        return None\n    return Image\n",
+        )
+        for source in cases:
+            with self.subTest(source=source):
+                self.assertEqual(find_violations("intelligence", source, "intelligence/images.py"), [])
+
+    def test_a_module_level_import_in_the_allowed_module_is_reported(self) -> None:
+        cases = (
+            "from PIL import Image\n",
+            "import PIL\n",
+            "import PIL.Image as pil_image\n",
+            "try:\n    from PIL import Image\nexcept ImportError:\n    Image = None\n",
+            "from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    from PIL import Image\n",
+            "class Preparer:\n    from PIL import Image\n",
+        )
+        for source in cases:
+            with self.subTest(source=source):
+                violations = find_violations("intelligence", source, "intelligence/images.py")
+                self.assertEqual([item.rule for item in violations], [RULE_PIL_IMPORT])
+                self.assertIn("inside a function", violations[0].detail)
+
+    def test_every_other_module_is_still_refused_even_inside_functions(self) -> None:
+        source = "def prepare():\n    from PIL import Image\n    return Image\n"
+        others = (
+            ("intelligence", "intelligence/__init__.py"),
+            ("intelligence", "intelligence/detect.py"),
+            ("intelligence", "intelligence/images/__init__.py"),
+            ("intelligence", "intelligence/sub/images.py"),
+            ("intelligence", "intelligence/Images.py"),
+            ("intelligence", "images.py"),
+            ("intelligence", None),
+            ("providers", "providers/images.py"),
+            ("ingestion", "ingestion/images.py"),
+            ("contracts", "contracts/images.py"),
+            ("workflows", "workflows/images.py"),
+            (ROOT, "images.py"),
+        )
+        for package, module in others:
+            with self.subTest(module=module):
+                violations = find_violations(package, source, module)
+                self.assertEqual([item.rule for item in violations], [RULE_PIL_IMPORT])
+                self.assertIn("intelligence/images.py", violations[0].detail)
+
+    def test_the_allowance_covers_only_pillow(self) -> None:
+        source = (
+            "def prepare():\n"
+            "    import asyncio\n"
+            "    import partscout\n"
+            "    from shapein3d.workflows import run\n"
+            "    from PIL import Image\n"
+            "    return Image\n"
+        )
+        rules = sorted(item.rule for item in find_violations("intelligence", source, "intelligence/images.py"))
+        self.assertEqual(rules, sorted([RULE_ASYNCIO_IMPORT, RULE_APPLICATION_IMPORT, RULE_SDK_BOUNDARY]))
+
+    def test_the_scanner_passes_the_file_path(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "intelligence").mkdir()
+            lazy = "def prepare():\n    from PIL import Image\n    return Image\n"
+            (root / "intelligence" / "images.py").write_text(lazy, encoding="utf-8")
+            (root / "intelligence" / "other.py").write_text(lazy, encoding="utf-8")
+            (root / "providers").mkdir()
+            (root / "providers" / "images.py").write_text(lazy, encoding="utf-8")
+            messages = scan_tree(root)
+        self.assertEqual(len(messages), 2)
+        self.assertTrue(any(message.startswith("intelligence/other.py:") for message in messages))
+        self.assertTrue(any(message.startswith("providers/images.py:") for message in messages))
+        self.assertFalse(any(message.startswith("intelligence/images.py:") for message in messages))
+
+    def test_a_module_level_import_in_the_real_file_would_be_found(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "intelligence").mkdir()
+            (root / "intelligence" / "images.py").write_text("from PIL import Image\n", encoding="utf-8")
+            messages = scan_tree(root)
+        self.assertEqual(len(messages), 1)
+        self.assertIn("[pil-import]", messages[0])
 
 
 class CleanSourceTests(unittest.TestCase):

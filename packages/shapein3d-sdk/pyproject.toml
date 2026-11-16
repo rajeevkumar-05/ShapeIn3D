@@ -13,5 +13,29 @@ dependencies = [
     "idna>=3.19,<4",
 ]
 
+[project.optional-dependencies]
+# Image preparation (shapein3d.intelligence.images). Optional: the SDK imports
+# Pillow only inside the functions that prepare images, and installs it only
+# with the "images" extra, for example: pip install "shapein3d-sdk[images]".
+#
+# Pillow>=13.0.0,<14.0.0, checked on 2026-11-15 against PyPI, the Pillow
+# release notes and the published security advisories.
+# - Minimum 13.0.0 (released 2026-10-16): the oldest release that contains all
+#   published security fixes. PyPI lists 58 advisories against 12.3.0, and
+#   every one is fixed in 13.0.0. They include:
+#     GHSA-5x8w-8jj5-q52h  FlashPix (FPX) JPEG decoder heap buffer overflow,
+#                          code execution; affects releases up to 12.3.0.
+#     GHSA-78g4-xqwv-q3g8  heap buffer overflow in the OpenJPEG library that
+#                          Pillow wheels bundle; affects 11.1.0 to 12.3.0.
+#     GHSA-wqgw-9xfh-qf2g  TIFF and EXIF IFD parsing memory and CPU
+#                          amplification (denial of service).
+#   PyPI lists no advisory against 13.0.0.
+# - Python 3.12 is supported by Pillow 13 (Pillow's Python support table; 13.0.0
+#   requires Python >=3.11 and ships cp312 wheels).
+# - Maximum <14.0.0: the next major version, which may change behaviour.
+images = [
+    "Pillow>=13.0.0,<14.0.0",
+]
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/shapein3d"]
