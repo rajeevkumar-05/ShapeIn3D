@@ -17,7 +17,7 @@ Implemented:
   - A logging helper, `get_logger()`, that never configures the application's root logger.
 - `shapein3d.contracts` provides validated data contracts for media inputs, targets and detections, reference-based measurements, and the `AnalysisResult` that combines them (described below).
 - `shapein3d.ingestion` provides upload ingestion: it turns an uploaded binary stream into an `ImageInput`, `VideoInput` or `DocumentInput` (described below).
-- `shapein3d.intelligence` provides image preparation: it turns an uploaded JPEG, PNG or WebP image into the PNG rendition a provider is given, and it turns a provider's detection response into targets, detections, candidates, review requests and a detection operation, applying the confidence policy (described below). Image preparation needs the optional `images` extra.
+- `shapein3d.intelligence` provides image preparation: it turns an uploaded JPEG, PNG or WebP image into the PNG rendition a provider is given, and it turns a provider's detection response into targets, detections, candidates, review requests and a detection operation, applying the confidence policy, and `detect_image()` runs these steps and a provider call for one image and returns a validated `AnalysisResult` (described below). Image preparation needs the optional `images` extra.
 
 Not yet implemented:
 
@@ -27,7 +27,7 @@ Not yet implemented:
 - Contracts for model generation requests.
 - All detection, calibration, measurement and geometry algorithms.
 
-Apart from the media inputs that upload ingestion creates, the image renditions that image preparation creates, and the targets, detections, candidates, review requests and detection operation that provider-output normalization creates from a provider response, nothing in the SDK produces contract data yet. Every module listed under [Module organization](#module-organization) other than `core`, `contracts`, `ingestion`, `providers` and `intelligence` is still empty scaffolding. `providers` defines the provider boundary only; it contains no provider (see [Providers](#providers)).
+Apart from the media inputs that upload ingestion creates, the image renditions that image preparation creates, and the `AnalysisResult` that `detect_image()` builds from a provider response (targets, detections, candidates, review requests and a detection operation), nothing in the SDK produces contract data yet. Every module listed under [Module organization](#module-organization) other than `core`, `contracts`, `ingestion`, `providers` and `intelligence` is still empty scaffolding. `providers` defines the provider boundary only; it contains no provider (see [Providers](#providers)).
 
 ## Contracts
 
@@ -558,6 +558,58 @@ Current implementation decisions. The architecture (Task 005A, Revision 3) does 
 - Ambiguity compares the rank 1 and rank 2 scores only. The difference is computed exactly from the decimal form of the scores, so 0.9 minus 0.8 is 0.1 and is not below a margin of 0.1. A second score above the first counts as ambiguous. Two or more candidates are needed, and a missing score in either of the top two is ambiguous.
 - Reasons are listed in the order of the `ReviewReason` enum.
 - The SDK producer version is written in the module and a test keeps it equal to `shapein3d.__version__`, because `intelligence` may not import the root package.
+### Detecting objects in one image
+
+`shapein3d.intelligence.detect_image()` runs the whole single-image pipeline in one synchronous call and returns a validated `AnalysisResult`:
+
+```python
+from shapein3d.intelligence import detect_image
+
+result = detect_image(
+    media,
+    task,
+    detector=my_detector,
+    reader=StoredMedia(),
+    confidence_policy=policy,
+)
+```
+
+The full signature is `detect_image(media, task, *, detector, reader, confidence_policy, image_preparer=None, image_limits=None, clock=<current UTC time>)`. Everything after `task` is keyword-only.
+
+The steps, in order:
+
+1. `read_verified_media(media, reader, limits=image_limits)` reads the original bytes and checks their size and SHA-256.
+2. The image is prepared by `image_preparer.prepare(media, data)` when you give one, otherwise by `prepare_image(media, data, limits=image_limits)`. A custom preparer applies its own limits, and its result is validated again and must belong to `media`.
+3. A `DetectionRequest` is built from the prepared PNG and `task.instructions`. The provider receives nothing else: no media id, file name, URL or digest. The label vocabulary and `max_detections` are not sent, only checked against the response, so mention them in the instructions if the model should know them.
+4. The clock is read, the detector is called once through `call_detector`, and the clock is read again.
+5. `normalize_detection_response` creates the records and review requests, with the workflow name `"detection"` and version 1.
+6. The operation gets the two clock readings, and the `AnalysisResult` (the input image, the records and the operation) is built and checked against rules A1 to A14.
+
+A response with no detections gives a valid result with the operation only. Nothing is returned unless every step succeeded. The task, media, policy and response are not changed, the provider is called at most once, and a failed call is never retried.
+
+**Clock.** `clock` takes no argument and returns a timezone-aware `datetime`. It is read exactly twice, only around the provider call, so `started_at` and `completed_at` do not include reading or preparing the image. A value that is not a `datetime` raises `TypeError`. A naive value, or a second reading earlier than the first, raises `ValueError`. No time zone is ever assigned. The first reading is checked before the provider is called, so a bad clock costs no provider call. Equal readings are accepted. Anything the clock itself raises propagates unchanged. Tests can pass a function that returns fixed values.
+
+**Errors.** Each error keeps the meaning it has where it is raised:
+
+| Error | When |
+|---|---|
+| `IntelligenceError` | Media verification or image preparation failed, as documented above. |
+| `ProviderCallError(provider_failed)` | The detector raised an `Exception`. The original is `__cause__`. A `ProviderCallError` raised by the detector passes through unchanged. |
+| `ProviderCallError(invalid_provider_response)` | The response is not valid, breaks a limit of the task, or has a box that cannot be converted. It has no cause and no context. |
+| `TypeError` | An argument has the wrong type, a custom preparer does not return a `PreparedImage`, or the clock returns something that is not a `datetime`. |
+| `ValueError` | The clock returns a naive `datetime` or goes backwards, or the prepared image was not made from `media`. |
+| `pydantic.ValidationError` | `task` or `confidence_policy` is not valid, or the assembled result breaks an `AnalysisResult` rule. |
+
+`KeyboardInterrupt`, `SystemExit` and other `BaseException` that is not an `Exception` are never caught. Arguments are checked before any media is read.
+
+Current implementation decisions. The architecture (Task 005A, Revision 3) does not specify these; they are choices of this implementation:
+
+- The function is named `detect_image` and has the signature above, with a keyword-only `clock` that defaults to the current UTC time.
+- The workflow identity is fixed at `"detection"`, version 1.
+- Both clock readings are taken only around the provider call. The first is checked before the call.
+- `AnalysisResult.producer` is left as `None`. The SDK appears as the operation's producer.
+- `image_limits` configures the byte read and, by default, image preparation. It is not passed to a custom preparer.
+
 ### Security limits
 
 - **Decoding happens in this process.** The limits, the format allowlist, the integrity checks and a current Pillow reduce the risk of a malicious image, but they do not isolate your process from a vulnerability in a native image decoder. Pillow's security guidance recommends decoding untrusted images in a sandboxed process; that is your application's responsibility, through `ImagePreparer`.
@@ -591,7 +643,7 @@ The public import namespace is `shapein3d`. Source code lives under `src/shapein
 | `core` | Shared foundations: errors, configuration, logging (implemented) |
 | `contracts` | Data structures exchanged between modules (implemented) |
 | `ingestion` | Turning uploaded media into media input contracts (upload ingestion implemented; URL fetching, image decoding and video probing are not) |
-| `intelligence` | Analysis of inputs and design intent (image preparation, with the optional `images` extra, and media reading and verification, and normalization of provider detection output implemented; running a detection workflow end to end is not) |
+| `intelligence` | Analysis of inputs and design intent (image preparation, with the optional `images` extra, and media reading and verification, normalization of provider detection output, and single-image detection with `detect_image()` implemented; the resumable detection workflow, review handling and any real provider adapter are not) |
 | `providers` | Provider-neutral request and response types, the provider errors and the `ObjectDetector` protocol. Applications supply the concrete adapters; the SDK contains no vendor adapter (see [Providers](#providers)). |
 | `compiler` | Translating analyzed intent into parametric model definitions |
 | `geometry` | Creating and measuring 3D geometry |
