@@ -60,7 +60,7 @@ This section describes what exists in the repository today. Planned architecture
 - **PartScout application.**
 - **SpaceFit application.**
 
-The packages for assets, versioning, geometry, compiler, verification and exporters exist as empty placeholders. The two applications are placeholders, not products. The same is true of the API and command-line packages. The detailed plan is in [docs/MASTER_ROADMAP.md](docs/MASTER_ROADMAP.md), which is itself a proposal and does not authorize any work by itself.
+The packages for assets, versioning, geometry, compiler, verification and exporters exist as empty placeholders. The two applications are placeholders, not products. The same is true of the API and command-line packages.
 
 ## Core architecture
 
@@ -126,8 +126,7 @@ ShapeIn3D/
 ├── apps/
 │   ├── partscout/            Placeholder
 │   └── spacefit/             Placeholder
-├── docs/
-│   └── MASTER_ROADMAP.md     Proposed engineering roadmap (v1.0)
+├── docs/                     Licence provenance audit; other folders are placeholders
 ├── examples/                 Placeholders
 ├── infrastructure/           Placeholders
 ├── scripts/                  Placeholder
@@ -136,7 +135,7 @@ ShapeIn3D/
 └── .kiro/                    Kiro workspace configuration and one earlier specification
 ```
 
-The other folders under `docs/` (`api`, `architecture`, `development`, `sdk`, `user-guides`) are placeholders. The root `pyproject.toml` and `docker-compose.yml` are currently empty.
+The folders under `docs/` (`api`, `architecture`, `development`, `sdk`, `user-guides`) are placeholders. The root `pyproject.toml` and `docker-compose.yml` are currently empty.
 
 ## Getting started
 
@@ -170,16 +169,14 @@ Examples of using the detection workflow, the checkpoint API and the provider bo
 | Document | Contents |
 |---|---|
 | [packages/shapein3d-sdk/README.md](packages/shapein3d-sdk/README.md) | Full SDK documentation: contracts, ingestion, providers, image preparation, the detection workflow, checkpoints, installation and module organization |
-| [docs/MASTER_ROADMAP.md](docs/MASTER_ROADMAP.md) | Repository assessment, package maturity, dependency analysis, geometry technology assessment, proposed milestones and tasks, engineering standards and open decisions |
 
 ## Development and contributing
 
-The project does not yet have a contributor guide. The engineering process it follows is described in section 12 of [docs/MASTER_ROADMAP.md](docs/MASTER_ROADMAP.md#12-common-engineering-standards):
+The project does not yet have a contributor guide. The current development practice is:
 
-- Every change comes with focused and regression tests, and the full test suite must pass before a commit.
-- The SDK's import boundaries, its synchronous-only rule and its checks for untrusted input are part of the tests and must keep passing.
-- Existing tests are never weakened to make a change pass.
-- Changes to the roadmap follow the change-control process in the [same document](docs/MASTER_ROADMAP.md#16-roadmap-change-control-process).
+- Changes come with focused tests, and the full SDK test suite (see [Getting started](#getting-started)) is run before a commit.
+- The SDK's import boundaries, its synchronous-only rule and its checks for untrusted input are enforced by the tests and must keep passing.
+- Existing tests are not weakened to make a change pass.
 
 There is currently no continuous integration and no configured type checker or linter. Checks are run locally.
 
