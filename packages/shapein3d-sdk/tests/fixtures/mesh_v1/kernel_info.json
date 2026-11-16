@@ -1,0 +1,9 @@
+{
+  "kernel_id": "example-kernel",
+  "version": "1.2.3",
+  "capabilities": [
+    "mesh_boolean",
+    "mesh_repair",
+    "step_import"
+  ]
+}

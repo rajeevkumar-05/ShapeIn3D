@@ -21,6 +21,7 @@ Implemented:
 - `shapein3d.checkpoints` provides `apply_reviews()`: it applies a batch of reviews, with their replacement records, to a `WorkflowCheckpoint`, all or nothing, and returns the next checkpoint (described [below](#checkpoints)).
 - `shapein3d.workflows` provides `DetectionWorkflow`: `start()` detects objects in one image and returns the first checkpoint, and `resume()` applies reviews to a checkpoint (described [below](#detection-workflow)).
 - `shapein3d.contracts` also provides the foundational 3D value contracts `Vector3D`, `Transform3D`, `BoundingBox3D`, `GeometryRef` and `GeometryMetadata`, with a documented coordinate convention (right-handed, +Z up, millimetres, radians). They are value contracts only, not a geometry engine (described [below](#3d-geometry-values)).
+- `shapein3d.geometry` provides the SDK-owned in-memory triangle mesh `Mesh3D`, optional mesh validation and topology analysis, and the protocols, capability model, typed requests and guarded calls that geometry kernels implement. It contains **no kernel**: it computes no Boolean, simplification or repair and reads no file format (described [below](#meshes-and-geometry-kernels)).
 - `shapein3d.assets` and `shapein3d.versioning` provide asset and revision contracts only: asset, revision and content identity, metadata, append-only revision history, `compute_content_digest()`, `read_verified_asset()` and `append_revisions()` (described [below](#assets-and-versioning)). They store nothing.
 
 Not yet implemented:
@@ -32,7 +33,7 @@ Not yet implemented:
 - Storage of assets and revision histories.
 - All detection, calibration, measurement and geometry algorithms.
 
-Apart from the media inputs that upload ingestion creates, the image renditions that image preparation creates, the `AnalysisResult` that `detect_image()` builds from a provider response (targets, detections, candidates, review requests and a detection operation), the checkpoints that `apply_reviews()` returns (reviews, replacements and a review operation), and the first checkpoint that `DetectionWorkflow.start()` returns, nothing in the SDK produces contract data yet. Every module listed under [Module organization](#module-organization) other than `core`, `contracts`, `ingestion`, `providers`, `intelligence`, `checkpoints`, `workflows`, `assets` and `versioning` is still empty scaffolding. `providers` defines the provider boundary only; it contains no provider (see [Providers](#providers)).
+Apart from the media inputs that upload ingestion creates, the image renditions that image preparation creates, the `AnalysisResult` that `detect_image()` builds from a provider response (targets, detections, candidates, review requests and a detection operation), the checkpoints that `apply_reviews()` returns (reviews, replacements and a review operation), and the first checkpoint that `DetectionWorkflow.start()` returns, nothing in the SDK produces contract data yet. Every module listed under [Module organization](#module-organization) other than `core`, `contracts`, `ingestion`, `providers`, `intelligence`, `checkpoints`, `workflows`, `assets` and `versioning` is still empty scaffolding. `geometry` holds the mesh representation and kernel protocols but no kernel. `providers` defines the provider boundary only; it contains no provider (see [Providers](#providers)).
 
 ## Contracts
 
@@ -835,7 +836,7 @@ Error messages have fixed text and carry no cause or context.
 
 ## 3D geometry values
 
-`shapein3d.contracts` provides the foundational 3D value contracts: `Vector3D`, `Transform3D`, `BoundingBox3D`, `GeometryRef` and `GeometryMetadata`. They are pure data with a little exact, dependency-free arithmetic. They are **not a geometry engine**: there are no meshes, solids, file loaders, Booleans, adapters or exporters, and they add no dependency (no NumPy). The `geometry` package is still an empty scaffold. The technology evidence for later work is in `docs/architecture/ADR-001-geometry-technology-selection.md`.
+`shapein3d.contracts` provides the foundational 3D value contracts: `Vector3D`, `Transform3D`, `BoundingBox3D`, `GeometryRef` and `GeometryMetadata`. They are pure data with a little exact, dependency-free arithmetic. They are **not a geometry engine**: there are no solids, file loaders, Booleans, adapters or exporters, and they add no dependency (no NumPy). The mesh type and kernel protocols that build on them are in [Meshes and geometry kernels](#meshes-and-geometry-kernels). The technology evidence for later work is in `docs/architecture/ADR-001-geometry-technology-selection.md`.
 
 ### Coordinate convention
 
@@ -959,6 +960,116 @@ metadata = GeometryMetadata(
 assert GeometryMetadata.model_validate_json(metadata.model_dump_json()) == metadata
 ```
 
+## Meshes and geometry kernels
+
+`shapein3d.geometry` defines how the SDK represents a triangle mesh and how a geometry engine (a *kernel*) plugs in. It contains **no kernel and no geometry algorithm**: the SDK cannot yet compute a mesh Boolean, simplify or repair a mesh, read or write STL, OBJ, GLB or STEP, or model solids. It imports no geometry library (no NumPy, Trimesh, Manifold3D or CAD library), and none is a dependency. The reasons are in `docs/architecture/ADR-001-geometry-technology-selection.md`.
+
+### Mesh3D
+
+`Mesh3D` is an immutable value made of ordinary Python tuples: `vertices` (each a `Vector3D`, also exported as `MeshVertex`), `faces` (each a `TriangleFace`), a required `unit` and a required `coordinate_convention` (`shapein3d_rh_z_up_v1`, the same identifier as `GeometryMetadata`). The unit has no default, so a missing unit is an error and is never read as millimetres, and units are never converted.
+
+- **Indexing.** Zero-based. A `TriangleFace(v0, v1, v2)` holds three distinct, non-negative integer indices into `vertices`. Booleans are rejected.
+- **Winding.** The order of the three indices is counterclockwise seen from outside the surface, so the normal `(p1 - p0) x (p2 - p0)` of the right-handed frame points out of a solid, and a closed, outward-wound mesh has positive signed volume. A mirroring transform reverses handedness, so it must also flip every face.
+- **Bounds.** There is no stored bounding box that could disagree with the vertices. `Mesh3D.bounds` computes it from the vertices (`None` when there are none). `to_geometry_metadata(geometry_ref)` fills `GeometryMetadata` from the mesh.
+- **Empty mesh.** A mesh with no vertices and no faces is valid, because an operation such as an intersection of disjoint solids can produce one. A single vertex is valid too.
+- **Hashing and equality** compare every vertex and face, in order, and cost time proportional to the mesh size. Serialization is deterministic: declared field order, stored vertex and face order.
+
+### Structural validation, quality validation and topology
+
+| Level | Where | What it decides |
+|---|---|---|
+| Structural | `Mesh3D` construction (always) | Finite coordinates, valid indices (all below the vertex count), distinct indices per face, a unit and a convention. A mesh that fails does not exist. |
+| Quality | `validate_mesh(mesh)` (optional) | A report of `empty_mesh`, `unreferenced_vertex`, `degenerate_triangle` (exactly zero area, no tolerance), `duplicate_face` and `reversed_duplicate_face`. Repeated, rotated and reversed faces are all duplicates; the reversed ones have their own code. |
+| Topology | `analyze_topology(mesh)` (optional) | A description: edge, boundary-edge, non-manifold-edge and inconsistently-wound-edge counts, vertex-connected component count, and the derived `is_closed`, `is_watertight` and `is_consistently_oriented`. |
+
+Open meshes, non-manifold edges and several parts are valid meshes, so none of them is rejected. Nothing is repaired, reordered or dropped. Topology works on vertex indices, so unwelded vertices are different vertices; a vertex where two surfaces pinch together is not detected. `validate_against_metadata(mesh, metadata)` reports where a `GeometryMetadata` does not describe a mesh (`representation_mismatch`, `unit_mismatch`, `bounds_mismatch`, `count_mismatch`).
+
+### Geometry kernels
+
+A kernel has an `info` property (`KernelInfo`: a stable `kernel_id`, an optional version and the `KernelCapability` values it declares) and one method per capability it supports. The protocols are structural and `runtime_checkable`; there is nothing to inherit or register.
+
+| Capability | Protocol | Method | Request type |
+|---|---|---|---|
+| `mesh_transform` | `MeshTransformKernel` | `transform_mesh` | `MeshTransformRequest` |
+| `mesh_boolean` | `MeshBooleanKernel` | `boolean_mesh` | `MeshBooleanRequest` |
+| `mesh_simplification` | `MeshSimplificationKernel` | `simplify_mesh` | `MeshSimplificationRequest` |
+| `mesh_repair` | `MeshRepairKernel` | `repair_mesh` | `MeshRepairRequest` (returns `MeshRepairResult`) |
+| `solid_boolean`, `step_import`, `step_export` | none | none | none |
+
+**Declared, not implemented.** A capability is a kernel's own declaration. The SDK ships no kernel, so no capability is implemented by the SDK. The last row is *reserved* (`RESERVED_CAPABILITIES`): the names exist for future work, with no request type or protocol, so declaring one gives a kernel no callable operation.
+
+Units: every result has the unit of its input meshes, a Boolean request requires both operands in the same unit, and a transform's translation is in the mesh's unit. Preconditions that need geometry knowledge, such as a Boolean needing closed operands, belong to the kernel. Repair is never implied: `MeshRepairRequest` lists the exact `MeshRepairAction` values to apply.
+
+**Guarded calls.** Call a kernel through `apply_mesh_transform`, `apply_mesh_boolean`, `apply_mesh_simplification` or `apply_mesh_repair`. Each checks the declared capability, calls the kernel once (no retry), maps failures to `GeometryKernelError`, and checks the result type, unit and documented counts. It does not check that a Boolean is geometrically correct, and it never repairs a result.
+
+| Code | When |
+|---|---|
+| `unsupported_operation` | The capability is not declared, or is declared without a method. |
+| `invalid_geometry_input` | The kernel itself rejected the geometry (a kernel raises this). It passes through unchanged. |
+| `kernel_execution_failed` | The kernel raised an unexpected `Exception`. |
+| `kernel_unavailable` | The kernel raised `ImportError` (a missing optional library), or its `info` could not be read. |
+| `resource_limit_exceeded` | The kernel raised `MemoryError` or `TimeoutError`. |
+| `invalid_kernel_result` | The result has the wrong type or unit, breaks a documented count, or the kernel failed to build a valid mesh (`pydantic.ValidationError`). |
+
+Messages are fixed text with no geometry in them. The original exception is kept as `__cause__`, and third-party exceptions are never the public error. `GeometryKernelError` derives from `GeometryError`.
+
+### Writing an adapter
+
+An adapter for a third-party library is a class with an `info` property and the methods for the capabilities it supports. It imports its library inside its constructor or methods, so importing the SDK never imports the library. It converts the request's `Mesh3D` to the library's types, calls the library, converts the result back to a `Mesh3D` in the same unit, and returns it. It raises `GeometryKernelError(invalid_geometry_input)` when it rejects the input and lets library exceptions escape for the guarded call to wrap. Its inputs and outputs are SDK contracts only. No adapter exists yet.
+
+```python
+from shapein3d.contracts import Vector3D
+from shapein3d.geometry import (
+    GeometryKernelError,
+    GeometryKernelErrorCode,
+    KernelCapability,
+    KernelInfo,
+    Mesh3D,
+    MeshBooleanKernel,
+    MeshBooleanRequest,
+    MeshRepairAction,
+    MeshRepairRequest,
+    TriangleFace,
+    analyze_topology,
+    apply_mesh_boolean,
+    apply_mesh_repair,
+    validate_mesh,
+)
+
+
+class UnionIsLeftKernel:
+    """A toy kernel: it only shows the shape of an adapter and does no real geometry."""
+
+    @property
+    def info(self) -> KernelInfo:
+        return KernelInfo(kernel_id="toy-kernel", capabilities=(KernelCapability.MESH_BOOLEAN,))
+
+    def boolean_mesh(self, request: MeshBooleanRequest, /) -> Mesh3D:
+        return request.left
+
+
+triangle = Mesh3D(
+    vertices=(Vector3D(x=0, y=0, z=0), Vector3D(x=1, y=0, z=0), Vector3D(x=0, y=1, z=0)),
+    faces=(TriangleFace(v0=0, v1=1, v2=2),),
+    unit="mm",
+    coordinate_convention="shapein3d_rh_z_up_v1",
+)
+assert validate_mesh(triangle).ok  # an open mesh is valid
+assert analyze_topology(triangle).boundary_edge_count == 3
+assert not analyze_topology(triangle).is_watertight
+
+kernel = UnionIsLeftKernel()
+assert isinstance(kernel, MeshBooleanKernel)
+request = MeshBooleanRequest(operation="union", left=triangle, right=triangle)
+assert apply_mesh_boolean(kernel, request) == triangle
+
+# A capability the kernel does not declare is reported, not guessed.
+try:
+    apply_mesh_repair(kernel, MeshRepairRequest(mesh=triangle, actions=(MeshRepairAction.FIX_WINDING,)))
+except GeometryKernelError as error:
+    assert error.code is GeometryKernelErrorCode.UNSUPPORTED_OPERATION
+```
+
 ## Installation
 
 From the repository root, inside the project virtual environment:
@@ -989,7 +1100,7 @@ The public import namespace is `shapein3d`. Source code lives under `src/shapein
 | `intelligence` | Analysis of inputs and design intent (image preparation, with the optional `images` extra, and media reading and verification, normalization of provider detection output, and single-image detection with `detect_image()` implemented; the resumable detection workflow, review handling and any real provider adapter are not) |
 | `providers` | Provider-neutral request and response types, the provider errors and the `ObjectDetector` protocol. Applications supply the concrete adapters; the SDK contains no vendor adapter (see [Providers](#providers)). |
 | `compiler` | Translating analyzed intent into parametric model definitions |
-| `geometry` | Creating and measuring 3D geometry (still an empty scaffold; the 3D value contracts it will consume live in `contracts`, see [3D geometry values](#3d-geometry-values)) |
+| `geometry` | Creating and measuring 3D geometry. `Mesh3D`, mesh validation, topology analysis and the geometry-kernel protocols are implemented; no kernel, so no Boolean, simplification, repair or file format (see [Meshes and geometry kernels](#meshes-and-geometry-kernels)). The 3D value contracts it consumes live in `contracts`. |
 | `verification` | Checking generated geometry against requirements |
 | `checkpoints` | Moving a saved workflow state forward (`apply_reviews()` and its errors implemented) |
 | `workflows` | End-to-end pipelines that combine the modules above (`DetectionWorkflow` implemented; see [Detection workflow](#detection-workflow)) |
