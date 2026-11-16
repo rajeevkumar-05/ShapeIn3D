@@ -6,7 +6,7 @@ Rather than building isolated 3D functionality into individual applications, Sha
 
 The platform aims to bring together 3D geometry processing, intelligent object detection, image and asset ingestion, provenance tracking, workflow management, validation, verification and export capabilities.
 
-> **Project status: early development (SDK version 0.1.0).** The intelligence foundation of the SDK is implemented and tested: image-based object detection with human review, provenance and resumable checkpoints. The 3D geometry, compiler, verification, export, asset and versioning modules, and both applications, are **planned and not yet implemented**. See [Current implementation status](#current-implementation-status).
+> **Project status: early development (SDK version 0.1.0).** The intelligence foundation of the SDK is implemented and tested: image-based object detection with human review, provenance and resumable checkpoints. Asset and versioning contracts exist as data and pure functions, with no storage. The 3D geometry, compiler, verification and export modules, and both applications, are **planned and not yet implemented**. See [Current implementation status](#current-implementation-status).
 
 ## Contents
 
@@ -49,10 +49,10 @@ This section describes what exists in the repository today. Planned architecture
 
 - **Ingestion.** Upload ingestion is implemented: images, videos and documents are accepted, their type is detected from the bytes, size limits are enforced and a SHA-256 digest is recorded. It does **not** yet fetch media from URLs, decode video or scan for malware. Image preparation is implemented separately, in `intelligence`.
 - **Workflows.** `DetectionWorkflow` supports `start()` and `resume()` for one image per run. No other workflow exists.
+- **Assets and versioning.** Contracts for asset, revision and content identity, an append-only revision history and verified reads are implemented. Nothing stores assets or histories yet.
 
 ### Planned (scaffolded)
 
-- **Assets and versioning.**
 - **Geometry processing.**
 - **Compiler.**
 - **Verification.**
@@ -60,7 +60,7 @@ This section describes what exists in the repository today. Planned architecture
 - **PartScout application.**
 - **SpaceFit application.**
 
-The packages for assets, versioning, geometry, compiler, verification and exporters exist as empty placeholders. The two applications are placeholders, not products. The same is true of the API and command-line packages.
+The packages for geometry, compiler, verification and exporters exist as empty placeholders. The two applications are placeholders, not products. The same is true of the API and command-line packages.
 
 ## Core architecture
 
@@ -74,7 +74,7 @@ The SDK is organized into independent, reusable modules. The import rules betwee
 | **Providers** (`providers`) | Interchangeable AI and processing providers | Boundary implemented; no real adapters |
 | **Geometry** (`geometry`) | 3D geometry representation and processing | Planned (scaffolded) |
 | **Workflows and Checkpoints** (`workflows`, `checkpoints`) | Structured, resumable processing workflows | Checkpoints implemented; workflows partially implemented |
-| **Assets and Versioning** (`assets`, `versioning`) | Asset management and version tracking | Planned (scaffolded) |
+| **Assets and Versioning** (`assets`, `versioning`) | Asset management and version tracking | Contracts implemented; no storage |
 | **Compiler and Verification** (`compiler`, `verification`) | Validation and transformation of 3D representations | Planned (scaffolded) |
 | **Exporters** (`exporters`) | Exporting processed results into supported formats | Planned (scaffolded) |
 
@@ -115,8 +115,8 @@ ShapeIn3D/
 ├── packages/
 │   ├── shapein3d-sdk/        The SDK (implemented as described above)
 │   │   ├── src/shapein3d/    core, contracts, ingestion, providers, intelligence,
-│   │   │                     checkpoints, workflows (implemented or partial);
-│   │   │                     assets, versioning, geometry, compiler,
+│   │   │                     checkpoints, workflows, assets, versioning (implemented or partial);
+│   │   │                     geometry, compiler,
 │   │   │                     verification, exporters (empty placeholders)
 │   │   ├── tests/            Automated tests for the SDK
 │   │   ├── pyproject.toml

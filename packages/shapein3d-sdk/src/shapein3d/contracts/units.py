@@ -189,6 +189,15 @@ class OperationKind(StrEnum):
     """A human step that confirms or rejects earlier results."""
 
 
+class AssetKind(StrEnum):
+    """Where an asset's content came from."""
+
+    SOURCE = "source"
+    """Content that came from outside ShapeIn3D, such as an upload."""
+
+    GENERATED = "generated"
+    """Content that an operation produced."""
+
 class RecordOrigin(StrEnum):
     """Who produced a record, as recorded by the operation that produced it."""
 

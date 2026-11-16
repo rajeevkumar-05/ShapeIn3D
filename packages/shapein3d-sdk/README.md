@@ -20,6 +20,7 @@ Implemented:
 - `shapein3d.intelligence` provides image preparation: it turns an uploaded JPEG, PNG or WebP image into the PNG rendition a provider is given, and it turns a provider's detection response into targets, detections, candidates, review requests and a detection operation, applying the confidence policy, and `detect_image()` runs these steps and a provider call for one image and returns a validated `AnalysisResult` (described below). Image preparation needs the optional `images` extra.
 - `shapein3d.checkpoints` provides `apply_reviews()`: it applies a batch of reviews, with their replacement records, to a `WorkflowCheckpoint`, all or nothing, and returns the next checkpoint (described [below](#checkpoints)).
 - `shapein3d.workflows` provides `DetectionWorkflow`: `start()` detects objects in one image and returns the first checkpoint, and `resume()` applies reviews to a checkpoint (described [below](#detection-workflow)).
+- `shapein3d.assets` and `shapein3d.versioning` provide asset and revision contracts only: asset, revision and content identity, metadata, append-only revision history, `compute_content_digest()`, `read_verified_asset()` and `append_revisions()` (described [below](#assets-and-versioning)). They store nothing.
 
 Not yet implemented:
 
@@ -27,9 +28,10 @@ Not yet implemented:
 - Decoding videos, reading video metadata, and extracting frames. Ingestion does not decode images either; only image preparation does.
 - Malware scanning.
 - Contracts for model generation requests.
+- Storage of assets and revision histories.
 - All detection, calibration, measurement and geometry algorithms.
 
-Apart from the media inputs that upload ingestion creates, the image renditions that image preparation creates, the `AnalysisResult` that `detect_image()` builds from a provider response (targets, detections, candidates, review requests and a detection operation), the checkpoints that `apply_reviews()` returns (reviews, replacements and a review operation), and the first checkpoint that `DetectionWorkflow.start()` returns, nothing in the SDK produces contract data yet. Every module listed under [Module organization](#module-organization) other than `core`, `contracts`, `ingestion`, `providers`, `intelligence`, `checkpoints` and `workflows` is still empty scaffolding. `providers` defines the provider boundary only; it contains no provider (see [Providers](#providers)).
+Apart from the media inputs that upload ingestion creates, the image renditions that image preparation creates, the `AnalysisResult` that `detect_image()` builds from a provider response (targets, detections, candidates, review requests and a detection operation), the checkpoints that `apply_reviews()` returns (reviews, replacements and a review operation), and the first checkpoint that `DetectionWorkflow.start()` returns, nothing in the SDK produces contract data yet. Every module listed under [Module organization](#module-organization) other than `core`, `contracts`, `ingestion`, `providers`, `intelligence`, `checkpoints`, `workflows`, `assets` and `versioning` is still empty scaffolding. `providers` defines the provider boundary only; it contains no provider (see [Providers](#providers)).
 
 ## Contracts
 
@@ -786,6 +788,48 @@ Current implementation decisions. The architecture (Task 005A, Revision 3) does 
 - The review operation has no timestamps, because the function takes no clock.
 - The producer name is the one the contract fixtures use, without a version, because `checkpoints` may not import the root package.
 - `DetectionWorkflow.resume()` calls this function. See [Detection workflow](#detection-workflow).
+
+## Assets and versioning
+
+`shapein3d.contracts`, `shapein3d.assets` and `shapein3d.versioning` provide contracts and pure functions for identifying assets and recording their revisions. They hold no files and store nothing: there is no persistence, filesystem access, network access or async code. An application that stores assets supplies its own storage and reads bytes through a callback.
+
+### Three identities
+
+- **Asset identity.** `asset_id` is a required UUID. It names the logical asset and never a file name or path.
+- **Revision identity.** `AssetRevision.id` is a UUID that names one revision of an asset.
+- **Content identity.** `ContentDigest(algorithm="sha256", value=...)` holds 64 lowercase hex characters. `compute_content_digest(data)` in `shapein3d.assets` computes it.
+
+### Contracts
+
+- `AssetKind` has two values, `source` and `generated`.
+- `ContentDigest`, `AssetRef` (a reference to another asset) and `AssetMetadata` (`asset_id`, `kind`, `media_type`, `byte_size` of at least 0, and `digest`).
+- `AssetRevision` describes one revision: its asset, kind, media type, content size and digest, `sequence`, `parent_revision_id`, `derived_from` (references to other assets, with no duplicates), `operation_id`, `producer`, `change_summary` and `created_at`. A `generated` revision requires `operation_id`. A `source` revision forbids it. `operation_id` is an opaque UUID of the `Operation` that produced the revision; the SDK does not check that the operation exists. `OperationKind` and `AnalysisResult` are unchanged, so every existing schema version 1 document stays valid.
+- `AssetHistory` holds the revisions of one asset in order. Revision `i` has `sequence` `i` and names revision `i-1` as its parent. Revision ids and `operation_id` values are unique within a history, and `kind` does not change within a history. `media_type` and content may change.
+- `compute_revision_sha256(revision)` returns a canonical digest of a revision. It hashes JSON with a `digest_version` of 1, sorted keys and compact separators, and it sorts `derived_from`. It leaves out `id`, `producer`, `change_summary` and `created_at`, so two revisions with the same content, lineage and sequence have the same digest. A golden vector in the tests pins the form.
+
+### Functions
+
+- `read_verified_asset(metadata, reader, /, *, max_bytes=None)` calls `reader(metadata, byte_size)` and returns the bytes only if their length and SHA-256 digest match the metadata. A mismatch raises `AssetError` with code `asset_integrity_mismatch`. If `byte_size` is above `max_bytes`, it raises `asset_too_large` before the reader is called.
+- `append_revisions(history, revisions, *, expected_sequence=None)` returns a new `AssetHistory` with the revisions appended. History is append-only: the function never changes or removes a revision. Errors are raised as `VersioningError` and are checked in this order:
+  1. A revision that fails validation raises `invalid_revision_batch`.
+  2. A revision with an id already in the history but different content raises `revision_conflict`.
+  3. If there are new revisions and `expected_sequence` differs from the history length, the function raises `sequence_conflict` (compare-and-swap).
+  4. A revision for another asset raises `invalid_revision_batch`.
+  5. A revision whose sequence is already held raises `stale_revision`.
+  6. A skipped sequence raises `sequence_conflict`.
+  7. Any other `AssetHistory` violation raises `invalid_revision_batch`.
+
+  A replay of revisions that are already present is skipped. If every revision is skipped, the same history object is returned, even when `expected_sequence` is stale.
+
+Error messages have fixed text and carry no cause or context.
+
+### Limitations
+
+- Nothing persists assets or histories, and nothing produces them yet. `ShapeIn3DConfig.storage_dir` is unchanged and no asset function uses it.
+- A cycle in `derived_from` across several assets cannot be seen from one history, so it is not checked.
+- `operation_id` is not checked against any `Operation`.
+- There are no 3D value types and no model, mesh or CAD asset kinds.
+
 ## Installation
 
 From the repository root, inside the project virtual environment:
@@ -820,6 +864,6 @@ The public import namespace is `shapein3d`. Source code lives under `src/shapein
 | `verification` | Checking generated geometry against requirements |
 | `checkpoints` | Moving a saved workflow state forward (`apply_reviews()` and its errors implemented) |
 | `workflows` | End-to-end pipelines that combine the modules above (`DetectionWorkflow` implemented; see [Detection workflow](#detection-workflow)) |
-| `assets` | Managing generated files and artifacts |
-| `versioning` | Tracking revisions of models and designs |
+| `assets` | Asset metadata, content digests and verified reads (contracts and pure functions implemented; no storage) |
+| `versioning` | Append-only revision history with compare-and-swap sequence checks (`append_revisions()` implemented; no storage) |
 | `exporters` | Writing results to standard 3D file formats |

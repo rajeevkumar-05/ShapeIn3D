@@ -2,6 +2,7 @@
 
 from shapein3d.contracts._base import ContractModel
 from shapein3d.contracts.analysis import AnalysisResult
+from shapein3d.contracts.assets import AssetMetadata, AssetRef, ContentDigest
 from shapein3d.contracts.calibration import PlaneHomography
 from shapein3d.contracts.candidates import Candidate
 from shapein3d.contracts.checkpoint import CompletedStep, WorkflowCheckpoint
@@ -52,6 +53,7 @@ from shapein3d.contracts.tasks import (
     compute_task_sha256,
 )
 from shapein3d.contracts.units import (
+    AssetKind,
     CalibrationKind,
     DimensionKind,
     ExportFormat,
@@ -69,17 +71,24 @@ from shapein3d.contracts.units import (
     ReviewDecision,
     ReviewReason,
 )
+from shapein3d.contracts.versioning import AssetHistory, AssetRevision, compute_revision_sha256
 
 __all__ = [
     "A4_PAPER",
     "AnalysisResult",
     "AnalysisTask",
+    "AssetHistory",
+    "AssetKind",
+    "AssetMetadata",
+    "AssetRef",
+    "AssetRevision",
     "BoundingBox",
     "CalibrationKind",
     "Candidate",
     "CompletedStep",
     "ConfidencePolicy",
     "ConfidenceRule",
+    "ContentDigest",
     "ContractModel",
     "Detection",
     "DimensionKind",
@@ -131,6 +140,7 @@ __all__ = [
     "UserInputProvenance",
     "VideoInput",
     "WorkflowCheckpoint",
+    "compute_revision_sha256",
     "compute_task_sha256",
     "effective_identity",
     "producing_operation",

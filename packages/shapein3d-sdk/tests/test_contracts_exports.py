@@ -36,6 +36,7 @@ EXPECTED_EXPORTS = {
     "MediaKind",
     "MediaSourceKind",
     "OperationKind",
+    "AssetKind",
     "RecordOrigin",
     "ReviewReason",
     "ReviewDecision",
@@ -97,6 +98,13 @@ EXPECTED_EXPORTS = {
     # Workflow checkpoints
     "CompletedStep",
     "WorkflowCheckpoint",
+    # Assets and versioning
+    "AssetHistory",
+    "AssetMetadata",
+    "AssetRef",
+    "AssetRevision",
+    "ContentDigest",
+    "compute_revision_sha256",
 }
 
 UNIONS = {
