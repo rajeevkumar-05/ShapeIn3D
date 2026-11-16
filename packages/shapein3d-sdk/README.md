@@ -19,6 +19,7 @@ Implemented:
 - `shapein3d.ingestion` provides upload ingestion: it turns an uploaded binary stream into an `ImageInput`, `VideoInput` or `DocumentInput` (described below).
 - `shapein3d.intelligence` provides image preparation: it turns an uploaded JPEG, PNG or WebP image into the PNG rendition a provider is given, and it turns a provider's detection response into targets, detections, candidates, review requests and a detection operation, applying the confidence policy, and `detect_image()` runs these steps and a provider call for one image and returns a validated `AnalysisResult` (described below). Image preparation needs the optional `images` extra.
 - `shapein3d.checkpoints` provides `apply_reviews()`: it applies a batch of reviews, with their replacement records, to a `WorkflowCheckpoint`, all or nothing, and returns the next checkpoint (described [below](#checkpoints)).
+- `shapein3d.workflows` provides `DetectionWorkflow`: `start()` detects objects in one image and returns the first checkpoint, and `resume()` applies reviews to a checkpoint (described [below](#detection-workflow)).
 
 Not yet implemented:
 
@@ -28,7 +29,7 @@ Not yet implemented:
 - Contracts for model generation requests.
 - All detection, calibration, measurement and geometry algorithms.
 
-Apart from the media inputs that upload ingestion creates, the image renditions that image preparation creates, the `AnalysisResult` that `detect_image()` builds from a provider response (targets, detections, candidates, review requests and a detection operation), and the checkpoints that `apply_reviews()` returns (reviews, replacements and a review operation), nothing in the SDK produces contract data yet. Every module listed under [Module organization](#module-organization) other than `core`, `contracts`, `ingestion`, `providers`, `intelligence` and `checkpoints` is still empty scaffolding. `providers` defines the provider boundary only; it contains no provider (see [Providers](#providers)).
+Apart from the media inputs that upload ingestion creates, the image renditions that image preparation creates, the `AnalysisResult` that `detect_image()` builds from a provider response (targets, detections, candidates, review requests and a detection operation), the checkpoints that `apply_reviews()` returns (reviews, replacements and a review operation), and the first checkpoint that `DetectionWorkflow.start()` returns, nothing in the SDK produces contract data yet. Every module listed under [Module organization](#module-organization) other than `core`, `contracts`, `ingestion`, `providers`, `intelligence`, `checkpoints` and `workflows` is still empty scaffolding. `providers` defines the provider boundary only; it contains no provider (see [Providers](#providers)).
 
 ## Contracts
 
@@ -617,6 +618,115 @@ Current implementation decisions. The architecture (Task 005A, Revision 3) does 
 - **Memory.** These are conservative estimates, not measurements. At the default 40,000,000 pixels, one decoded RGB copy is 40,000,000 x 3 bytes (about 114 MiB) and one RGBA copy is 40,000,000 x 4 bytes (about 153 MiB); an image with transparency also needs one alpha band of about 38 MiB (40,000,000 x 1 byte). Preparation holds several such copies at once while it orients, composites and encodes the image, so peak memory is a multiple of these figures. Set `ImageLimits` and your process's memory limits to suit your workload.
 - **Pillow's globals belong to your process.** The SDK reads `LOAD_TRUNCATED_IMAGES` and `MAX_IMAGE_PIXELS` once per call and refuses to run when either is unsafe, and it changes no Pillow setting.
 
+## Detection workflow
+
+`shapein3d.workflows.DetectionWorkflow` runs detection for one image and then keeps the saved state moving while people review the result. It joins two functions that are described above and adds no logic of its own: `start()` calls [`detect_image()`](#detecting-objects-in-one-image) once and wraps the result in a `WorkflowCheckpoint`, and `resume()` calls [`apply_reviews()`](#checkpoints). It is synchronous. It keeps no state between calls, and it stores nothing.
+
+### End-to-end example
+
+```python
+from shapein3d.contracts import (
+    AnalysisTask,
+    ConfidencePolicy,
+    ConfidenceRule,
+    Review,
+    WorkflowCheckpoint,
+    effective_identity,
+)
+from shapein3d.intelligence import ImageLimits
+from shapein3d.workflows import DetectionWorkflow
+
+
+# 1. Your application reads its own stored media. The SDK has no storage.
+class StoredMedia:
+    def read(self, media, max_bytes, /):
+        return storage.read(media.id, limit=max_bytes + 1)
+
+
+# 2. The rules that decide when a person is asked to review.
+policy = ConfidencePolicy(
+    rules=(
+        ConfidenceRule(
+            provider="acme",
+            model_name="vision-1",
+            model_version="2",
+            min_detection_confidence=0.5,
+            min_identity_confidence=0.5,
+            ambiguity_margin=0.1,
+        ),
+    )
+)
+
+# 3. Configure the workflow. my_detector is your adapter (an ObjectDetector).
+workflow = DetectionWorkflow(
+    detector=my_detector,
+    reader=StoredMedia(),
+    confidence_policy=policy,
+    image_limits=ImageLimits(max_pixels=20_000_000),
+)
+
+# 4. Detect objects in one image. This is the only provider call.
+task = AnalysisTask(
+    instructions="Find the bolts and nuts.",
+    label_vocabulary=("bolt", "nut"),
+    max_detections=20,
+)
+checkpoint = workflow.start(media, task)  # media is the ImageInput from ingestion
+
+# 5. Save the checkpoint in your own storage.
+database.insert(checkpoint.id, checkpoint.sequence, checkpoint.model_dump_json())
+
+# --- later, perhaps in another process ---
+
+# 6. Load it again and see what a person still has to answer.
+loaded = WorkflowCheckpoint.model_validate_json(database.read(checkpoint.id))
+for request in loaded.pending_review_requests:
+    print(request.id, request.target_id, request.subject_ids, [reason.value for reason in request.reasons])
+
+# 7. Build the person's answers and apply them. This never calls the provider.
+request = loaded.pending_review_requests[0]
+reviews = [
+    Review(subject_id=subject_id, request_id=request.id, decision="confirmed", reviewer="user-17")
+    for subject_id in request.subject_ids[:1]
+]
+updated = DetectionWorkflow.resume(loaded, reviews)
+
+# 8. Save it only if nobody else saved first (compare-and-swap on the sequence).
+saved = database.update_if_sequence(updated.id, expected=loaded.sequence, sequence=updated.sequence, text=updated.model_dump_json())
+
+# 9. Ask what each target is now.
+for target in updated.analysis.targets:
+    identity = effective_identity(updated.analysis, target.id)
+    print(target.label, identity.status.value, identity.label)
+```
+
+`media` is an `ImageInput` from [ingestion](#ingestion). `storage`, `database` and `my_detector` stand for your application's own objects. The SDK provides none of them. Step 7 confirms the first subject of the first pending request. A real application builds its reviews from what the person decided.
+
+### start()
+
+`DetectionWorkflow(detector=..., reader=..., confidence_policy=..., image_limits=None, image_preparer=None, clock=None)` takes only keywords and checks their types. `image_limits`, `image_preparer` and `clock` are passed to `detect_image()`, and `None` uses its defaults. The workflow holds no credentials: whatever your detector needs, it holds itself.
+
+`start(media, task)` accepts one `ImageInput` and one `AnalysisTask`, calls `detect_image()` exactly once, and returns a `WorkflowCheckpoint` with these values:
+
+- `schema_version` 1, a new `id`, `workflow_name` `"detection"`, `workflow_version` 1 and `sequence` 0.
+- The task and confidence policy that were used, and the `AnalysisResult` of the detection with its one detection operation.
+- One `detect` step that names that operation.
+- `status` `awaiting_review` when a review request is pending, and `completed` when none is. A response with no detections is valid and gives a `completed` checkpoint without targets, candidates or review requests. Nothing is invented.
+
+Any failure raises and returns no checkpoint, and the workflow is not changed. The errors are those of `detect_image()`: `IntelligenceError` for media and image problems, `ProviderCallError` (`provider_failed` or `invalid_provider_response`) for the provider, `TypeError` for arguments of the wrong type, and `ValueError` for a bad clock. A provider call is never retried, and a failed `start()` is repeated only by you calling it again.
+
+### resume()
+
+`DetectionWorkflow.resume(checkpoint, reviews, replacements=())` is a static method that returns `apply_reviews(checkpoint, reviews, replacements=replacements)`. It never calls the detector, never reads media and never prepares an image. All the rules of [`apply_reviews()`](#checkpoints) apply: batches are atomic, replays are skipped, a batch that changes nothing returns the same checkpoint object, history is append-only, and an incompatible checkpoint raises `CheckpointError(checkpoint_incompatible)`.
+
+### Who owns what
+
+- **One image per `start()` call.** There are no multi-image or video workflows.
+- **Provider calls happen only in `start()`.** `resume()` never calls a provider.
+- **Your application owns storage.** The SDK does not store, load or delete media or checkpoints. A checkpoint holds only validated contracts, never the detector, reader, preparer, clock, credentials or media bytes.
+- **Concurrent updates.** Use `sequence` as a compare-and-swap value in your own storage, as in step 8: save only if the stored checkpoint still has the sequence you started from, otherwise load the newer one and apply the reviews again.
+- **Checkpoints are not authenticated.** Validation shows that a document is well formed and consistent, not who wrote it. Protect stored checkpoints that an attacker could change, for example with an HMAC that you verify before loading.
+- **Pillow is optional.** Importing `shapein3d` and `shapein3d.workflows` never needs it. The default image preparation needs the `images` extra (see [Installation](#installation)). Without Pillow, pass your own `image_preparer`. Its result is still validated: its rendition must belong to the media, fit the image limits and match a known image size.
 ## Checkpoints
 
 `shapein3d.checkpoints.apply_reviews()` records people's answers to review requests. It takes a `WorkflowCheckpoint`, a batch of `Review` records and, when a review corrects a record, the replacement `Candidate` or `Detection`, and returns the next checkpoint. It is synchronous and has no clock, storage, network or provider access. Your application stores the checkpoint.
@@ -675,7 +785,7 @@ Current implementation decisions. The architecture (Task 005A, Revision 3) does 
 - A replay of a review that names a replacement must supply the replacement again, so that the whole content can be compared.
 - The review operation has no timestamps, because the function takes no clock.
 - The producer name is the one the contract fixtures use, without a version, because `checkpoints` may not import the root package.
-- Resuming a workflow (`DetectionWorkflow.start()` and `.resume()`) is not implemented.
+- `DetectionWorkflow.resume()` calls this function. See [Detection workflow](#detection-workflow).
 ## Installation
 
 From the repository root, inside the project virtual environment:
@@ -708,8 +818,8 @@ The public import namespace is `shapein3d`. Source code lives under `src/shapein
 | `compiler` | Translating analyzed intent into parametric model definitions |
 | `geometry` | Creating and measuring 3D geometry |
 | `verification` | Checking generated geometry against requirements |
-| `checkpoints` | Moving a saved workflow state forward (`apply_reviews()` and its errors implemented; resuming a workflow is not) |
-| `workflows` | End-to-end pipelines that combine the modules above |
+| `checkpoints` | Moving a saved workflow state forward (`apply_reviews()` and its errors implemented) |
+| `workflows` | End-to-end pipelines that combine the modules above (`DetectionWorkflow` implemented; see [Detection workflow](#detection-workflow)) |
 | `assets` | Managing generated files and artifacts |
 | `versioning` | Tracking revisions of models and designs |
 | `exporters` | Writing results to standard 3D file formats |
