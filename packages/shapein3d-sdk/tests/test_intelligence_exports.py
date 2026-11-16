@@ -22,7 +22,9 @@ EXPECTED_EXPORTS = {
     "IntelligenceError",
     "IntelligenceErrorCode",
     "MediaReader",
+    "NormalizedDetections",
     "PreparedImage",
+    "normalize_detection_response",
     "prepare_image",
     "read_verified_media",
 }
@@ -34,11 +36,13 @@ DEFINING_MODULES = {
     "prepare_image": "images",
     "MediaReader": "media_access",
     "read_verified_media": "media_access",
+    "NormalizedDetections": "normalization",
+    "normalize_detection_response": "normalization",
     "IntelligenceError": "errors",
     "IntelligenceErrorCode": "errors",
 }
 
-SUBMODULES = {"errors", "images", "media_access"}
+SUBMODULES = {"errors", "images", "media_access", "normalization"}
 
 PRIVATE_NAMES = (
     "_import_pillow", "_render", "_orientation", "_size_problem", "_header_problem",

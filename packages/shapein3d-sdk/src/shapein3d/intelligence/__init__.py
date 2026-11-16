@@ -10,7 +10,10 @@
   stored media. The application owns storage.
 - ``read_verified_media``: read the original bytes of an image through a
   ``MediaReader`` and verify their size and SHA-256, before anything is decoded.
-- ``IntelligenceError`` and ``IntelligenceErrorCode``: the safe failures.
+- `normalize_detection_response`: convert a provider's `DetectionResponse` into
+  targets, detections, candidates, review requests and one detection operation,
+  returned as `NormalizedDetections`, applying the confidence policy.
+- `IntelligenceError` and ``IntelligenceErrorCode``: the safe failures.
 
 Pillow is optional (the ``images`` extra) and is imported only when an image is
 prepared, so importing this package never imports it. See
@@ -25,6 +28,7 @@ from shapein3d.intelligence.images import (
     prepare_image,
 )
 from shapein3d.intelligence.media_access import MediaReader, read_verified_media
+from shapein3d.intelligence.normalization import NormalizedDetections, normalize_detection_response
 
 __all__ = [
     "ImageLimits",
@@ -32,7 +36,9 @@ __all__ = [
     "IntelligenceError",
     "IntelligenceErrorCode",
     "MediaReader",
+    "NormalizedDetections",
     "PreparedImage",
+    "normalize_detection_response",
     "prepare_image",
     "read_verified_media",
 ]
