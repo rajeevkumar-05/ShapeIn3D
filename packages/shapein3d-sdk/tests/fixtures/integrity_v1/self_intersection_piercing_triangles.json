@@ -1,0 +1,18 @@
+{
+  "status": "complete",
+  "reason": null,
+  "face_count": 2,
+  "skipped_degenerate_face_count": 0,
+  "candidate_pair_count": 1,
+  "crossing_count": 1,
+  "overlapping_count": 0,
+  "touching_count": 0,
+  "crossing_examples": [
+    [
+      0,
+      1
+    ]
+  ],
+  "overlapping_examples": [],
+  "touching_examples": []
+}

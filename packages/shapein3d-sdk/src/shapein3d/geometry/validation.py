@@ -29,8 +29,9 @@ Quality checks
     A triangle has exactly zero area: its three points are collinear or
     coincide. The test is exact (it uses exact arithmetic on the stored floats),
     so it needs no tolerance. A sliver with a tiny but nonzero area is **not**
-    reported; judging nearly degenerate triangles depends on the application's
-    units and is left to it. Reported as face indices.
+    reported; judging nearly degenerate triangles depends on the application. For an
+    explicit, scale-independent test use ``TolerancePolicy.thin_triangle_ratio`` with
+    ``shapein3d.geometry.integrity.analyze_integrity``. Reported as face indices.
 ``duplicate_face``
     A face has the same three vertex indices, in the same cyclic order, as an
     earlier face. A rotation of the indices, such as ``(1, 2, 0)`` for

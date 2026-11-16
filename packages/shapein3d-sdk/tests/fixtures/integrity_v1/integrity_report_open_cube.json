@@ -1,0 +1,39 @@
+{
+  "topology": {
+    "face_count": 10,
+    "edge_count": 17,
+    "boundary_edge_count": 4,
+    "non_manifold_edge_count": 0,
+    "inconsistent_edge_count": 0,
+    "component_count": 1
+  },
+  "issues": [
+    {
+      "code": "open_boundary",
+      "level": "topological",
+      "severity": "info",
+      "count": 4,
+      "examples": [],
+      "example_pairs": [],
+      "reason": null
+    }
+  ],
+  "signed_volume": null,
+  "self_intersection": {
+    "status": "complete",
+    "reason": null,
+    "face_count": 10,
+    "skipped_degenerate_face_count": 0,
+    "candidate_pair_count": 37,
+    "crossing_count": 0,
+    "overlapping_count": 0,
+    "touching_count": 0,
+    "crossing_examples": [],
+    "overlapping_examples": [],
+    "touching_examples": []
+  },
+  "tolerance": {
+    "thin_triangle_ratio": null,
+    "coincident_vertex_ratio": null
+  }
+}

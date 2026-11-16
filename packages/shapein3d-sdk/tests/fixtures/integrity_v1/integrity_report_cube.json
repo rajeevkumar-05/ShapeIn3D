@@ -1,0 +1,29 @@
+{
+  "topology": {
+    "face_count": 12,
+    "edge_count": 18,
+    "boundary_edge_count": 0,
+    "non_manifold_edge_count": 0,
+    "inconsistent_edge_count": 0,
+    "component_count": 1
+  },
+  "issues": [],
+  "signed_volume": 1.0,
+  "self_intersection": {
+    "status": "complete",
+    "reason": null,
+    "face_count": 12,
+    "skipped_degenerate_face_count": 0,
+    "candidate_pair_count": 54,
+    "crossing_count": 0,
+    "overlapping_count": 0,
+    "touching_count": 0,
+    "crossing_examples": [],
+    "overlapping_examples": [],
+    "touching_examples": []
+  },
+  "tolerance": {
+    "thin_triangle_ratio": null,
+    "coincident_vertex_ratio": null
+  }
+}

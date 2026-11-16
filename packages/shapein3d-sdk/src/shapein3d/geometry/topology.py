@@ -43,7 +43,8 @@ What is *not* detected
 A vertex shared by two otherwise separate fans of faces (a non-manifold vertex,
 like two cones touching at their tips) has only manifold edges, so it is not
 reported, and the two cones are one component. Self-intersection is not
-detected either. Watertight here is an edge-count property, not a guarantee that
+detected either. ``shapein3d.geometry.integrity.non_manifold_vertices`` finds such a
+vertex, and ``analyze_self_intersections`` finds triangles that cross. Watertight here is an edge-count property, not a guarantee that
 the mesh bounds a valid solid. Orientation consistency says nothing about
 whether the normals point outward: a consistently wound mesh can be inside out,
 which shows as a negative signed volume.

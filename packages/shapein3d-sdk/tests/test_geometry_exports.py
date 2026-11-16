@@ -56,6 +56,33 @@ EXPECTED_EXPORTS = {
     "validate_against_metadata",
     "validate_mesh",
 }
+"""The public API as of M007-T02. Every name must still be exported: removing one would break compatibility."""
+
+INTEGRITY_EXPORTS = {
+    "AnalysisStatus",
+    "IndeterminateReason",
+    "IntegrityCode",
+    "IntegrityIssue",
+    "IntegrityLevel",
+    "IntegrityLimits",
+    "IntegrityReport",
+    "IntegritySeverity",
+    "OperationReadinessReport",
+    "ReadinessProfile",
+    "ReadinessRequirement",
+    "ReadinessStatus",
+    "RequirementResult",
+    "RequirementStatus",
+    "SelfIntersectionAnalysis",
+    "TolerancePolicy",
+    "analyze_integrity",
+    "analyze_self_intersections",
+    "check_operation_readiness",
+    "mesh_signed_volume",
+    "mesh_volume_sign",
+    "non_manifold_vertices",
+}
+"""Names added by M008-T01 (geometry integrity). They are additions only."""
 
 BANNED = "{'numpy', 'scipy', 'trimesh', 'manifold3d', 'OCP', 'cadquery', 'build123d', 'pythonocc', 'PIL', 'networkx'}"
 
@@ -66,7 +93,8 @@ def run(script: str) -> subprocess.CompletedProcess[str]:
 
 class ExportTests(unittest.TestCase):
     def test_exact_public_api(self) -> None:
-        self.assertEqual(set(geometry.__all__), EXPECTED_EXPORTS)
+        self.assertEqual(set(geometry.__all__), EXPECTED_EXPORTS | INTEGRITY_EXPORTS)
+        self.assertEqual(EXPECTED_EXPORTS & INTEGRITY_EXPORTS, set())
 
     def test_all_is_sorted_without_duplicates(self) -> None:
         self.assertEqual(geometry.__all__, sorted(geometry.__all__))
@@ -76,7 +104,7 @@ class ExportTests(unittest.TestCase):
         namespace: dict[str, object] = {}
         exec("from shapein3d.geometry import *", namespace)
         namespace.pop("__builtins__")
-        self.assertEqual(set(namespace), EXPECTED_EXPORTS)
+        self.assertEqual(set(namespace), EXPECTED_EXPORTS | INTEGRITY_EXPORTS)
 
     def test_no_private_names_are_exported(self) -> None:
         for name in geometry.__all__:

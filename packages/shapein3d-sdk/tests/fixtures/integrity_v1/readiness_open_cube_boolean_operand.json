@@ -1,0 +1,48 @@
+{
+  "profile": "mesh_boolean_operand",
+  "status": "not_ready",
+  "requirements": [
+    {
+      "requirement": "no_degenerate_triangles",
+      "status": "satisfied",
+      "count": 0,
+      "reason": null
+    },
+    {
+      "requirement": "no_duplicate_faces",
+      "status": "satisfied",
+      "count": 0,
+      "reason": null
+    },
+    {
+      "requirement": "closed_surface",
+      "status": "violated",
+      "count": 4,
+      "reason": null
+    },
+    {
+      "requirement": "edge_manifold",
+      "status": "satisfied",
+      "count": 0,
+      "reason": null
+    },
+    {
+      "requirement": "consistent_orientation",
+      "status": "satisfied",
+      "count": 0,
+      "reason": null
+    },
+    {
+      "requirement": "positive_volume",
+      "status": "violated",
+      "count": 0,
+      "reason": null
+    },
+    {
+      "requirement": "no_self_crossing",
+      "status": "satisfied",
+      "count": 0,
+      "reason": null
+    }
+  ]
+}

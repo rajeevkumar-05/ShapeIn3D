@@ -23,6 +23,7 @@ Implemented:
 - `shapein3d.contracts` also provides the foundational 3D value contracts `Vector3D`, `Transform3D`, `BoundingBox3D`, `GeometryRef` and `GeometryMetadata`, with a documented coordinate convention (right-handed, +Z up, millimetres, radians). They are value contracts only, not a geometry engine (described [below](#3d-geometry-values)).
 - `shapein3d.geometry` provides the SDK-owned in-memory triangle mesh `Mesh3D`, optional mesh validation and topology analysis, and the protocols, capability model, typed requests and guarded calls that geometry kernels implement. The module itself contains **no kernel**: it computes nothing and reads no file format (described [below](#meshes-and-geometry-kernels)). The one kernel in the SDK is the optional `shapein3d.geometry.adapters.TrimeshManifoldKernel`, described next.
 - `shapein3d.geometry.adapters` provides `TrimeshManifoldKernel`, which transforms meshes with Trimesh and computes mesh unions, differences and intersections with Manifold3D. It needs the optional `geometry-mesh` extra, and importing the SDK never imports those libraries. Mesh simplification and repair are not implemented (described [below](#mesh-geometry-engine-adapter)).
+- `shapein3d.geometry` also checks meshes itself, in pure Python: `analyze_integrity` reports structural, topological and geometric findings with levels and severities, `analyze_self_intersections` finds triangles that cross, overlap or touch with exact arithmetic, `check_operation_readiness` says whether a mesh meets the requirements of one operation, and `mesh_signed_volume` measures volume without an engine. Nothing is repaired, and there is no single "is valid" flag (described [below](#geometry-integrity)).
 - `shapein3d.assets` and `shapein3d.versioning` provide asset and revision contracts only: asset, revision and content identity, metadata, append-only revision history, `compute_content_digest()`, `read_verified_asset()` and `append_revisions()` (described [below](#assets-and-versioning)). They store nothing.
 
 Not yet implemented:
@@ -983,7 +984,7 @@ assert GeometryMetadata.model_validate_json(metadata.model_dump_json()) == metad
 | Quality | `validate_mesh(mesh)` (optional) | A report of `empty_mesh`, `unreferenced_vertex`, `degenerate_triangle` (exactly zero area, no tolerance), `duplicate_face` and `reversed_duplicate_face`. Repeated, rotated and reversed faces are all duplicates; the reversed ones have their own code. |
 | Topology | `analyze_topology(mesh)` (optional) | A description: edge, boundary-edge, non-manifold-edge and inconsistently-wound-edge counts, vertex-connected component count, and the derived `is_closed`, `is_watertight` and `is_consistently_oriented`. |
 
-Open meshes, non-manifold edges and several parts are valid meshes, so none of them is rejected. Nothing is repaired, reordered or dropped. Topology works on vertex indices, so unwelded vertices are different vertices; a vertex where two surfaces pinch together is not detected. `validate_against_metadata(mesh, metadata)` reports where a `GeometryMetadata` does not describe a mesh (`representation_mismatch`, `unit_mismatch`, `bounds_mismatch`, `count_mismatch`).
+Open meshes, non-manifold edges and several parts are valid meshes, so none of them is rejected. Nothing is repaired, reordered or dropped. Topology works on vertex indices, so unwelded vertices are different vertices; a vertex where two surfaces pinch together is not detected by `analyze_topology` (`analyze_integrity` reports it as `non_manifold_vertex`; see [Geometry integrity](#geometry-integrity)). `validate_against_metadata(mesh, metadata)` reports where a `GeometryMetadata` does not describe a mesh (`representation_mismatch`, `unit_mismatch`, `bounds_mismatch`, `count_mismatch`).
 
 ### Geometry kernels
 
@@ -1071,6 +1072,127 @@ except GeometryKernelError as error:
     assert error.code is GeometryKernelErrorCode.UNSUPPORTED_OPERATION
 ```
 
+## Geometry integrity
+
+`shapein3d.geometry` checks a mesh itself, in pure Python, so the SDK does not have to trust a geometry engine's opinion of its own output. Nothing here needs NumPy, Trimesh, Manifold3D or any other optional library, and nothing repairs, welds, reorders or drops anything. There is deliberately no single `is_valid` flag, because these are four different questions:
+
+| Question | Where it is answered |
+|---|---|
+| **A. Structural validity.** Can the data be represented? | `Mesh3D` construction (finite coordinates, valid indices, unit, convention). `analyze_integrity` adds facts such as `empty_mesh` and `unreferenced_vertex`. |
+| **B. Topological validity.** How do the faces connect? | `analyze_topology` and `analyze_integrity`: boundary edges, non-manifold edges, non-manifold vertices, winding, duplicate faces, components. |
+| **C. Geometric validity.** What does the actual geometry look like? | `analyze_integrity`: zero-area and (optionally) thin triangles, coincident vertices, self-intersection, a closed surface that is inside out or has no volume. |
+| **D. Operation readiness.** Does the mesh meet what one operation needs? | `check_operation_readiness(mesh, profile)`. |
+
+A valid open surface is not invalid: an open boundary is reported with severity `info`, and the same open mesh is *ready* for a transform and *not ready* for a Boolean.
+
+### Usage
+
+```python
+from shapein3d.contracts import Vector3D
+from shapein3d.geometry import (
+    IntegritySeverity,
+    Mesh3D,
+    ReadinessProfile,
+    ReadinessStatus,
+    TriangleFace,
+    analyze_integrity,
+    check_operation_readiness,
+)
+
+# A flat square made of two triangles: a valid open surface.
+sheet = Mesh3D(
+    vertices=(Vector3D(x=0, y=0, z=0), Vector3D(x=1, y=0, z=0), Vector3D(x=1, y=1, z=0), Vector3D(x=0, y=1, z=0)),
+    faces=(TriangleFace(v0=0, v1=1, v2=2), TriangleFace(v0=0, v1=2, v2=3)),
+    unit="mm",
+    coordinate_convention="shapein3d_rh_z_up_v1",
+)
+
+report = analyze_integrity(sheet)
+assert [issue.code.value for issue in report.issues] == ["open_boundary"]
+assert report.highest_severity is IntegritySeverity.INFO  # a description, not a defect
+assert report.signed_volume is None  # the volume of an open surface means nothing
+
+assert check_operation_readiness(sheet, ReadinessProfile.MESH_TRANSFORM).status is ReadinessStatus.READY
+boolean = check_operation_readiness(sheet, ReadinessProfile.MESH_BOOLEAN_OPERAND)
+assert boolean.status is ReadinessStatus.NOT_READY
+assert {r.requirement.value for r in boolean.violated} == {"closed_surface", "positive_volume"}
+```
+
+### Findings, levels and severities
+
+Every finding has a stable code, the level it belongs to and a severity. `error` means the surface is not a coherent, non-self-crossing surface, `warning` means a suspicious or tolerance-based finding or one that some operations tolerate, and `info` describes a property that is not a defect. The codes of `validate_mesh` keep their spelling.
+
+| Code | Level | Severity | `count` is |
+|---|---|---|---|
+| `empty_mesh` | structural | info | 1 |
+| `unreferenced_vertex` | structural | info | vertices |
+| `open_boundary` | topological | info | boundary edges |
+| `multiple_components` | topological | info | components |
+| `non_manifold_edge` | topological | error | edges used by three or more faces |
+| `inconsistent_orientation` | topological | error | edges traversed the same way by both faces |
+| `duplicate_face`, `reversed_duplicate_face` | topological | error | faces |
+| `non_manifold_vertex` | topological | warning | vertices whose faces form several fans |
+| `degenerate_triangle` | geometric | warning | faces of exactly zero area |
+| `thin_triangle` | geometric | warning | faces (tolerance policy) |
+| `coincident_vertices` | geometric | warning | vertices at the position of an earlier vertex |
+| `near_coincident_vertices` | geometric | warning | vertices (tolerance policy) |
+| `self_intersection_crossing`, `self_intersection_overlap` | geometric | error | pairs of faces |
+| `self_intersection_touching` | geometric | warning | pairs of faces |
+| `negative_volume` | geometric | warning | 1 (a closed mesh that is inside out) |
+| `zero_volume` | geometric | warning | 1 (a closed mesh enclosing nothing) |
+| `self_intersection_indeterminate`, `proximity_indeterminate` | geometric | warning | 1 (the analysis did not finish; `reason` says why) |
+
+A non-manifold vertex, which `analyze_topology` cannot see (two cones that meet at their tips have only manifold edges), is found by `analyze_integrity` and by `non_manifold_vertices`.
+
+### Self-intersection analysis
+
+`analyze_self_intersections(mesh)` finds pairs of triangles that meet where they should not. It is exact: each pair is decided with rational arithmetic on the stored coordinates, behind a floating point filter whose error bound is conservative, so there is no tolerance and no rounding error to fool it. Contact is classified as:
+
+- `crossing`: the triangles pass through each other (not coplanar, with vertices strictly on both sides of the other's plane, along a segment of positive length);
+- `overlapping`: coplanar with an intersection of positive area, or the same face twice;
+- `touching`: the triangles meet, but one can be moved a tiny distance to remove the contact (a vertex on a face, an edge on an edge, a coplanar edge-to-edge contact).
+
+The rule for adjacent faces is documented and uses vertex *indices*, because the SDK never welds: faces sharing an edge are fine unless they are coplanar on the same side of it (a fold-back); faces sharing one vertex are fine unless they meet again elsewhere; a duplicate face overlaps; faces sharing nothing report any contact. Two triangles with equal coordinates but different indices are therefore reported as touching, and an unwelded triangle soup reports every contact. Triangles of exactly zero area have no plane, are skipped and are counted (`skipped_degenerate_face_count`).
+
+Candidate pairs come from a uniform grid, so a typical mesh costs close to linear time, not quadratic. The analysis is bounded by `IntegrityLimits` (`max_faces`, `max_pair_tests`, `max_bbox_checks`, `max_grid_entries`, `max_vertex_checks`), which count work, never time, so results do not depend on the machine. When a limit is reached the result is `status="indeterminate"` with a `reason` (`face_limit`, `work_budget`, `memory_budget` or `numeric_range`), its counts are lower bounds, and `is_verified_crossing_free` is false: an analysis that did not finish never reports "no intersections". It is pure Python: about 15 to 40 microseconds per candidate pair, and about 150 microseconds for a crossing pair. A closed sphere of 20,000 faces took about 2 seconds, and a flat sheet of 50,000 faces about 14 seconds, on the development laptop. The defaults (100,000 faces, 500,000 pairs) bound a run to about a minute.
+
+Limitations: it examines one mesh at a time, with no tolerance, so two surfaces that miss each other by one float spacing are not reported (they are separate), and it does not judge whether a touching contact is acceptable for your purpose. Whether the *solid* is acceptable depends on the operation: touching is reported as a warning and does not make a mesh unready for a Boolean.
+
+### Numerical tolerance policy
+
+The defaults introduce **no tolerance**. `TolerancePolicy()` has both fields `None`, and the exact checks (zero-area triangles, vertices at identical coordinates, self-intersection, the sign of the volume) give the same answer at any scale. Two optional checks need a tolerance, and each one is dimensionless, so it does not depend on units or on the size of the mesh:
+
+| Field | Meaning | Range |
+|---|---|---|
+| `thin_triangle_ratio` | A triangle is thin when `2 * area / longest_edge**2` is below it. This is the height over the longest edge: about 0.87 for an equilateral triangle, near 0 for a sliver, and unchanged by scaling. A small but well shaped triangle is therefore never thin. Triangles of exactly zero area are `degenerate_triangle`. | 1e-12 to 0.5 |
+| `coincident_vertex_ratio` | Two vertices are near coincident when their distance, not zero, is at most this fraction of the largest side of the bounding box. | 1e-12 to 0.1 |
+
+Below 1e-12 a 64-bit float cannot tell a sliver from a line, so smaller values are rejected. A mesh far from the origin cannot resolve distances smaller than its own float spacing, whatever the ratio.
+
+Measurement does not use a tolerance either. `mesh_signed_volume(mesh)` scales every coordinate by a power of two first, which is exact, so a mesh of size 1e-150 or 1e150 does not underflow or overflow while it is summed (the result can still underflow to 0.0, or become `None` when it is too large for a float). `mesh_volume_sign(mesh)` returns the sign the stored coordinates really have, using rational arithmetic when the float sum is too close to zero to trust, so a flat double wall has volume exactly 0 and a very thin solid is not mistaken for it. `mesh_signed_volume(mesh, exact=True)` is evaluated in rational arithmetic.
+
+### Operation readiness
+
+`check_operation_readiness(mesh, profile)` returns a typed report with one result per requirement, each `satisfied`, `violated`, `unverified` (the analysis did not finish) or `not_evaluated` (not requested), and an overall status: `not_ready` if any requirement is violated, otherwise `indeterminate` if any is unverified, otherwise `ready`.
+
+| Profile | Requirements |
+|---|---|
+| `mesh_transform` | None. A transform moves vertices, so an open, non-manifold or empty mesh is ready. |
+| `mesh_boolean_operand` | No zero-area triangle, no duplicate face, closed surface, edge-manifold, consistent orientation, positive volume, no crossing or overlapping self-intersection. An empty mesh is ready, because a Boolean with an empty operand has an answer by set arithmetic. |
+| `mesh_boolean_result` | No duplicate face, closed surface, edge-manifold, consistent orientation, positive volume, and (when checked) no crossing. An empty result is ready, because an intersection can be empty. |
+
+`TrimeshManifoldKernel` uses these profiles for its operands and its results (see [Mesh geometry engine adapter](#mesh-geometry-engine-adapter)).
+
+### Independent verification
+
+The checks above use only SDK code. The adapter's Boolean results are checked with them rather than with the engine that produced them, and the adapter's own tests verify real operations against analytically derived values, not against a second run of the same engine: the volume of an axis-aligned box is the product of its sides and the overlap of two boxes is the product of the overlaps of their ranges, so the volumes of a union, difference and intersection, their bounding boxes, their orientation, and the identities `V(A ∪ B) + V(A ∩ B) = V(A) + V(B)` and `V(A − B) = V(A) − V(A ∩ B)` are known exactly. The results are then measured with exact rational volume, exact topology and the exact self-intersection analysis above. These tests need the optional extra and are skipped without it.
+
+### Implemented, limited and not implemented
+
+- **Implemented:** everything in the table of findings, the self-intersection analysis, the two tolerance checks, volume measurement, the three readiness profiles and the integration with the adapter.
+- **Limited:** pure-Python speed (see the figures above); one-mesh self-intersection only (no mesh-to-mesh interference test); touching contact is classified but not judged.
+- **Not implemented:** repair, welding and simplification, a check that a result is the *intended* solid, tolerance-based self-intersection ("closer than d"), thin-shell or minimum-wall-thickness analysis, and any protection from a crash inside a native engine (the engines run in the calling process). This is not an industrial-grade geometry validator.
+
 ## Mesh geometry engine adapter
 
 `shapein3d.geometry.adapters` provides `TrimeshManifoldKernel`, the SDK's first real geometry kernel. It implements two of the protocols described in [Meshes and geometry kernels](#meshes-and-geometry-kernels): `mesh_transform` with [Trimesh](https://trimesh.org) and `mesh_boolean` with [Manifold3D](https://github.com/elalish/manifold). Its `kernel_id` is `trimesh-manifold3d`. The choice of engines is recorded in `docs/architecture/ADR-001-geometry-technology-selection.md`.
@@ -1152,29 +1274,31 @@ Both engines offer functions beyond these, and the SDK does not expose or enable
 
 ### Boolean operands and results
 
-Before any engine call, each non-empty operand is checked. The kernel raises `invalid_geometry_input` unless the operand has no zero-area triangle and no duplicate or reversed duplicate face, is watertight and consistently wound by vertex index, is accepted by Manifold3D as a closed manifold, and has positive volume. An open mesh, an inside-out mesh and an unwelded triangle soup are therefore rejected, and nothing is repaired or welded to make them pass. Vertices that no face uses are allowed and are dropped from the result.
+Before any engine call, each non-empty operand is checked against the `mesh_boolean_operand` readiness profile of [Geometry integrity](#geometry-integrity), computed by the SDK. The kernel raises `invalid_geometry_input` unless the operand has no zero-area triangle and no duplicate or reversed duplicate face, is closed, edge-manifold and consistently wound by vertex index, and has positive volume (measured by `mesh_volume_sign`, not by an engine); Manifold3D must then also accept it as a closed manifold. An open mesh, an inside-out mesh and an unwelded triangle soup are therefore rejected, and nothing is repaired or welded to make them pass. Vertices that no face uses are allowed and are dropped from the result.
+
+With `TrimeshManifoldKernel(check_self_intersection=True)` an operand whose triangles cross or overlap is also rejected as `invalid_geometry_input`, using the exact analysis above, and an analysis that reaches its limits (`integrity_limits`) is `resource_limit_exceeded`, never a pass. It is off by default because it costs much more than the other checks.
 
 An empty operand follows set arithmetic after the other operand has been checked: the union of A and an empty mesh is A, A minus an empty mesh is A, an empty mesh minus A is empty, and any intersection with an empty mesh is empty.
 
-The result is converted back into a `Mesh3D` and checked before it is returned. It must be watertight and consistently wound, have positive volume unless the Boolean is legitimately empty (a union never is), and satisfy the volume and bounds relations every Boolean satisfies, for example that an intersection is no larger than either operand. A failure is `invalid_kernel_result`. These checks do not prove that the result is the intended solid.
+The result is converted back into a `Mesh3D` and checked before it is returned, again with SDK code and not with the engine that produced it: the `mesh_boolean_result` profile (no duplicate face; closed, edge-manifold, consistently wound; positive volume unless the Boolean is legitimately empty, which a union never is), the volume and bounds relations every Boolean satisfies (for example that an intersection is no larger than either operand), and agreement within a relative 1e-6 between the volume the SDK measures on the returned mesh and the volume the engine reports for it. A failure is `invalid_kernel_result`. These checks do not prove that the result is the intended solid.
 
 ### Errors and limits
 
 | Code | When |
 |---|---|
 | `kernel_unavailable` | NumPy, Trimesh or Manifold3D is missing, or Manifold3D has no `Mesh64`. Raised when the kernel is constructed. |
-| `invalid_geometry_input` | An operand fails the checks above, or a transform gives a non-finite coordinate. |
+| `invalid_geometry_input` | An operand fails the checks above (including crossing triangles when `check_self_intersection` is on), or a transform gives a non-finite coordinate. |
 | `invalid_kernel_result` | The result fails the checks above. |
-| `resource_limit_exceeded` | A mesh is larger than `max_vertices` (default 2,000,000) or `max_faces` (default 4,000,000), checked before conversion, or Manifold3D reports `ResultTooLarge`. |
+| `resource_limit_exceeded` | A mesh is larger than `max_vertices` (default 2,000,000) or `max_faces` (default 4,000,000), checked before conversion and again on the engine's result, Manifold3D reports `ResultTooLarge`, or the self-intersection analysis reaches its limits. |
 | `kernel_execution_failed` | Manifold3D reports another error status, or an engine raises an unexpected exception. |
 
-`TrimeshManifoldKernel(max_vertices=..., max_faces=...)` takes positive integers and raises `ValueError` otherwise. Messages are fixed text and contain no geometry.
+`TrimeshManifoldKernel(max_vertices=..., max_faces=..., check_self_intersection=False, integrity_limits=None)` takes positive integers for the limits and raises `ValueError` otherwise, and raises `TypeError` for a `check_self_intersection` that is not a bool or `integrity_limits` that is not an `IntegrityLimits`. Messages are fixed text and contain no geometry.
 
 ### Limitations
 
 - The engines run in the calling process and thread. A crash in native code cannot be contained, and there is no time limit. Process isolation is described in the ADR and is not implemented.
-- Manifold3D cannot detect an operand that overlaps itself, such as a mesh made of two intersecting shells. Such input is accepted and gives an unspecified result that the output checks may or may not catch.
-- A vertex where two parts of a surface touch is accepted when Manifold3D accepts it. The SDK's topology analysis does not detect such vertices either.
+- Manifold3D cannot detect an operand that overlaps itself, such as a mesh made of two intersecting shells. Unless `check_self_intersection=True` is set, such input is accepted and gives an unspecified result that the output checks may or may not catch. With it set, the SDK's own exact analysis rejects crossing and overlapping operands, subject to its limits.
+- A vertex where two parts of a surface touch is accepted when Manifold3D accepts it. `analyze_topology` does not detect such vertices; `analyze_integrity` reports them as `non_manifold_vertex`.
 - Only the Windows x64 and Python 3.12 combination, and the package versions in the table, were run. Other platforms and Python versions are expected to work but are untested.
 - Reading and writing mesh files, simplification, repair, solids and STEP are not implemented.
 ## Installation
