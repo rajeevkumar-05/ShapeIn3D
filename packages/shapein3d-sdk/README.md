@@ -18,6 +18,7 @@ Implemented:
 - `shapein3d.contracts` provides validated data contracts for media inputs, targets and detections, reference-based measurements, and the `AnalysisResult` that combines them (described below).
 - `shapein3d.ingestion` provides upload ingestion: it turns an uploaded binary stream into an `ImageInput`, `VideoInput` or `DocumentInput` (described below).
 - `shapein3d.intelligence` provides image preparation: it turns an uploaded JPEG, PNG or WebP image into the PNG rendition a provider is given, and it turns a provider's detection response into targets, detections, candidates, review requests and a detection operation, applying the confidence policy, and `detect_image()` runs these steps and a provider call for one image and returns a validated `AnalysisResult` (described below). Image preparation needs the optional `images` extra.
+- `shapein3d.checkpoints` provides `apply_reviews()`: it applies a batch of reviews, with their replacement records, to a `WorkflowCheckpoint`, all or nothing, and returns the next checkpoint (described [below](#checkpoints)).
 
 Not yet implemented:
 
@@ -27,7 +28,7 @@ Not yet implemented:
 - Contracts for model generation requests.
 - All detection, calibration, measurement and geometry algorithms.
 
-Apart from the media inputs that upload ingestion creates, the image renditions that image preparation creates, and the `AnalysisResult` that `detect_image()` builds from a provider response (targets, detections, candidates, review requests and a detection operation), nothing in the SDK produces contract data yet. Every module listed under [Module organization](#module-organization) other than `core`, `contracts`, `ingestion`, `providers` and `intelligence` is still empty scaffolding. `providers` defines the provider boundary only; it contains no provider (see [Providers](#providers)).
+Apart from the media inputs that upload ingestion creates, the image renditions that image preparation creates, the `AnalysisResult` that `detect_image()` builds from a provider response (targets, detections, candidates, review requests and a detection operation), and the checkpoints that `apply_reviews()` returns (reviews, replacements and a review operation), nothing in the SDK produces contract data yet. Every module listed under [Module organization](#module-organization) other than `core`, `contracts`, `ingestion`, `providers`, `intelligence` and `checkpoints` is still empty scaffolding. `providers` defines the provider boundary only; it contains no provider (see [Providers](#providers)).
 
 ## Contracts
 
@@ -135,7 +136,7 @@ A `WorkflowCheckpoint` (below) embeds an `AnalysisResult`. It does not repeat th
 
 ### WorkflowCheckpoint
 
-A `WorkflowCheckpoint` is the saved state of one workflow run: the task that was asked, the confidence policy that was applied, the `AnalysisResult` built so far, and which steps have completed. An application stores it as JSON, for example while it waits for a person to answer review requests, and loads it later to continue. The contract is data only. The SDK does not store, sign or load checkpoints, and this release has no code that creates one or continues from one.
+A `WorkflowCheckpoint` is the saved state of one workflow run: the task that was asked, the confidence policy that was applied, the `AnalysisResult` built so far, and which steps have completed. An application stores it as JSON, for example while it waits for a person to answer review requests, and loads it later to continue. The contract is data only. The SDK does not store, sign or load checkpoints, and nothing in this release creates a first checkpoint. `apply_reviews()` (see [Checkpoints](#checkpoints)) is the code that advances one after people have answered review requests.
 
 #### Fields
 
@@ -616,6 +617,65 @@ Current implementation decisions. The architecture (Task 005A, Revision 3) does 
 - **Memory.** These are conservative estimates, not measurements. At the default 40,000,000 pixels, one decoded RGB copy is 40,000,000 x 3 bytes (about 114 MiB) and one RGBA copy is 40,000,000 x 4 bytes (about 153 MiB); an image with transparency also needs one alpha band of about 38 MiB (40,000,000 x 1 byte). Preparation holds several such copies at once while it orients, composites and encodes the image, so peak memory is a multiple of these figures. Set `ImageLimits` and your process's memory limits to suit your workload.
 - **Pillow's globals belong to your process.** The SDK reads `LOAD_TRUNCATED_IMAGES` and `MAX_IMAGE_PIXELS` once per call and refuses to run when either is unsafe, and it changes no Pillow setting.
 
+## Checkpoints
+
+`shapein3d.checkpoints.apply_reviews()` records people's answers to review requests. It takes a `WorkflowCheckpoint`, a batch of `Review` records and, when a review corrects a record, the replacement `Candidate` or `Detection`, and returns the next checkpoint. It is synchronous and has no clock, storage, network or provider access. Your application stores the checkpoint.
+
+```python
+from shapein3d.checkpoints import CheckpointError, apply_reviews
+
+try:
+    updated = apply_reviews(checkpoint, reviews, replacements=replacements)
+except CheckpointError as error:
+    log.info("review batch rejected: %s", error.code)
+```
+
+The signature is `apply_reviews(checkpoint, reviews, *, replacements=())`. `reviews` and `replacements` can be any iterable of records. A single record, text or a mapping raises `TypeError`, because a Pydantic model would otherwise be read as its fields. The checkpoint must be a `detection` workflow, version 1. Any other workflow name or version raises `CheckpointError(checkpoint_incompatible)`, and the checkpoint is never migrated. A checkpoint that is not valid, for example one changed with `model_copy(update=...)`, raises Pydantic's `ValidationError`.
+
+### Atomic batches
+
+A batch is all or nothing. The next state is built from new immutable tuples, the whole `AnalysisResult` (rules A1 to A14) and `WorkflowCheckpoint` are validated, and only then is the result returned. A failure raises and returns nothing: the checkpoint you passed in is unchanged, no partial record or operation exists, and the sequence is not increased.
+
+### Idempotency and conflicts
+
+- A review whose id is already recorded and whose content is identical is skipped. Content means every field of the review and, when it names a replacement, the replacement record, which must be supplied again and must equal the recorded one. A replay that omits the replacement raises `invalid_review_batch`.
+- The same id with other content, or a replacement with the id of a recorded record but other content, raises `review_conflict`.
+- A review with a new id that answers a `(request_id, subject_id)` pair already answered, by a recorded review or by another review of the batch, raises `request_already_resolved`. Reviews without a `request_id` answer no request and are not in this conflict.
+- A batch in which every review is skipped, including an empty batch, is a no-op. The checkpoint you passed is returned itself, with the same sequence, status and steps, and no operation is created.
+
+### Replacements
+
+Every replacement a review names in `replacement_id` must be supplied, and every supplied replacement must be named by exactly one review. A replacement that is missing, unused, named twice or supplied twice raises `invalid_review_batch`. Its record type, target and media, the rule that only a rejection may have one, and the rule that a person's candidate has no rank and no confidence are checked by `AnalysisResult` (A10, A13 and A14), so a breach also raises `invalid_review_batch`. A batch that would leave a target with two selected candidates raises `identity_conflict`; when it also breaks other rules, `identity_conflict` is reported.
+
+### Append-only history
+
+A changed batch adds exactly one `review` operation, however many reviews it holds. Its inputs are the subject of each applied review and its request, each once, and nothing else. Its outputs are the applied reviews and their replacements. It has no provider, model, task digest, confidence rule, rendition or timestamps, and its producer is `shapein3d.checkpoints.apply_reviews` without a version.
+
+New reviews are appended to `analysis.reviews` in batch order, which decides the latest review of a record. Replacements are appended to `candidates` or `detections`. Every existing record, tuple prefix, the detection operation and the `detect` step stay as they were. `sequence` increases by exactly one, a `review` step naming the new operation is appended to `completed_steps`, and `status` is `completed` when no review request is pending and `awaiting_review` otherwise.
+
+### Errors
+
+| Code | When |
+|---|---|
+| `checkpoint_incompatible` | The workflow name or version is not `detection` version 1. |
+| `review_conflict` | A review or replacement has the id of a recorded record, or of an earlier record in the batch, but other content. |
+| `request_already_resolved` | A review with a new id answers a request and subject that are already answered. |
+| `identity_conflict` | The batch would leave a target with more than one selected candidate. |
+| `invalid_review_batch` | Any other failure: a replacement that is missing, unused or shared, or a break of rules A1 to A14 such as an unknown subject, a request that does not list the subject, or a replacement of the wrong type, target or media. |
+
+`CheckpointError` has a fixed message for each code, no cause and no context, so it never repeats identifiers, reviewer names or labels.
+
+### Concurrent reviewers
+
+The function cannot see other writers. When several people can review the same run, use `sequence` as a compare-and-swap value in your own storage: read the checkpoint, apply the batch, and save the result only if the stored checkpoint still has the sequence you started from. If it has moved on, load the newer checkpoint and apply the batch again. Replaying the same reviews is safe, because reviews already recorded are skipped and a review for an already answered request is reported as `request_already_resolved`.
+
+Current implementation decisions. The architecture (Task 005A, Revision 3) does not specify these; they are choices of this implementation:
+
+- `CheckpointError` and `CheckpointErrorCode` are defined in `shapein3d.checkpoints`, and `invalid_review_batch` is the one code added beyond the four named for conflicts, for every other failure.
+- A replay of a review that names a replacement must supply the replacement again, so that the whole content can be compared.
+- The review operation has no timestamps, because the function takes no clock.
+- The producer name is the one the contract fixtures use, without a version, because `checkpoints` may not import the root package.
+- Resuming a workflow (`DetectionWorkflow.start()` and `.resume()`) is not implemented.
 ## Installation
 
 From the repository root, inside the project virtual environment:
@@ -648,7 +708,7 @@ The public import namespace is `shapein3d`. Source code lives under `src/shapein
 | `compiler` | Translating analyzed intent into parametric model definitions |
 | `geometry` | Creating and measuring 3D geometry |
 | `verification` | Checking generated geometry against requirements |
-| `checkpoints` | Saving and resuming intermediate pipeline state |
+| `checkpoints` | Moving a saved workflow state forward (`apply_reviews()` and its errors implemented; resuming a workflow is not) |
 | `workflows` | End-to-end pipelines that combine the modules above |
 | `assets` | Managing generated files and artifacts |
 | `versioning` | Tracking revisions of models and designs |
