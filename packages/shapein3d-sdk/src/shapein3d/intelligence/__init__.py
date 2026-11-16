@@ -6,6 +6,10 @@
 - ``PreparedImage``: the PNG bytes and the ``ImageRendition`` describing them.
 - ``ImagePreparer``: the synchronous protocol for an application's own
   preparer, for example one that decodes in an isolated worker.
+- ``MediaReader``: the synchronous protocol for an application's own reader of
+  stored media. The application owns storage.
+- ``read_verified_media``: read the original bytes of an image through a
+  ``MediaReader`` and verify their size and SHA-256, before anything is decoded.
 - ``IntelligenceError`` and ``IntelligenceErrorCode``: the safe failures.
 
 Pillow is optional (the ``images`` extra) and is imported only when an image is
@@ -20,12 +24,15 @@ from shapein3d.intelligence.images import (
     PreparedImage,
     prepare_image,
 )
+from shapein3d.intelligence.media_access import MediaReader, read_verified_media
 
 __all__ = [
     "ImageLimits",
     "ImagePreparer",
     "IntelligenceError",
     "IntelligenceErrorCode",
+    "MediaReader",
     "PreparedImage",
     "prepare_image",
+    "read_verified_media",
 ]

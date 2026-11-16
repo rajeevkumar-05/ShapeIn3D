@@ -21,8 +21,10 @@ EXPECTED_EXPORTS = {
     "ImagePreparer",
     "IntelligenceError",
     "IntelligenceErrorCode",
+    "MediaReader",
     "PreparedImage",
     "prepare_image",
+    "read_verified_media",
 }
 
 DEFINING_MODULES = {
@@ -30,11 +32,13 @@ DEFINING_MODULES = {
     "ImagePreparer": "images",
     "PreparedImage": "images",
     "prepare_image": "images",
+    "MediaReader": "media_access",
+    "read_verified_media": "media_access",
     "IntelligenceError": "errors",
     "IntelligenceErrorCode": "errors",
 }
 
-SUBMODULES = {"errors", "images"}
+SUBMODULES = {"errors", "images", "media_access"}
 
 PRIVATE_NAMES = (
     "_import_pillow", "_render", "_orientation", "_size_problem", "_header_problem",
@@ -105,6 +109,22 @@ class ExportListTests(unittest.TestCase):
         self.assertIs(parameters["limits"].kind, inspect.Parameter.KEYWORD_ONLY)
         self.assertIsNone(parameters["limits"].default)
         self.assertFalse(inspect.iscoroutinefunction(intelligence.prepare_image))
+
+    def test_read_verified_media_signature_is_stable(self) -> None:
+        parameters = inspect.signature(intelligence.read_verified_media).parameters
+        self.assertEqual(list(parameters), ["media", "reader", "limits"])
+        self.assertIs(parameters["media"].kind, inspect.Parameter.POSITIONAL_ONLY)
+        self.assertIs(parameters["reader"].kind, inspect.Parameter.POSITIONAL_ONLY)
+        self.assertIs(parameters["limits"].kind, inspect.Parameter.KEYWORD_ONLY)
+        self.assertIsNone(parameters["limits"].default)
+        self.assertFalse(inspect.iscoroutinefunction(intelligence.read_verified_media))
+
+    def test_media_reader_signature_is_stable(self) -> None:
+        parameters = inspect.signature(intelligence.MediaReader.read).parameters
+        self.assertEqual(list(parameters), ["self", "media", "max_bytes"])
+        self.assertIs(parameters["media"].kind, inspect.Parameter.POSITIONAL_ONLY)
+        self.assertIs(parameters["max_bytes"].kind, inspect.Parameter.POSITIONAL_ONLY)
+        self.assertFalse(inspect.iscoroutinefunction(intelligence.MediaReader.read))
 
 
 class IntelligenceErrorTests(unittest.TestCase):
