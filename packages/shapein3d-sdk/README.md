@@ -499,6 +499,48 @@ Pillow may still emit other `UserWarning`s while it reads an image, for example 
 
 `ImagePreparer` is a synchronous structural protocol, `prepare(self, media: ImageInput, data: bytes, /) -> PreparedImage`, with no other methods. An application can supply its own implementation, for example one that runs `prepare_image()` in an isolated worker process and returns the result. The SDK provides no worker, subprocess or queue infrastructure.
 
+### Reading and verifying media
+
+The SDK never reads your storage. Your application stores the upload's bytes when ingestion returns the `ImageInput`, and supplies a `MediaReader` that can fetch them again. `shapein3d.intelligence.MediaReader` is a synchronous structural protocol, `read(self, media: ImageInput, max_bytes: int, /) -> bytes`, with both arguments positional-only. `isinstance(x, MediaReader)` sees only attributes defined statically on the class or instance, not attributes provided through `__getattr__`, and a `Mock` does not satisfy it. `read_verified_media` therefore does not use `isinstance`: it accepts any object whose `read` attribute is callable, including `Mock`, `MagicMock` and readers that provide `read` through `__getattr__`.
+
+`read()` returns the stored bytes, at most `max_bytes + 1` of them. The SDK passes its configured limit (`ImageLimits.max_bytes`) as `max_bytes`, and your reader adds the `+ 1` when it asks storage for the bytes, so that an object longer than the limit is seen as longer without being read in full. The reader receives a revalidated `ImageInput`: equal to the input, but not necessarily the same object, so it must not rely on object identity (use `media.id`). The SDK never opens or closes a stream and provides no storage implementation. A reader that is shared across worker threads must be thread-safe; the SDK keeps no state.
+
+`read_verified_media(media, reader, /, *, limits=None)` calls the reader once and verifies the result, so that nothing is decoded before the bytes are known to be the upload the media input describes. It returns the original bytes unchanged. In order:
+
+1. Arguments of the wrong type raise `TypeError`.
+2. A media input without `byte_size` or `sha256` is `image_unverified`. The reader is not called.
+3. The reader is called as `reader.read(media, limits.max_bytes)`. Whatever it raises propagates unchanged.
+4. A result that is not exactly `bytes` raises `TypeError`.
+5. A result longer than `limits.max_bytes` is `image_too_large`, before the bytes are hashed. A result of `max_bytes + 1` bytes is rejected even when `byte_size` and `sha256` describe it.
+6. A length other than `byte_size`, or a SHA-256 other than `sha256`, is `image_integrity_mismatch`. The digest is that of the original upload; it is unrelated to the SHA-256 of a rendition.
+
+```python
+from shapein3d.intelligence import prepare_image, read_verified_media
+
+
+class StoredMedia:                      # your application's MediaReader
+    def read(self, media, max_bytes, /):
+        return storage.read(media.id, limit=max_bytes + 1)
+
+
+prepared = prepare_image(media, read_verified_media(media, StoredMedia()))
+```
+
+`MediaReader` is a protocol that your application implements; the SDK defines no storage and raises nothing from it. `read_verified_media()` raises `IntelligenceError` (`image_unverified`, `image_too_large` or `image_integrity_mismatch`) for media and byte problems, raises `TypeError` for arguments of the wrong type or a result that is not `bytes`, and lets whatever your reader raises propagate unchanged. `prepare_image()` raises its own codes, as documented under [Errors](#errors). No new codes were added, and the messages are the existing fixed texts.
+
+Current implementation decisions. The architecture (Task 005A, Revision 3) does not specify these; they are choices of this implementation:
+
+- The function is named `read_verified_media` and has the signature above.
+- The SDK passes `limits.max_bytes`, not `max_bytes + 1`, and the application's reader adds the `+ 1`.
+- Every result longer than `limits.max_bytes` is rejected, which includes the `max_bytes + 1` result.
+- The existing codes `image_unverified`, `image_too_large` and `image_integrity_mismatch` are reused.
+- The reader is validated by looking up a callable `read` attribute, not with `isinstance(reader, MediaReader)`, so test doubles and dynamic readers are accepted.
+- Exceptions raised by the reader are not wrapped or translated.
+- A result that is not `bytes` is a `TypeError`; it is not read or closed.
+- Unverifiable media is rejected before the reader is called.
+- The size check happens before hashing here, and `prepare_image` still repeats its own checks.
+- `media_type` and `image_size` are not checked by `read_verified_media`; `prepare_image` checks them.
+
 ### Security limits
 
 - **Decoding happens in this process.** The limits, the format allowlist, the integrity checks and a current Pillow reduce the risk of a malicious image, but they do not isolate your process from a vulnerability in a native image decoder. Pillow's security guidance recommends decoding untrusted images in a sandboxed process; that is your application's responsibility, through `ImagePreparer`.
@@ -532,7 +574,7 @@ The public import namespace is `shapein3d`. Source code lives under `src/shapein
 | `core` | Shared foundations: errors, configuration, logging (implemented) |
 | `contracts` | Data structures exchanged between modules (implemented) |
 | `ingestion` | Turning uploaded media into media input contracts (upload ingestion implemented; URL fetching, image decoding and video probing are not) |
-| `intelligence` | Analysis of inputs and design intent (image preparation implemented, with the optional `images` extra; detection is not) |
+| `intelligence` | Analysis of inputs and design intent (image preparation, with the optional `images` extra, and media reading and verification implemented; detection is not) |
 | `providers` | Provider-neutral request and response types, the provider errors and the `ObjectDetector` protocol. Applications supply the concrete adapters; the SDK contains no vendor adapter (see [Providers](#providers)). |
 | `compiler` | Translating analyzed intent into parametric model definitions |
 | `geometry` | Creating and measuring 3D geometry |
