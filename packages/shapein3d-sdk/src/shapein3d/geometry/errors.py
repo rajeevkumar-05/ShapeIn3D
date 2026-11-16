@@ -29,7 +29,10 @@ part of the SDK's public error contract.
     unit, or a mesh that fails validation.
 
 Messages are fixed text chosen by the code. They never include geometry,
-identifiers or any value from the request. When the SDK wraps an exception that
+identifiers or any value from the request. A kernel adapter may add a ``hint``: a
+fixed sentence written by the adapter's author, such as how to install the optional
+dependencies the kernel needs. A hint is a constant of the adapter and never
+contains request data. When the SDK wraps an exception that
 the kernel raised, the original is kept as ``__cause__``, so the kernel's own
 diagnostics stay available. That original comes from the application's kernel
 adapter, so applications must take care when they log it.
@@ -90,18 +93,29 @@ class GeometryKernelError(GeometryError):
     ``invalid_geometry_input``; the SDK's guarded calls let it through unchanged.
     """
 
-    def __init__(self, code: GeometryKernelErrorCode) -> None:
+    def __init__(self, code: GeometryKernelErrorCode, *, hint: str | None = None) -> None:
         """Create an error for code.
 
         Args:
             code: A ``GeometryKernelErrorCode`` member or its string value.
+            hint: An optional fixed sentence added to the message, written by the
+                adapter's author (never built from request data).
 
         Raises:
             ValueError: If code is not a geometry-kernel error code.
+            TypeError: If hint is not a string or None.
         """
         self.code = GeometryKernelErrorCode(code)
-        super().__init__(_MESSAGES[self.code])
+        if hint is not None and not isinstance(hint, str):
+            raise TypeError("hint must be a string or None")
+        self.hint = hint
+        message = _MESSAGES[self.code]
+        super().__init__(f"{message} {hint}" if hint else message)
 
-    def __reduce__(self) -> tuple[type["GeometryKernelError"], tuple[GeometryKernelErrorCode]]:
-        # Rebuild from the code, so pickled errors keep their code.
-        return (type(self), (self.code,))
+    def __reduce__(self) -> tuple[object, tuple[GeometryKernelErrorCode, str | None]]:
+        # Rebuild from the code and hint, so pickled errors keep both.
+        return (_rebuild, (self.code, self.hint))
+
+
+def _rebuild(code: GeometryKernelErrorCode, hint: str | None) -> GeometryKernelError:
+    return GeometryKernelError(code, hint=hint)

@@ -37,6 +37,12 @@ PROVISIONAL rules, to be revisited when the package is implemented
 
 Other rules, applied to every file regardless of its package:
 
+- No import of ``numpy``, ``trimesh`` or ``manifold3d`` anywhere except in the
+  modules listed in ``ENGINE_ALLOWED_MODULES``, which is
+  ``geometry/adapters/_engines.py`` only. Even there, they must be imported
+  inside a function, so that importing the module never imports an engine.
+  The adapters get the engine modules from that one loader.
+
 - No import of ``partscout``, ``spacefit`` or ``apps``.
 - No relative imports.
 - No import of ``PIL`` anywhere except in the modules listed in
@@ -101,10 +107,19 @@ PIL_ALLOWED_MODULES = frozenset({"intelligence/images.py"})
 Pillow is an optional dependency (the ``images`` extra). A listed module may
 import it only inside a function body."""
 
+ENGINE_LIBRARIES = frozenset({"numpy", "trimesh", "manifold3d"})
+"""Optional geometry engine libraries (the ``geometry-mesh`` extra)."""
+
+ENGINE_ALLOWED_MODULES = frozenset({"geometry/adapters/_engines.py"})
+"""Source files, by path relative to the SDK root, that may import an engine.
+
+A listed module may import them only inside a function body."""
+
 RULE_SDK_BOUNDARY = "sdk-boundary"
 RULE_APPLICATION_IMPORT = "application-import"
 RULE_RELATIVE_IMPORT = "relative-import"
 RULE_PIL_IMPORT = "pil-import"
+RULE_ENGINE_IMPORT = "engine-import"
 RULE_ASYNC_DEF = "async-def"
 RULE_AWAIT = "await"
 RULE_ASYNCIO_IMPORT = "asyncio-import"
@@ -194,7 +209,7 @@ def _boundary_violations(package: str, node: ast.AST) -> Iterator[Violation]:
 
 
 def _module_violations(
-    node: ast.AST, *, pil_module: bool = False, in_function: bool = False
+    node: ast.AST, *, pil_module: bool = False, in_function: bool = False, engine_module: bool = False
 ) -> Iterator[Violation]:
     """Application, PIL and asyncio imports.
 
@@ -216,6 +231,15 @@ def _module_violations(
             else:
                 allowed = ", ".join(sorted(PIL_ALLOWED_MODULES))
                 reason = f"Pillow may be imported only in {allowed}, inside a function"
+        elif top in ENGINE_LIBRARIES:
+            if engine_module and in_function:
+                continue
+            rule = RULE_ENGINE_IMPORT
+            if engine_module:
+                reason = f"{top} must be imported inside a function, never at module level"
+            else:
+                allowed = ", ".join(sorted(ENGINE_ALLOWED_MODULES))
+                reason = f"{top} may be imported only in {allowed}, inside a function"
         elif top == "asyncio":
             rule, reason = RULE_ASYNCIO_IMPORT, "the SDK is synchronous only"
         else:
@@ -247,6 +271,7 @@ def find_violations(package: str, source: str, module: str | None = None) -> lis
     if package not in ALLOWED_IMPORTS:
         raise ValueError(f"unknown package {package!r}; add it to ALLOWED_IMPORTS")
     pil_module = module in PIL_ALLOWED_MODULES
+    engine_module = module in ENGINE_ALLOWED_MODULES
     tree = ast.parse(source)
     inside = _nodes_inside_functions(tree)
     violations: list[Violation] = []
@@ -263,7 +288,9 @@ def find_violations(package: str, source: str, module: str | None = None) -> lis
                 continue
             violations.extend(_boundary_violations(package, node))
             violations.extend(
-                _module_violations(node, pil_module=pil_module, in_function=id(node) in inside)
+                _module_violations(
+                    node, pil_module=pil_module, in_function=id(node) in inside, engine_module=engine_module
+                )
             )
         elif isinstance(node, ast.AsyncFunctionDef):
             violations.append(
@@ -692,6 +719,90 @@ class PillowImportTests(unittest.TestCase):
             messages = scan_tree(root)
         self.assertEqual(len(messages), 1)
         self.assertIn("[pil-import]", messages[0])
+
+
+class EngineImportTests(unittest.TestCase):
+    """numpy, trimesh and manifold3d are optional: only the loader may import them, lazily."""
+
+    def test_engine_imports_are_reported_in_every_form(self) -> None:
+        for library in sorted(ENGINE_LIBRARIES):
+            for source in (
+                f"import {library}\n",
+                f"import {library}.sub\n",
+                f"import {library} as alias\n",
+                f"from {library} import thing\n",
+                f"from {library}.sub import thing\n",
+            ):
+                with self.subTest(source=source):
+                    self.assertEqual(rules_found("geometry", source), [RULE_ENGINE_IMPORT])
+                    self.assertEqual(rules_found("contracts", source), [RULE_ENGINE_IMPORT])
+
+    def test_a_lazy_engine_import_outside_the_loader_is_still_reported(self) -> None:
+        source = "def load():\n    import numpy\n    return numpy\n"
+        self.assertEqual(rules_found("geometry", source), [RULE_ENGINE_IMPORT])
+        self.assertEqual(
+            [v.rule for v in find_violations("geometry", source, "geometry/adapters/trimesh_manifold.py")],
+            [RULE_ENGINE_IMPORT],
+        )
+
+    def test_the_allowlist_is_exactly_the_engine_loader(self) -> None:
+        self.assertEqual(ENGINE_ALLOWED_MODULES, frozenset({"geometry/adapters/_engines.py"}))
+        self.assertEqual(ENGINE_LIBRARIES, frozenset({"numpy", "trimesh", "manifold3d"}))
+
+    def test_lazy_imports_in_the_loader_are_clean(self) -> None:
+        cases = (
+            "def load():\n    import numpy\n    import trimesh\n    import manifold3d\n    return numpy\n",
+            "def load():\n    try:\n        import trimesh\n    except ImportError:\n        return None\n",
+            "class Loader:\n    def load(self):\n        from manifold3d import Manifold\n        return Manifold\n",
+        )
+        for source in cases:
+            with self.subTest(source=source):
+                self.assertEqual(find_violations("geometry", source, "geometry/adapters/_engines.py"), [])
+
+    def test_module_level_imports_in_the_loader_are_reported(self) -> None:
+        cases = (
+            "import numpy\n",
+            "from trimesh import Trimesh\n",
+            "try:\n    import manifold3d\nexcept ImportError:\n    manifold3d = None\n",
+            "from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    import numpy\n",
+            "class Loader:\n    import numpy\n",
+        )
+        for source in cases:
+            with self.subTest(source=source):
+                violations = find_violations("geometry", source, "geometry/adapters/_engines.py")
+                self.assertEqual([item.rule for item in violations], [RULE_ENGINE_IMPORT])
+                self.assertIn("inside a function", violations[0].detail)
+
+    def test_the_allowance_covers_only_the_engines(self) -> None:
+        source = "def load():\n    import asyncio\n    import partscout\n    from PIL import Image\n    import numpy\n"
+        rules = sorted(item.rule for item in find_violations("geometry", source, "geometry/adapters/_engines.py"))
+        self.assertEqual(rules, sorted([RULE_ASYNCIO_IMPORT, RULE_APPLICATION_IMPORT, RULE_PIL_IMPORT]))
+
+    def test_similar_names_are_not_engines(self) -> None:
+        source = "import numpyish\nimport trimesh_utils\nimport manifold\nfrom numpy_like import x\n"
+        self.assertEqual(find_violations("geometry", source), [])
+
+    def test_the_scanner_passes_the_file_path(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "geometry" / "adapters").mkdir(parents=True)
+            lazy = "def load():\n    import numpy\n    return numpy\n"
+            (root / "geometry" / "adapters" / "_engines.py").write_text(lazy, encoding="utf-8")
+            (root / "geometry" / "adapters" / "other.py").write_text(lazy, encoding="utf-8")
+            messages = scan_tree(root)
+        self.assertEqual(len(messages), 1)
+        self.assertTrue(messages[0].startswith("geometry/adapters/other.py:"))
+        self.assertIn("[engine-import]", messages[0])
+
+    def test_the_real_tree_imports_engines_only_in_the_loader(self) -> None:
+        root = Path(shapein3d.__file__).resolve().parent
+        engine_files = []
+        for path in sorted(root.rglob("*.py")):
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            for node in ast.walk(tree):
+                if any(_top_level(m) in ENGINE_LIBRARIES for m in _imported_modules(node)):
+                    engine_files.append(path.relative_to(root).as_posix())
+        self.assertEqual(sorted(set(engine_files)), ["geometry/adapters/_engines.py"])
 
 
 class CleanSourceTests(unittest.TestCase):

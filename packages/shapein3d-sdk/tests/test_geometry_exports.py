@@ -165,11 +165,13 @@ class ImportBoundaryTests(unittest.TestCase):
 
         pyproject = tomllib.loads((Path(__file__).resolve().parent.parent / "pyproject.toml").read_text(encoding="utf-8"))
         project = pyproject["project"]
-        declared = " ".join(project["dependencies"]) + " " + " ".join(
-            dep for deps in project.get("optional-dependencies", {}).values() for dep in deps
-        )
+        # The base install and the "images" extra declare no geometry engine. Engines are allowed only in
+        # the optional "geometry-mesh" extra (added in M007-T03), which test_geometry_adapter_dependencies checks.
+        extras = project.get("optional-dependencies", {})
+        declared = " ".join(project["dependencies"]) + " " + " ".join(extras.get("images", []))
         for name in ("numpy", "scipy", "trimesh", "manifold3d", "cadquery", "build123d", "ocp", "networkx"):
             self.assertNotIn(name, declared.lower(), name)
+        self.assertEqual(set(extras) - {"images"}, {"geometry-mesh"})
 
 
 class AssetIntegrationTests(unittest.TestCase):

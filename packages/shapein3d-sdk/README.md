@@ -21,7 +21,8 @@ Implemented:
 - `shapein3d.checkpoints` provides `apply_reviews()`: it applies a batch of reviews, with their replacement records, to a `WorkflowCheckpoint`, all or nothing, and returns the next checkpoint (described [below](#checkpoints)).
 - `shapein3d.workflows` provides `DetectionWorkflow`: `start()` detects objects in one image and returns the first checkpoint, and `resume()` applies reviews to a checkpoint (described [below](#detection-workflow)).
 - `shapein3d.contracts` also provides the foundational 3D value contracts `Vector3D`, `Transform3D`, `BoundingBox3D`, `GeometryRef` and `GeometryMetadata`, with a documented coordinate convention (right-handed, +Z up, millimetres, radians). They are value contracts only, not a geometry engine (described [below](#3d-geometry-values)).
-- `shapein3d.geometry` provides the SDK-owned in-memory triangle mesh `Mesh3D`, optional mesh validation and topology analysis, and the protocols, capability model, typed requests and guarded calls that geometry kernels implement. It contains **no kernel**: it computes no Boolean, simplification or repair and reads no file format (described [below](#meshes-and-geometry-kernels)).
+- `shapein3d.geometry` provides the SDK-owned in-memory triangle mesh `Mesh3D`, optional mesh validation and topology analysis, and the protocols, capability model, typed requests and guarded calls that geometry kernels implement. The module itself contains **no kernel**: it computes nothing and reads no file format (described [below](#meshes-and-geometry-kernels)). The one kernel in the SDK is the optional `shapein3d.geometry.adapters.TrimeshManifoldKernel`, described next.
+- `shapein3d.geometry.adapters` provides `TrimeshManifoldKernel`, which transforms meshes with Trimesh and computes mesh unions, differences and intersections with Manifold3D. It needs the optional `geometry-mesh` extra, and importing the SDK never imports those libraries. Mesh simplification and repair are not implemented (described [below](#mesh-geometry-engine-adapter)).
 - `shapein3d.assets` and `shapein3d.versioning` provide asset and revision contracts only: asset, revision and content identity, metadata, append-only revision history, `compute_content_digest()`, `read_verified_asset()` and `append_revisions()` (described [below](#assets-and-versioning)). They store nothing.
 
 Not yet implemented:
@@ -31,9 +32,9 @@ Not yet implemented:
 - Malware scanning.
 - Contracts for model generation requests.
 - Storage of assets and revision histories.
-- All detection, calibration, measurement and geometry algorithms.
+- All detection, calibration and measurement algorithms, and geometry algorithms other than the mesh transform and Boolean operations of the optional adapter (no simplification, repair, file formats or solids).
 
-Apart from the media inputs that upload ingestion creates, the image renditions that image preparation creates, the `AnalysisResult` that `detect_image()` builds from a provider response (targets, detections, candidates, review requests and a detection operation), the checkpoints that `apply_reviews()` returns (reviews, replacements and a review operation), and the first checkpoint that `DetectionWorkflow.start()` returns, nothing in the SDK produces contract data yet. Every module listed under [Module organization](#module-organization) other than `core`, `contracts`, `ingestion`, `providers`, `intelligence`, `checkpoints`, `workflows`, `assets` and `versioning` is still empty scaffolding. `geometry` holds the mesh representation and kernel protocols but no kernel. `providers` defines the provider boundary only; it contains no provider (see [Providers](#providers)).
+Apart from the media inputs that upload ingestion creates, the image renditions that image preparation creates, the `AnalysisResult` that `detect_image()` builds from a provider response (targets, detections, candidates, review requests and a detection operation), the checkpoints that `apply_reviews()` returns (reviews, replacements and a review operation), and the first checkpoint that `DetectionWorkflow.start()` returns, nothing in the SDK produces contract data yet. Every module listed under [Module organization](#module-organization) other than `core`, `contracts`, `ingestion`, `providers`, `intelligence`, `checkpoints`, `workflows`, `assets` and `versioning` is still empty scaffolding. `geometry` holds the mesh representation and kernel protocols, and its `adapters` package holds one optional kernel that needs the `geometry-mesh` extra. `providers` defines the provider boundary only; it contains no provider (see [Providers](#providers)).
 
 ## Contracts
 
@@ -962,7 +963,7 @@ assert GeometryMetadata.model_validate_json(metadata.model_dump_json()) == metad
 
 ## Meshes and geometry kernels
 
-`shapein3d.geometry` defines how the SDK represents a triangle mesh and how a geometry engine (a *kernel*) plugs in. It contains **no kernel and no geometry algorithm**: the SDK cannot yet compute a mesh Boolean, simplify or repair a mesh, read or write STL, OBJ, GLB or STEP, or model solids. It imports no geometry library (no NumPy, Trimesh, Manifold3D or CAD library), and none is a dependency. The reasons are in `docs/architecture/ADR-001-geometry-technology-selection.md`.
+`shapein3d.geometry` defines how the SDK represents a triangle mesh and how a geometry engine (a *kernel*) plugs in. The core of the package contains **no kernel and no geometry algorithm**: it cannot compute a mesh Boolean, simplify or repair a mesh, read or write STL, OBJ, GLB or STEP, or model solids. It imports no geometry library (no NumPy, Trimesh, Manifold3D or CAD library), and none is a base dependency. The one kernel the SDK ships is optional and is described in [Mesh geometry engine adapter](#mesh-geometry-engine-adapter). The reasons are in `docs/architecture/ADR-001-geometry-technology-selection.md`.
 
 ### Mesh3D
 
@@ -996,7 +997,7 @@ A kernel has an `info` property (`KernelInfo`: a stable `kernel_id`, an optional
 | `mesh_repair` | `MeshRepairKernel` | `repair_mesh` | `MeshRepairRequest` (returns `MeshRepairResult`) |
 | `solid_boolean`, `step_import`, `step_export` | none | none | none |
 
-**Declared, not implemented.** A capability is a kernel's own declaration. The SDK ships no kernel, so no capability is implemented by the SDK. The last row is *reserved* (`RESERVED_CAPABILITIES`): the names exist for future work, with no request type or protocol, so declaring one gives a kernel no callable operation.
+**Declared, not implemented.** A capability is a kernel's own declaration. The only kernel the SDK ships is the optional `TrimeshManifoldKernel`, which declares `mesh_transform` and `mesh_boolean`; no kernel in the SDK declares `mesh_simplification` or `mesh_repair`. The last row is *reserved* (`RESERVED_CAPABILITIES`): the names exist for future work, with no request type or protocol, so declaring one gives a kernel no callable operation.
 
 Units: every result has the unit of its input meshes, a Boolean request requires both operands in the same unit, and a transform's translation is in the mesh's unit. Preconditions that need geometry knowledge, such as a Boolean needing closed operands, belong to the kernel. Repair is never implied: `MeshRepairRequest` lists the exact `MeshRepairAction` values to apply.
 
@@ -1015,7 +1016,7 @@ Messages are fixed text with no geometry in them. The original exception is kept
 
 ### Writing an adapter
 
-An adapter for a third-party library is a class with an `info` property and the methods for the capabilities it supports. It imports its library inside its constructor or methods, so importing the SDK never imports the library. It converts the request's `Mesh3D` to the library's types, calls the library, converts the result back to a `Mesh3D` in the same unit, and returns it. It raises `GeometryKernelError(invalid_geometry_input)` when it rejects the input and lets library exceptions escape for the guarded call to wrap. Its inputs and outputs are SDK contracts only. No adapter exists yet.
+An adapter for a third-party library is a class with an `info` property and the methods for the capabilities it supports. It imports its library inside its constructor or methods, so importing the SDK never imports the library. It converts the request's `Mesh3D` to the library's types, calls the library, converts the result back to a `Mesh3D` in the same unit, and returns it. It raises `GeometryKernelError(invalid_geometry_input)` when it rejects the input and lets library exceptions escape for the guarded call to wrap. Its inputs and outputs are SDK contracts only. The SDK's one adapter is described in [Mesh geometry engine adapter](#mesh-geometry-engine-adapter).
 
 ```python
 from shapein3d.contracts import Vector3D
@@ -1070,6 +1071,112 @@ except GeometryKernelError as error:
     assert error.code is GeometryKernelErrorCode.UNSUPPORTED_OPERATION
 ```
 
+## Mesh geometry engine adapter
+
+`shapein3d.geometry.adapters` provides `TrimeshManifoldKernel`, the SDK's first real geometry kernel. It implements two of the protocols described in [Meshes and geometry kernels](#meshes-and-geometry-kernels): `mesh_transform` with [Trimesh](https://trimesh.org) and `mesh_boolean` with [Manifold3D](https://github.com/elalish/manifold). Its `kernel_id` is `trimesh-manifold3d`. The choice of engines is recorded in `docs/architecture/ADR-001-geometry-technology-selection.md`.
+
+### Installation
+
+The engines are optional and come with the `geometry-mesh` extra:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -e ".\packages\shapein3d-sdk[geometry-mesh]"
+```
+
+| Package | Declared range | Tested version | Licence |
+|---|---|---|---|
+| `trimesh` | `>=5.2.1,<6` | 5.2.1 | MIT |
+| `manifold3d` | `>=3.5.5,<4` | 3.5.5 | Apache-2.0 |
+| `numpy` | `>=1.26,<3` | 1.26.4 and 2.5.5 | BSD-3-Clause |
+
+The tested versions were exercised on Windows x64 with Python 3.12 only. Without the extra, the SDK installs and imports normally: importing `shapein3d` or `shapein3d.geometry` never imports NumPy, Trimesh or Manifold3D, and neither does importing `shapein3d.geometry.adapters`. They are imported when `TrimeshManifoldKernel()` is constructed. If they are missing, the constructor raises `GeometryKernelError` with code `kernel_unavailable`, and a message that names the `geometry-mesh` extra. No Trimesh, Manifold3D or NumPy object appears in any public signature, request or result.
+
+### Usage
+
+```python
+from shapein3d.contracts import Transform3D, Vector3D
+from shapein3d.geometry import (
+    Mesh3D,
+    MeshBooleanRequest,
+    MeshTransformRequest,
+    TriangleFace,
+    analyze_topology,
+    apply_mesh_boolean,
+    apply_mesh_transform,
+)
+from shapein3d.geometry.adapters import TrimeshManifoldKernel
+
+CUBE_FACES = ((0, 2, 3), (0, 3, 1), (4, 5, 7), (4, 7, 6), (0, 1, 5), (0, 5, 4),
+              (2, 6, 7), (2, 7, 3), (0, 4, 6), (0, 6, 2), (1, 3, 7), (1, 7, 5))
+unit_cube = Mesh3D(
+    vertices=tuple(Vector3D(x=i & 1, y=(i >> 1) & 1, z=(i >> 2) & 1) for i in range(8)),
+    faces=tuple(TriangleFace(v0=a, v1=b, v2=c) for a, b, c in CUBE_FACES),
+    unit="mm",
+    coordinate_convention="shapein3d_rh_z_up_v1",
+)
+
+kernel = TrimeshManifoldKernel()  # raises kernel_unavailable without the extra
+
+moved = apply_mesh_transform(
+    kernel,
+    MeshTransformRequest(mesh=unit_cube, transform=Transform3D.from_translation(Vector3D(x=0.5, y=0.5, z=0.5))),
+)
+union = apply_mesh_boolean(kernel, MeshBooleanRequest(operation="union", left=unit_cube, right=moved))
+intersection = apply_mesh_boolean(kernel, MeshBooleanRequest(operation="intersection", left=unit_cube, right=moved))
+
+assert analyze_topology(union).is_watertight
+assert union.bounds is not None and union.bounds.max_corner == Vector3D(x=1.5, y=1.5, z=1.5)
+assert intersection.bounds is not None and intersection.bounds.min_corner == Vector3D(x=0.5, y=0.5, z=0.5)
+```
+
+For unit cubes offset by (0.5, 0.5, 0.5) the measured volumes are 1.875 (union), 0.875 (difference, left minus right) and 0.125 (intersection), all in mm³.
+
+### What it implements
+
+| Capability | Status |
+|---|---|
+| `mesh_transform` | Implemented (Trimesh). The matrix of the `Transform3D` is applied to every vertex. Faces keep their indices and order, except that a transform with a negative determinant (a mirror) flips every face so the normals still point outward. |
+| `mesh_boolean` | Implemented (Manifold3D): `union`, `difference` (left minus right) and `intersection`. |
+| `mesh_simplification` | Not implemented. The kernel does not declare it, so `apply_mesh_simplification` raises `unsupported_operation`. |
+| `mesh_repair` | Not implemented, for the same reason. The kernel never repairs, welds, reorders or fills anything, before or after an engine call. |
+| `solid_boolean`, `step_import`, `step_export` | Reserved names with no protocol. Not implemented. |
+
+Both engines offer functions beyond these, and the SDK does not expose or enable them.
+
+### Units, coordinates and precision
+
+- Coordinates are passed to the engines unchanged. There is no unit conversion, no axis swap and no handedness change. The result keeps the unit and the `shapein3d_rh_z_up_v1` convention of the inputs, and a Boolean requires both operands to share a unit.
+- Meshes are converted to 64-bit floating point. Manifold3D is used through its double-precision `Mesh64`, so nothing is rounded to 32 bits, and the adapter refuses a Manifold3D build without it (`kernel_unavailable`).
+- A transformed coordinate can differ from `Transform3D.transform_point` by a few units in the last place, because Trimesh multiplies in 64-bit floating point.
+- A transform whose result would not be finite is rejected as `invalid_geometry_input`. An empty mesh is returned unchanged.
+
+### Boolean operands and results
+
+Before any engine call, each non-empty operand is checked. The kernel raises `invalid_geometry_input` unless the operand has no zero-area triangle and no duplicate or reversed duplicate face, is watertight and consistently wound by vertex index, is accepted by Manifold3D as a closed manifold, and has positive volume. An open mesh, an inside-out mesh and an unwelded triangle soup are therefore rejected, and nothing is repaired or welded to make them pass. Vertices that no face uses are allowed and are dropped from the result.
+
+An empty operand follows set arithmetic after the other operand has been checked: the union of A and an empty mesh is A, A minus an empty mesh is A, an empty mesh minus A is empty, and any intersection with an empty mesh is empty.
+
+The result is converted back into a `Mesh3D` and checked before it is returned. It must be watertight and consistently wound, have positive volume unless the Boolean is legitimately empty (a union never is), and satisfy the volume and bounds relations every Boolean satisfies, for example that an intersection is no larger than either operand. A failure is `invalid_kernel_result`. These checks do not prove that the result is the intended solid.
+
+### Errors and limits
+
+| Code | When |
+|---|---|
+| `kernel_unavailable` | NumPy, Trimesh or Manifold3D is missing, or Manifold3D has no `Mesh64`. Raised when the kernel is constructed. |
+| `invalid_geometry_input` | An operand fails the checks above, or a transform gives a non-finite coordinate. |
+| `invalid_kernel_result` | The result fails the checks above. |
+| `resource_limit_exceeded` | A mesh is larger than `max_vertices` (default 2,000,000) or `max_faces` (default 4,000,000), checked before conversion, or Manifold3D reports `ResultTooLarge`. |
+| `kernel_execution_failed` | Manifold3D reports another error status, or an engine raises an unexpected exception. |
+
+`TrimeshManifoldKernel(max_vertices=..., max_faces=...)` takes positive integers and raises `ValueError` otherwise. Messages are fixed text and contain no geometry.
+
+### Limitations
+
+- The engines run in the calling process and thread. A crash in native code cannot be contained, and there is no time limit. Process isolation is described in the ADR and is not implemented.
+- Manifold3D cannot detect an operand that overlaps itself, such as a mesh made of two intersecting shells. Such input is accepted and gives an unspecified result that the output checks may or may not catch.
+- A vertex where two parts of a surface touch is accepted when Manifold3D accepts it. The SDK's topology analysis does not detect such vertices either.
+- Only the Windows x64 and Python 3.12 combination, and the package versions in the table, were run. Other platforms and Python versions are expected to work but are untested.
+- Reading and writing mesh files, simplification, repair, solids and STEP are not implemented.
 ## Installation
 
 From the repository root, inside the project virtual environment:
@@ -1087,6 +1194,8 @@ Image preparation needs Pillow, which is optional and is installed with the `ima
 ```
 
 Without the extra, the SDK installs and imports normally: importing `shapein3d` or `shapein3d.intelligence` never imports Pillow. Only the default image preparation is unavailable. `prepare_image()` needs the extra, and so does `detect_image()` when it uses its default preparer, because it calls `prepare_image()`. An application that cannot or does not want to install Pillow can still use `detect_image()` by passing its own `image_preparer`, an object whose `prepare(media, data)` returns a valid `PreparedImage` (see [Image preparation](#image-preparation)). Without the extra and without a custom preparer, `detect_image()` raises `IntelligenceError` with code `image_support_unavailable` before any provider call.
+
+Mesh geometry needs NumPy, Trimesh and Manifold3D, which are optional and are installed with the `geometry-mesh` extra (see [Mesh geometry engine adapter](#mesh-geometry-engine-adapter)). Without it, the SDK installs and imports normally and `TrimeshManifoldKernel()` raises `kernel_unavailable`.
 
 ## Module organization
 

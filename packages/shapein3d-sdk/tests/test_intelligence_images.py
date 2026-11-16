@@ -780,7 +780,9 @@ class OptionalPillowTests(unittest.TestCase):
     def test_pillow_is_an_optional_images_extra_only(self) -> None:
         project = tomllib.loads(PYPROJECT.read_text(encoding="utf-8"))["project"]
         self.assertEqual(project["dependencies"], ["pydantic>=2,<3", "idna>=3.19,<4"])
-        self.assertEqual(project["optional-dependencies"], {"images": ["Pillow>=13.0.0,<14.0.0"]})
+        extras = project["optional-dependencies"]
+        self.assertEqual(set(extras), {"images", "geometry-mesh"})  # geometry-mesh is covered by test_geometry_adapter_dependencies
+        self.assertEqual(extras["images"], ["Pillow>=13.0.0,<14.0.0"])
         for dependency in project["dependencies"]:
             self.assertNotIn("pillow", dependency.lower())
 
@@ -795,9 +797,16 @@ class OptionalPillowTests(unittest.TestCase):
 
     def test_no_heavy_or_vendor_dependency_is_declared(self) -> None:
         text = PYPROJECT.read_text(encoding="utf-8").lower()
-        for banned in ("numpy", "opencv", "fastapi", "imagemagick", "wand", "openai", "anthropic", "google-genai"):
+        for banned in ("opencv", "fastapi", "imagemagick", "wand", "openai", "anthropic", "google-genai"):
             with self.subTest(dependency=banned):
                 self.assertNotIn(banned, text)
+
+    def test_numpy_is_declared_only_in_the_optional_geometry_extra(self) -> None:
+        project = tomllib.loads(PYPROJECT.read_text(encoding="utf-8"))["project"]
+        extras = project["optional-dependencies"]
+        declared_in_base = " ".join(project["dependencies"]).lower() + " " + " ".join(extras["images"]).lower()
+        self.assertNotIn("numpy", declared_in_base)
+        self.assertTrue(any(d.lower().startswith("numpy") for d in extras["geometry-mesh"]))
 
 
 if __name__ == "__main__":

@@ -36,6 +36,23 @@ dependencies = [
 images = [
     "Pillow>=13.0.0,<14.0.0",
 ]
+# Mesh geometry engines (shapein3d.geometry.adapters). Optional: the SDK imports these
+# libraries only when a TrimeshManifoldKernel is constructed, and installs them only with
+# the "geometry-mesh" extra, for example: pip install "shapein3d-sdk[geometry-mesh]".
+#
+# Checked on 2026-11-17 on Windows x64 with Python 3.12 (see docs/architecture/ADR-001).
+# - trimesh>=5.2.1,<6 (MIT): mesh transformation. Tested 5.2.1.
+# - manifold3d>=3.5.5,<4 (Apache-2.0): mesh Booleans, through its double-precision
+#   Mesh64, which the adapter requires. Tested 3.5.5.
+# - numpy: required by both libraries and imported directly by the adapter.
+#   Tested 2.5.5 and, as the lower bound, 1.26.4 (with the minimum Trimesh and Manifold3D).
+#   NumPy 1.x below 1.26 was not tested.
+# Maximum bounds are the next major versions, which may change behaviour.
+geometry-mesh = [
+    "trimesh>=5.2.1,<6",
+    "manifold3d>=3.5.5,<4",
+    "numpy>=1.26,<3",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/shapein3d"]

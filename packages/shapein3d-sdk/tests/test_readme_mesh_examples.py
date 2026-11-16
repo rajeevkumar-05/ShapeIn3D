@@ -50,7 +50,9 @@ class ReadmeMeshTests(unittest.TestCase):
         text = section()
         self.assertIn("no kernel and no geometry algorithm", text)
         self.assertIn("Declared, not implemented", text)
-        self.assertIn("No adapter exists yet", text)
+        self.assertIn("The SDK's one adapter is described in", text)
+        self.assertNotIn("No adapter exists yet", text)
+        self.assertNotIn("The SDK ships no kernel", text)
         for claim in ("supports mesh Booleans", "reads STEP", "implements mesh Boolean"):
             self.assertNotIn(claim, text)
 
