@@ -6,7 +6,12 @@ own to their rules:
 1. ``read_verified_media`` reads the original bytes through the application's
    ``MediaReader`` and checks their size and SHA-256.
 2. The image is prepared: by the application's ``ImagePreparer`` when one is
-   given, otherwise by ``prepare_image`` in this process.
+   given, otherwise by ``prepare_image`` in this process. A custom preparer's
+   result is revalidated and must belong to ``media``. Its size is checked
+   against ``max_side`` and ``max_pixels`` (``image_too_large``) and against a
+   known ``media.image_size`` (``image_integrity_mismatch``), before the clock is
+   read or the provider is called. ``max_bytes`` limits the stored upload and is
+   not applied to the rendition, as ``prepare_image`` does not.
 3. A ``DetectionRequest`` is built from the prepared PNG and the task's
    instructions. It holds no media id, file name, URL or digest.
 4. The clock is read, the detector is called once through ``call_detector``,
@@ -37,7 +42,9 @@ Errors
 Errors keep the meaning they have in the function that raises them:
 
 - ``IntelligenceError`` from reading and verifying the media or preparing the
-  image, as documented there.
+  image, as documented there, and ``image_too_large`` or
+  ``image_integrity_mismatch`` when a custom preparer's rendition breaks the
+  limits or the known image size.
 - ``ProviderCallError`` with ``provider_failed`` when the detector raised an
   ``Exception`` (kept as ``__cause__``), and with ``invalid_provider_response``
   when its response is not valid. A ``ProviderCallError`` raised by the
@@ -53,8 +60,15 @@ is never caught.
 from collections.abc import Callable
 from datetime import datetime, timezone
 
-from shapein3d.contracts import AnalysisResult, AnalysisTask, ConfidencePolicy, ImageInput
-from shapein3d.intelligence.images import ImageLimits, ImagePreparer, PreparedImage, prepare_image
+from shapein3d.contracts import AnalysisResult, AnalysisTask, ConfidencePolicy, ImageInput, ImageSize
+from shapein3d.intelligence.errors import IntelligenceError, IntelligenceErrorCode
+from shapein3d.intelligence.images import (
+    ImageLimits,
+    ImagePreparer,
+    PreparedImage,
+    _size_problem,
+    prepare_image,
+)
 from shapein3d.intelligence.media_access import MediaReader, read_verified_media
 from shapein3d.intelligence.normalization import normalize_detection_response
 from shapein3d.providers import (
@@ -79,6 +93,21 @@ def _reading(clock: Callable[[], datetime]) -> datetime:
     if value.tzinfo is None or value.utcoffset() is None:
         raise ValueError("clock must return a timezone-aware datetime")
     return value
+
+
+def _check_custom_rendition(media: ImageInput, size: ImageSize, limits: ImageLimits) -> None:
+    """Apply to a custom preparer's rendition the checks ``prepare_image`` applies to its own.
+
+    ``max_side`` and ``max_pixels`` are checked against the rendition's size
+    (``image_too_large``), and a known ``media.image_size`` must equal it
+    (``image_integrity_mismatch``). ``max_bytes`` limits the stored upload, which
+    ``read_verified_media`` has already checked; it is not applied to the
+    rendition's PNG, as it is not by ``prepare_image``.
+    """
+    if _size_problem((size.width_px, size.height_px), limits) is not None:
+        raise IntelligenceError(IntelligenceErrorCode.IMAGE_TOO_LARGE)
+    if media.image_size is not None and media.image_size != size:
+        raise IntelligenceError(IntelligenceErrorCode.IMAGE_INTEGRITY_MISMATCH)
 
 
 def detect_image(
@@ -112,9 +141,12 @@ def detect_image(
         confidence_policy: The rules that decide which results need review.
         image_preparer: An application's preparer, for example one that
             decodes in an isolated worker. None uses ``prepare_image``.
-        image_limits: Limits for ``read_verified_media`` and, when no
-            ``image_preparer`` is given, for ``prepare_image``. A custom
-            preparer applies its own limits. None uses the defaults.
+        image_limits: Limits for ``read_verified_media`` (``max_bytes``) and
+            for the image: ``prepare_image`` applies them, and for a custom
+            ``image_preparer`` this function checks ``max_side`` and
+            ``max_pixels`` against the rendition's size. A custom preparer is
+            not told the limits and may apply its own as well. None uses the
+            defaults.
         clock: A function returning the current timezone-aware ``datetime``.
             The default returns the current UTC time.
 
@@ -155,6 +187,11 @@ def detect_image(
     rendition = prepared.rendition
     if rendition.media_id != media.id:
         raise ValueError("the prepared image was not made from this media input")
+    if image_preparer is not None:
+        # prepare_image has applied these checks itself. A custom preparer is
+        # the application's code, so the SDK checks its result before the
+        # image is sent to a provider.
+        _check_custom_rendition(media, rendition.size, image_limits or ImageLimits())
 
     request = DetectionRequest(
         image=ProviderImage(

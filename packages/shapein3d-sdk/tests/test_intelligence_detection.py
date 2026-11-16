@@ -12,6 +12,7 @@ from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
+from unittest import mock
 
 from pydantic import ValidationError
 
@@ -591,10 +592,138 @@ class MediaAndPreparationErrorTests(Base):
             self.run_it(detector, media=media, preparer=Preparer(result=broken))
         self.assertEqual(detector.call_count, 0)
 
-    def test_media_with_a_different_known_size_is_rejected_by_the_result(self) -> None:
+
+
+class CustomPreparerLimitTests(Base):
+    """A custom preparer's result is checked before the clock is read or the provider is called."""
+
+    def rejected(self, code: IntelligenceErrorCode, *, media: ImageInput | None = None, **options: Any) -> None:
+        detector = ScriptedDetector([answer(found())])
+        clock = Clock(T0, T1)
+        reader = StoredReader(ORIGINAL)
+        with self.assertRaises(IntelligenceError) as context:
+            self.run_it(detector, media=media, reader=reader, clock=clock, **options)
+        self.assertIs(context.exception.code, code)
+        self.assertIsNone(context.exception.__cause__)
+        self.assertEqual((detector.call_count, clock.calls), (0, 0))
+
+    def test_a_side_above_the_default_limit_is_rejected(self) -> None:
+        media = make_media()
+        too_wide = Preparer(prepared_for(media, 12001, 1))
+        self.rejected(IntelligenceErrorCode.IMAGE_TOO_LARGE, media=media, preparer=too_wide)
+        too_tall = Preparer(prepared_for(media, 1, 12001))
+        self.rejected(IntelligenceErrorCode.IMAGE_TOO_LARGE, media=media, preparer=too_tall)
+
+    def test_a_side_above_a_configured_limit_is_rejected(self) -> None:
+        self.rejected(IntelligenceErrorCode.IMAGE_TOO_LARGE, image_limits=ImageLimits(max_side=63))
+        self.rejected(IntelligenceErrorCode.IMAGE_TOO_LARGE, image_limits=ImageLimits(max_side=31))
+
+    def test_pixels_above_the_limit_are_rejected(self) -> None:
+        self.rejected(IntelligenceErrorCode.IMAGE_TOO_LARGE, image_limits=ImageLimits(max_pixels=64 * 32 - 1))
+
+    def test_pixels_above_the_default_limit_are_rejected(self) -> None:
+        media = make_media()
+        # 8000 x 8000 is 64 million pixels, above the default 40 million, and each side is within the limit.
+        self.rejected(IntelligenceErrorCode.IMAGE_TOO_LARGE, media=media, preparer=Preparer(prepared_for(media, 8000, 8000)))
+
+    def test_values_exactly_at_the_limits_are_accepted(self) -> None:
+        limits = ImageLimits(max_side=64, max_pixels=64 * 32)
+        result = self.run_it(ScriptedDetector([answer()]), image_limits=limits)
+        self.assertEqual(len(result.operations), 1)
+
+    def test_a_known_media_size_that_differs_is_rejected(self) -> None:
         media = make_media(image_size={"width_px": 10, "height_px": 10})
-        with self.assertRaises(ValidationError):
-            self.run_it(ScriptedDetector([answer()]), media=media)
+        self.rejected(IntelligenceErrorCode.IMAGE_INTEGRITY_MISMATCH, media=media)
+        swapped = make_media(image_size={"width_px": 32, "height_px": 64})
+        self.rejected(IntelligenceErrorCode.IMAGE_INTEGRITY_MISMATCH, media=swapped)
+
+    def test_a_known_media_size_that_matches_is_accepted(self) -> None:
+        media = make_media(image_size={"width_px": 64, "height_px": 32})
+        result = self.run_it(ScriptedDetector([answer(found())]), media=media)
+        self.assertEqual(result.media_inputs[0].image_size, media.image_size)  # type: ignore[union-attr]
+
+    def test_an_unknown_media_size_is_accepted(self) -> None:
+        self.assertIsNone(make_media().image_size)
+        self.run_it(ScriptedDetector([answer()]))
+
+    def test_the_size_limit_is_checked_before_the_size_match(self) -> None:
+        media = make_media(image_size={"width_px": 10, "height_px": 10})
+        self.rejected(IntelligenceErrorCode.IMAGE_TOO_LARGE, media=media, image_limits=ImageLimits(max_side=16))
+
+    def test_a_rendition_for_other_media_is_still_rejected_first(self) -> None:
+        other = make_media(id="00000000-0000-4000-8000-0000000000ee")
+        detector = ScriptedDetector([answer()])
+        clock = Clock(T0, T1)
+        with self.assertRaises(ValueError):
+            self.run_it(
+                detector, preparer=Preparer(prepared_for(other, 12001, 1)), clock=clock
+            )
+        self.assertEqual((detector.call_count, clock.calls), (0, 0))
+
+    def test_max_bytes_limits_the_upload_and_not_the_rendition(self) -> None:
+        media = make_media()
+        prepared = prepared_for(media, 300, 300)
+        limits = ImageLimits(max_bytes=len(ORIGINAL))
+        self.assertGreater(len(prepared.data), limits.max_bytes)
+        detector = ScriptedDetector([answer()])
+        self.run_it(detector, media=media, preparer=Preparer(prepared), image_limits=limits)
+        self.assertEqual(detector.call_count, 1)
+
+    def test_an_upload_above_max_bytes_is_still_rejected_by_the_reader_check(self) -> None:
+        detector = ScriptedDetector([answer()])
+        preparer = Preparer()
+        with self.assertRaises(IntelligenceError) as context:
+            self.run_it(detector, preparer=preparer, image_limits=ImageLimits(max_bytes=len(ORIGINAL) - 1))
+        self.assertIs(context.exception.code, IntelligenceErrorCode.IMAGE_TOO_LARGE)
+        self.assertEqual((preparer.calls, detector.call_count), ([], 0))
+
+    def test_valid_custom_preparers_still_work(self) -> None:
+        media = make_media()
+        preparer = Preparer(prepared_for(media, 120, 80))
+        result = self.run_it(
+            ScriptedDetector([answer(found(), found("nut"))]),
+            media=media,
+            preparer=preparer,
+            image_limits=ImageLimits(max_side=200, max_pixels=10_000),
+        )
+        self.assertEqual(len(result.detections), 2)
+        self.assertEqual(result.operations[0].renditions[0].size.width_px, 120)
+
+
+class WithoutPillowTests(Base):
+    """With Pillow unavailable, only the default preparer fails."""
+
+    def test_the_default_preparer_needs_the_extra(self) -> None:
+        detector = ScriptedDetector([answer()])
+        clock = Clock(T0, T1)
+        with mock.patch("shapein3d.intelligence.images._import_pillow", return_value=None):
+            with self.assertRaises(IntelligenceError) as context:
+                self.run_it(detector, preparer=None, clock=clock)
+        self.assertIs(context.exception.code, IntelligenceErrorCode.IMAGE_SUPPORT_UNAVAILABLE)
+        self.assertEqual((detector.call_count, clock.calls), (0, 0))
+
+    def test_a_custom_preparer_works_without_it(self) -> None:
+        with mock.patch("shapein3d.intelligence.images._import_pillow", return_value=None):
+            result = self.run_it(ScriptedDetector([answer(found())]))
+        self.assertEqual(len(result.detections), 1)
+
+
+@requires_pillow
+class DefaultPathLimitTests(Base):
+    def test_default_preparation_is_unchanged_by_the_custom_checks(self) -> None:
+        media = make_media(image_size={"width_px": 64, "height_px": 32})
+        detector = ScriptedDetector([answer(found())])
+        result = self.run_it(detector, media=media, preparer=None, image_limits=ImageLimits(max_side=64, max_pixels=2048))
+        self.assertEqual(detector.call_count, 1)
+        self.assertEqual(result.operations[0].renditions[0].size.height_px, 32)
+
+    def test_default_preparation_reports_a_size_mismatch_itself(self) -> None:
+        media = make_media(image_size={"width_px": 10, "height_px": 10})
+        detector = ScriptedDetector([answer()])
+        with self.assertRaises(IntelligenceError) as context:
+            self.run_it(detector, media=media, preparer=None)
+        self.assertIs(context.exception.code, IntelligenceErrorCode.IMAGE_INTEGRITY_MISMATCH)
+        self.assertEqual(detector.call_count, 0)
 
 
 @requires_pillow

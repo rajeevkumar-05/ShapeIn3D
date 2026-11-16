@@ -579,7 +579,7 @@ The full signature is `detect_image(media, task, *, detector, reader, confidence
 The steps, in order:
 
 1. `read_verified_media(media, reader, limits=image_limits)` reads the original bytes and checks their size and SHA-256.
-2. The image is prepared by `image_preparer.prepare(media, data)` when you give one, otherwise by `prepare_image(media, data, limits=image_limits)`. A custom preparer applies its own limits, and its result is validated again and must belong to `media`.
+2. The image is prepared by `image_preparer.prepare(media, data)` when you give one, otherwise by `prepare_image(media, data, limits=image_limits)`. A custom preparer's result is validated again, must belong to `media`, and is then checked before the clock is read or the provider is called: its width and height must be within `max_side` and its pixel count within `max_pixels` (`image_too_large`), and a known `media.image_size` must equal its size (`image_integrity_mismatch`). `max_bytes` limits the stored upload, which step 1 checks. It is not applied to the rendition's PNG, and `prepare_image` does not apply it there either.
 3. A `DetectionRequest` is built from the prepared PNG and `task.instructions`. The provider receives nothing else: no media id, file name, URL or digest. The label vocabulary and `max_detections` are not sent, only checked against the response, so mention them in the instructions if the model should know them.
 4. The clock is read, the detector is called once through `call_detector`, and the clock is read again.
 5. `normalize_detection_response` creates the records and review requests, with the workflow name `"detection"` and version 1.
@@ -593,7 +593,7 @@ A response with no detections gives a valid result with the operation only. Noth
 
 | Error | When |
 |---|---|
-| `IntelligenceError` | Media verification or image preparation failed, as documented above. |
+| `IntelligenceError` | Media verification or image preparation failed, as documented above. For a custom preparer: `image_too_large` when its rendition breaks `max_side` or `max_pixels`, and `image_integrity_mismatch` when a known `media.image_size` differs from its size. |
 | `ProviderCallError(provider_failed)` | The detector raised an `Exception`. The original is `__cause__`. A `ProviderCallError` raised by the detector passes through unchanged. |
 | `ProviderCallError(invalid_provider_response)` | The response is not valid, breaks a limit of the task, or has a box that cannot be converted. It has no cause and no context. |
 | `TypeError` | An argument has the wrong type, a custom preparer does not return a `PreparedImage`, or the clock returns something that is not a `datetime`. |
@@ -608,7 +608,7 @@ Current implementation decisions. The architecture (Task 005A, Revision 3) does 
 - The workflow identity is fixed at `"detection"`, version 1.
 - Both clock readings are taken only around the provider call. The first is checked before the call.
 - `AnalysisResult.producer` is left as `None`. The SDK appears as the operation's producer.
-- `image_limits` configures the byte read and, by default, image preparation. It is not passed to a custom preparer.
+- `image_limits` configures the byte read and the image checks (the defaults when None). The default preparer applies them itself. For a custom preparer, `detect_image` checks `max_side` and `max_pixels` against the rendition's size and the known media size, but does not pass the limits to the preparer. `max_bytes` is not applied to the rendition.
 
 ### Security limits
 
@@ -632,7 +632,7 @@ Image preparation needs Pillow, which is optional and is installed with the `ima
 .\.venv\Scripts\python.exe -m pip install -e ".\packages\shapein3d-sdk[images]"
 ```
 
-Without the extra, the SDK installs and imports normally, and only `prepare_image()` is unavailable (see [Image preparation](#image-preparation)).
+Without the extra, the SDK installs and imports normally: importing `shapein3d` or `shapein3d.intelligence` never imports Pillow. Only the default image preparation is unavailable. `prepare_image()` needs the extra, and so does `detect_image()` when it uses its default preparer, because it calls `prepare_image()`. An application that cannot or does not want to install Pillow can still use `detect_image()` by passing its own `image_preparer`, an object whose `prepare(media, data)` returns a valid `PreparedImage` (see [Image preparation](#image-preparation)). Without the extra and without a custom preparer, `detect_image()` raises `IntelligenceError` with code `image_support_unavailable` before any provider call.
 
 ## Module organization
 
