@@ -17,7 +17,7 @@ Implemented:
   - A logging helper, `get_logger()`, that never configures the application's root logger.
 - `shapein3d.contracts` provides validated data contracts for media inputs, targets and detections, reference-based measurements, and the `AnalysisResult` that combines them (described below).
 - `shapein3d.ingestion` provides upload ingestion: it turns an uploaded binary stream into an `ImageInput`, `VideoInput` or `DocumentInput` (described below).
-- `shapein3d.intelligence` provides image preparation: it turns an uploaded JPEG, PNG or WebP image into the PNG rendition a provider is given (described below). It needs the optional `images` extra.
+- `shapein3d.intelligence` provides image preparation: it turns an uploaded JPEG, PNG or WebP image into the PNG rendition a provider is given, and it turns a provider's detection response into targets, detections, candidates, review requests and a detection operation, applying the confidence policy (described below). Image preparation needs the optional `images` extra.
 
 Not yet implemented:
 
@@ -27,7 +27,7 @@ Not yet implemented:
 - Contracts for model generation requests.
 - All detection, calibration, measurement and geometry algorithms.
 
-Apart from the media inputs that upload ingestion creates and the image renditions that image preparation creates, nothing in the SDK produces contract data yet. Every module listed under [Module organization](#module-organization) other than `core`, `contracts`, `ingestion`, `providers` and `intelligence` is still empty scaffolding. `providers` defines the provider boundary only; it contains no provider (see [Providers](#providers)).
+Apart from the media inputs that upload ingestion creates, the image renditions that image preparation creates, and the targets, detections, candidates, review requests and detection operation that provider-output normalization creates from a provider response, nothing in the SDK produces contract data yet. Every module listed under [Module organization](#module-organization) other than `core`, `contracts`, `ingestion`, `providers` and `intelligence` is still empty scaffolding. `providers` defines the provider boundary only; it contains no provider (see [Providers](#providers)).
 
 ## Contracts
 
@@ -541,6 +541,23 @@ Current implementation decisions. The architecture (Task 005A, Revision 3) does 
 - The size check happens before hashing here, and `prepare_image` still repeats its own checks.
 - `media_type` and `image_size` are not checked by `read_verified_media`; `prepare_image` checks them.
 
+### Normalizing provider output
+
+`shapein3d.intelligence.normalize_detection_response(response, task, policy, media, rendition, /, *, workflow_name, workflow_version)` turns a provider's `DetectionResponse` into SDK records. It is synchronous, provider-neutral and has no clock, storage or network access. It returns a frozen `NormalizedDetections` with the tuples `targets`, `detections`, `candidates` and `review_requests`, and one detection `operation`. Your application adds them to an `AnalysisResult`, which then checks rules A10 to A14.
+
+- **Validation.** The response is validated again with `validate_detection_response`, including the limits of the task. Any problem rejects the whole response with `ProviderCallError(invalid_provider_response)`, with a fixed message and no cause or context. No partial records are returned, and nothing is dropped, clamped, repaired, rounded or rescaled. Zero detections is valid and gives an operation with no outputs.
+- **Boxes.** A provider box holds fractions of the oriented rendition. The SDK box is `x_norm * W` and `y_norm * H`, with W and H the rendition's width and height in pixels. A coordinate outside 0 to 1 or a box without positive size is rejected, and so is a box that float arithmetic collapses.
+- **Records.** Each provider detection gives one `Target` (labelled with its first label), one `Detection` and one `Candidate` per label with ranks from 1. Record ids are always new `uuid4` values. Provider output never decides an id, a status or a link.
+- **Confidence policy.** The rule is the one for exactly the response's provider, model name and model version (`None` matches only `None`; no wildcard, range or fallback). Scores are compared as reported, without rounding. A detection gets one review request with its detection reasons: `missing_detection_confidence`, `low_detection_confidence` (below `min_detection_confidence`), `missing_location` and `no_confidence_policy`. A target gets one review request, with all its candidates as subjects, for its identity reasons: `missing_identity_confidence`, `low_identity_confidence` (the first candidate below `min_identity_confidence`), `ambiguous_candidates` and `no_confidence_policy`. Missing-value reasons and `missing_location` apply even when no rule matches. Threshold and margin tests are skipped then.
+- **Operation.** It records the SDK as producer, the provider and model the response reports, the media id, the output ids, the rendition, the task digest from `compute_task_sha256`, and the matching `ConfidenceRule` or `None`. Its timestamps are `None`; recording times is the caller's job.
+
+Current implementation decisions. The architecture (Task 005A, Revision 3) does not specify these; they are choices of this implementation:
+
+- `workflow_name` and `workflow_version` are required, because the task digest needs them and no default exists. The detection workflow in `WorkflowCheckpoint` is `"detection"`, version 1.
+- With no matching rule, every detection and every target gets a `no_confidence_policy` request.
+- Ambiguity compares the rank 1 and rank 2 scores only. The difference is computed exactly from the decimal form of the scores, so 0.9 minus 0.8 is 0.1 and is not below a margin of 0.1. A second score above the first counts as ambiguous. Two or more candidates are needed, and a missing score in either of the top two is ambiguous.
+- Reasons are listed in the order of the `ReviewReason` enum.
+- The SDK producer version is written in the module and a test keeps it equal to `shapein3d.__version__`, because `intelligence` may not import the root package.
 ### Security limits
 
 - **Decoding happens in this process.** The limits, the format allowlist, the integrity checks and a current Pillow reduce the risk of a malicious image, but they do not isolate your process from a vulnerability in a native image decoder. Pillow's security guidance recommends decoding untrusted images in a sandboxed process; that is your application's responsibility, through `ImagePreparer`.
@@ -574,7 +591,7 @@ The public import namespace is `shapein3d`. Source code lives under `src/shapein
 | `core` | Shared foundations: errors, configuration, logging (implemented) |
 | `contracts` | Data structures exchanged between modules (implemented) |
 | `ingestion` | Turning uploaded media into media input contracts (upload ingestion implemented; URL fetching, image decoding and video probing are not) |
-| `intelligence` | Analysis of inputs and design intent (image preparation, with the optional `images` extra, and media reading and verification implemented; detection is not) |
+| `intelligence` | Analysis of inputs and design intent (image preparation, with the optional `images` extra, and media reading and verification, and normalization of provider detection output implemented; running a detection workflow end to end is not) |
 | `providers` | Provider-neutral request and response types, the provider errors and the `ObjectDetector` protocol. Applications supply the concrete adapters; the SDK contains no vendor adapter (see [Providers](#providers)). |
 | `compiler` | Translating analyzed intent into parametric model definitions |
 | `geometry` | Creating and measuring 3D geometry |
