@@ -1,0 +1,12 @@
+{
+  "geometry": {
+    "asset_id": "0d0c2f6e-0a4b-4f6e-9a55-6f2f3c0b6a11",
+    "revision_id": null
+  },
+  "representation": "solid",
+  "unit": "m",
+  "coordinate_convention": "shapein3d_rh_z_up_v1",
+  "bounds": null,
+  "vertex_count": null,
+  "face_count": null
+}

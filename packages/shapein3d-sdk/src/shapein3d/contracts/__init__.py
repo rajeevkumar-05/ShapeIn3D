@@ -7,6 +7,7 @@ from shapein3d.contracts.calibration import PlaneHomography
 from shapein3d.contracts.candidates import Candidate
 from shapein3d.contracts.checkpoint import CompletedStep, WorkflowCheckpoint
 from shapein3d.contracts.common import ImageSize, MediaRef, Point2D, ProducerInfo
+from shapein3d.contracts.geometry import GeometryMetadata, GeometryRef
 from shapein3d.contracts.measurement_set import MeasurementSet
 from shapein3d.contracts.measurements import (
     Measurement,
@@ -45,6 +46,7 @@ from shapein3d.contracts.references import (
     ReferenceDefinition,
 )
 from shapein3d.contracts.reviews import Review, ReviewRequest
+from shapein3d.contracts.spatial import BoundingBox3D, Transform3D, Vector3D
 from shapein3d.contracts.targets import BoundingBox, Detection, Target
 from shapein3d.contracts.tasks import (
     AnalysisTask,
@@ -57,6 +59,7 @@ from shapein3d.contracts.units import (
     CalibrationKind,
     DimensionKind,
     ExportFormat,
+    GeometryRepresentation,
     IdentityStatus,
     LengthUnit,
     MarkerDictionary,
@@ -83,6 +86,7 @@ __all__ = [
     "AssetRef",
     "AssetRevision",
     "BoundingBox",
+    "BoundingBox3D",
     "CalibrationKind",
     "Candidate",
     "CompletedStep",
@@ -95,6 +99,9 @@ __all__ = [
     "DocumentInput",
     "EffectiveIdentity",
     "ExportFormat",
+    "GeometryMetadata",
+    "GeometryRef",
+    "GeometryRepresentation",
     "ID1_CARD",
     "IdentityStatus",
     "ImageInput",
@@ -134,10 +141,12 @@ __all__ = [
     "SingleViewEstimateProvenance",
     "SpecificationProvenance",
     "Target",
+    "Transform3D",
     "US_LETTER_PAPER",
     "UploadSource",
     "UrlSource",
     "UserInputProvenance",
+    "Vector3D",
     "VideoInput",
     "WorkflowCheckpoint",
     "compute_revision_sha256",

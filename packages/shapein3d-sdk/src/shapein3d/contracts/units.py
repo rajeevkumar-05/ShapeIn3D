@@ -269,3 +269,13 @@ class IdentityStatus(StrEnum):
 
     UNRESOLVED = "unresolved"
     """No eligible candidate exists, so the identity is unknown."""
+
+
+class GeometryRepresentation(StrEnum):
+    """How a piece of geometry is represented."""
+
+    MESH = "mesh"
+    """A polygon surface mesh: vertices and faces, normally triangles."""
+
+    SOLID = "solid"
+    """An exact solid described by its boundary surfaces (a B-rep solid)."""

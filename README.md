@@ -50,6 +50,7 @@ This section describes what exists in the repository today. Planned architecture
 - **Ingestion.** Upload ingestion is implemented: images, videos and documents are accepted, their type is detected from the bytes, size limits are enforced and a SHA-256 digest is recorded. It does **not** yet fetch media from URLs, decode video or scan for malware. Image preparation is implemented separately, in `intelligence`.
 - **Workflows.** `DetectionWorkflow` supports `start()` and `resume()` for one image per run. No other workflow exists.
 - **Assets and versioning.** Contracts for asset, revision and content identity, an append-only revision history and verified reads are implemented. Nothing stores assets or histories yet.
+- **3D geometry foundations.** Value contracts for 3D vectors, affine transforms, bounding boxes, geometry references and geometry metadata exist, with a documented coordinate convention (right-handed, +Z up, millimetres, radians). There is no mesh, solid, file loader or geometry engine yet.
 
 ### Planned (scaffolded)
 

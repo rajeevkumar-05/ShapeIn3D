@@ -20,6 +20,7 @@ Implemented:
 - `shapein3d.intelligence` provides image preparation: it turns an uploaded JPEG, PNG or WebP image into the PNG rendition a provider is given, and it turns a provider's detection response into targets, detections, candidates, review requests and a detection operation, applying the confidence policy, and `detect_image()` runs these steps and a provider call for one image and returns a validated `AnalysisResult` (described below). Image preparation needs the optional `images` extra.
 - `shapein3d.checkpoints` provides `apply_reviews()`: it applies a batch of reviews, with their replacement records, to a `WorkflowCheckpoint`, all or nothing, and returns the next checkpoint (described [below](#checkpoints)).
 - `shapein3d.workflows` provides `DetectionWorkflow`: `start()` detects objects in one image and returns the first checkpoint, and `resume()` applies reviews to a checkpoint (described [below](#detection-workflow)).
+- `shapein3d.contracts` also provides the foundational 3D value contracts `Vector3D`, `Transform3D`, `BoundingBox3D`, `GeometryRef` and `GeometryMetadata`, with a documented coordinate convention (right-handed, +Z up, millimetres, radians). They are value contracts only, not a geometry engine (described [below](#3d-geometry-values)).
 - `shapein3d.assets` and `shapein3d.versioning` provide asset and revision contracts only: asset, revision and content identity, metadata, append-only revision history, `compute_content_digest()`, `read_verified_asset()` and `append_revisions()` (described [below](#assets-and-versioning)). They store nothing.
 
 Not yet implemented:
@@ -46,6 +47,8 @@ All contracts are importable from `shapein3d.contracts` and derive from `Contrac
 |---|---|
 | `units` | Enums: `LengthUnit`, `DimensionKind`, `MeasurementStatus`, `MeasurementMethod`, `ExportFormat`, `ReferenceKind`, `ReferenceSizeStatus`, `MarkerDictionary`, `CalibrationKind`, `MediaKind`, `MediaSourceKind` |
 | `common` | `MediaRef`, `ImageSize`, `Point2D`, `ProducerInfo` |
+| `spatial` | `Vector3D`, `Transform3D`, `BoundingBox3D` (described [below](#3d-geometry-values)) |
+| `geometry` | `GeometryRef`, `GeometryMetadata` (enum `GeometryRepresentation` is in `units`) |
 | `media` | `ImageInput`, `VideoInput`, `DocumentInput` (union `MediaInput`); `UploadSource`, `UrlSource` (union `MediaSource`) |
 | `targets` | `Target`, `Detection`, `BoundingBox` |
 | `measurements` | `Measurement`, `MeasurementInterval`, five provenance classes (union `MeasurementProvenance`) |
@@ -56,7 +59,7 @@ All contracts are importable from `shapein3d.contracts` and derive from `Contrac
 | `analysis` | `AnalysisResult` |
 | `checkpoint` | `CompletedStep`, `WorkflowCheckpoint` (described [below](#workflowcheckpoint)) |
 
-Image coordinates have their origin at the top-left corner of the top-left pixel, x to the right and y downward, measured after orientation metadata is applied. Physical coordinates use each reference's own plane frame and unit.
+Image coordinates have their origin at the top-left corner of the top-left pixel, x to the right and y downward, measured after orientation metadata is applied. Physical coordinates use each reference's own plane frame and unit. 3D values use a separate, documented convention (see [3D geometry values](#3d-geometry-values)).
 
 ### Media inputs
 
@@ -830,6 +833,132 @@ Error messages have fixed text and carry no cause or context.
 - `operation_id` is not checked against any `Operation`.
 - There are no 3D value types and no model, mesh or CAD asset kinds.
 
+## 3D geometry values
+
+`shapein3d.contracts` provides the foundational 3D value contracts: `Vector3D`, `Transform3D`, `BoundingBox3D`, `GeometryRef` and `GeometryMetadata`. They are pure data with a little exact, dependency-free arithmetic. They are **not a geometry engine**: there are no meshes, solids, file loaders, Booleans, adapters or exporters, and they add no dependency (no NumPy). The `geometry` package is still an empty scaffold. The technology evidence for later work is in `docs/architecture/ADR-001-geometry-technology-selection.md`.
+
+### Coordinate convention
+
+This convention is internal to the SDK. File formats and libraries use others, and adapters convert at the boundary.
+
+| Item | Convention |
+|---|---|
+| Handedness | Right-handed. `X x Y = Z`. |
+| Axes | +X right, +Y forward, **+Z up**. A floor plan lies in the XY plane and heights are Z values. |
+| Length unit | Millimetres (`LengthUnit.MM`) are the SDK default. `BoundingBox3D` and `GeometryMetadata` carry an explicit `unit` field with **no default**, so a missing unit is an error and is never silently read as millimetres. |
+| Angle unit | Radians, always. Degrees are never accepted. |
+| Rotation direction | Right-hand rule: a positive angle about +Z turns +X toward +Y (counterclockwise seen from above). |
+| Serialized units | `unit` is the string value of `LengthUnit` (`"mm"`, `"cm"`, `"m"`, `"in"`, `"ft"`). `Vector3D` and `Transform3D` carry no unit: their numbers are in the unit of the coordinates they belong to, and a transform's translation is in that same unit. Units are never converted implicitly. |
+
+**2D image coordinates are a separate system** and are unchanged: origin at the top-left corner of the top-left pixel, x to the right, y downward, in pixels. There is no implicit mapping between image coordinates and the 3D frame; that needs camera or plane information (see `PlaneHomography`).
+
+**Adapters.** Do not assume that a file or library follows this convention. glTF/GLB is right-handed with +Y up and metres. STEP files carry their own units. Libraries use their own axes. An adapter converts axes, handedness and units into this convention before it creates SDK contracts, and converts back when it writes. No adapters exist yet.
+
+### Matrix and vector convention
+
+- **Column vectors, transform on the left.** A point `(x, y, z)` is the homogeneous column `(x, y, z, 1)` and a direction is `(x, y, z, 0)`. `p' = M @ p`.
+- **Storage.** `Transform3D.matrix` is a row-major 4x4 tuple of tuples, `matrix[row][col]`. The upper-left 3x3 block holds rotation and scale. The translation is the **last column**. The last row is exactly `(0, 0, 0, 1)`, so transforms are affine, never perspective.
+- **Local to world.** A transform maps coordinates in a local frame to the parent (world) frame. `inverse()` maps world to local.
+- **Composition order.** `a @ b` applies `b` **first**, then `a`: `(a @ b)(p) == a(b(p))`. `b.then(a)` is the same transform written in order of application. Scale, then rotate, then translate is `translation @ rotation @ scale`.
+- **Directions.** `transform_direction` ignores the translation. It is not the right operation for surface normals under non-uniform scaling.
+- **Rotation.** `Transform3D.from_axis_angle(axis, angle)` is the only rotation constructor. The axis is normalized. There are no quaternion or Euler APIs. The matrix is orthonormal to about 1e-16, not exactly. A negative scale or other reflection is valid and reverses handedness.
+
+### Numeric rules
+
+- All numbers are finite strict floats. NaN, infinity, booleans and numeric strings are rejected. Integers are accepted and stored as floats. `-0.0` is stored as `0.0`, so equal values serialize identically.
+- Equality is exact. Compare computed values with `is_close(other, rel_tol=1e-9, abs_tol=0.0)`, which follows `math.isclose`. Give an `abs_tol` when comparing values that should be near zero, such as rotation entries.
+- Composition, inversion and point or direction transformation are computed exactly from the stored floats and rounded once to the nearest float, so they do not depend on the platform. Vector sums and products use ordinary float arithmetic.
+- A result too large for a float raises `OverflowError`. Nothing silently becomes infinity.
+- `Transform3D` must be exactly invertible. The check uses the exact determinant, so it needs no tolerance and a tiny scale such as `1e-100` is accepted. Being invertible does not mean well conditioned; judging conditioning is the caller's job.
+- Zero-vector normalization raises `ValueError`. Division by zero raises `ZeroDivisionError`.
+
+### Vector3D, Transform3D and BoundingBox3D
+
+`Vector3D` is one type for both points and directions, as in most geometry libraries. The distinction is made by use: `Transform3D.transform_point` and `transform_direction` differ explicitly. A separate point type was not added because it would duplicate the arithmetic API without adding any validation.
+
+`BoundingBox3D` is a closed, axis-aligned box with an explicit unit. Its boundary belongs to it: a point on a face is contained, and boxes that only touch intersect. A degenerate box (zero size on an axis) is valid and has volume zero. Operations on two boxes require the same unit and raise `ValueError` otherwise. `transformed(transform)` transforms all eight corners exactly and rounds the new minimum down and the new maximum up, so the result always contains the transformed box. It may be one float step wider than the exact bounds, and for a rotation it is larger than the rotated box.
+
+```python
+import math
+
+from shapein3d.contracts import BoundingBox3D, Transform3D, Vector3D
+
+# 1. A vector.
+a = Vector3D(x=1, y=2, z=3)
+b = Vector3D(x=4, y=-5, z=6)
+assert a + b == Vector3D(x=5, y=-3, z=9)
+assert a.dot(b) == 12.0
+assert Vector3D(x=3, y=4, z=12).length() == 13.0
+assert Vector3D.unit_x().cross(Vector3D.unit_y()) == Vector3D.unit_z()  # right-handed
+
+# 2. Create and compose transforms. `move @ turn` applies `turn` first.
+turn = Transform3D.from_axis_angle(Vector3D.unit_z(), math.pi / 2)  # radians
+move = Transform3D.from_translation(Vector3D(x=1, y=0, z=0))
+turn_then_move = move @ turn
+assert turn.then(move) == turn_then_move  # the same, in order of application
+
+# 3. Transform a point. +X is turned to +Y, then moved by +1 along X.
+p = turn_then_move.transform_point(Vector3D.unit_x())
+assert p.is_close(Vector3D(x=1, y=1, z=0), abs_tol=1e-12)
+assert turn_then_move.inverse().transform_point(p).is_close(Vector3D.unit_x(), abs_tol=1e-12)
+assert turn_then_move.transform_direction(Vector3D.unit_x()).is_close(Vector3D.unit_y(), abs_tol=1e-12)
+
+# 4. A bounding box, with an explicit unit.
+box = BoundingBox3D(
+    min_corner=Vector3D(x=0, y=0, z=0),
+    max_corner=Vector3D(x=400, y=300, z=20),
+    unit="mm",
+)
+
+# 5. Dimensions and volume (cubic millimetres here).
+assert box.size == Vector3D(x=400, y=300, z=20)
+assert box.center == Vector3D(x=200, y=150, z=10)
+assert box.volume == 2_400_000.0
+assert box.contains_point(Vector3D(x=400, y=300, z=20))  # the boundary counts
+
+# A box moved 1 m along X. The translation is in the box's unit, millimetres.
+moved = box.transformed(Transform3D.from_translation(Vector3D(x=1000, y=0, z=0)))
+assert moved.min_corner == Vector3D(x=1000, y=0, z=0)
+assert not moved.intersects(box)
+```
+
+### Referencing geometry
+
+`GeometryRef` refers to an asset that holds geometry, using the identifiers M006 already defines. It is not a second identity system. `asset_id` is the logical asset identity (`AssetMetadata.asset_id`) and `revision_id` is an `AssetRevision.id`. It accepts only UUIDs, so a file path, URL or raw bytes is rejected. `revision_id` is optional: a pinned reference names exact content like `AssetRef`, and an unpinned one names the logical asset and leaves the revision to whoever resolves it. Use a pinned reference where results must be reproducible. `to_asset_ref()` and `GeometryRef.from_asset_ref()` convert between the two.
+
+`GeometryMetadata` describes the geometry that an asset holds: `representation` (`mesh` or `solid`), `unit`, `coordinate_convention` (always `shapein3d_rh_z_up_v1`), optional `bounds`, and optional `vertex_count` and `face_count` that are allowed only for meshes. It does not repeat what `AssetMetadata` describes (media type, byte size, content digest). Asset metadata describes the stored asset; geometry metadata describes what the asset's content represents. Nothing checks that the metadata matches the content or that a reference names something that exists; only the application knows what it has stored.
+
+```python
+from uuid import uuid4
+
+from shapein3d.contracts import (
+    AssetRef,
+    BoundingBox3D,
+    GeometryMetadata,
+    GeometryRef,
+    Vector3D,
+)
+
+# 6. Reference a geometry asset by the M006 identifiers.
+asset_ref = AssetRef(asset_id=uuid4(), revision_id=uuid4())
+ref = GeometryRef.from_asset_ref(asset_ref)  # pinned to one revision
+assert ref.pinned and ref.to_asset_ref() == asset_ref
+assert not GeometryRef(asset_id=asset_ref.asset_id).pinned  # the logical asset only
+
+metadata = GeometryMetadata(
+    geometry=ref,
+    representation="mesh",
+    unit="mm",
+    coordinate_convention="shapein3d_rh_z_up_v1",
+    bounds=BoundingBox3D(
+        min_corner=Vector3D(x=0, y=0, z=0), max_corner=Vector3D(x=10, y=20, z=30), unit="mm"
+    ),
+    vertex_count=8,
+    face_count=12,
+)
+assert GeometryMetadata.model_validate_json(metadata.model_dump_json()) == metadata
+```
+
 ## Installation
 
 From the repository root, inside the project virtual environment:
@@ -860,7 +989,7 @@ The public import namespace is `shapein3d`. Source code lives under `src/shapein
 | `intelligence` | Analysis of inputs and design intent (image preparation, with the optional `images` extra, and media reading and verification, normalization of provider detection output, and single-image detection with `detect_image()` implemented; the resumable detection workflow, review handling and any real provider adapter are not) |
 | `providers` | Provider-neutral request and response types, the provider errors and the `ObjectDetector` protocol. Applications supply the concrete adapters; the SDK contains no vendor adapter (see [Providers](#providers)). |
 | `compiler` | Translating analyzed intent into parametric model definitions |
-| `geometry` | Creating and measuring 3D geometry |
+| `geometry` | Creating and measuring 3D geometry (still an empty scaffold; the 3D value contracts it will consume live in `contracts`, see [3D geometry values](#3d-geometry-values)) |
 | `verification` | Checking generated geometry against requirements |
 | `checkpoints` | Moving a saved workflow state forward (`apply_reviews()` and its errors implemented) |
 | `workflows` | End-to-end pipelines that combine the modules above (`DetectionWorkflow` implemented; see [Detection workflow](#detection-workflow)) |

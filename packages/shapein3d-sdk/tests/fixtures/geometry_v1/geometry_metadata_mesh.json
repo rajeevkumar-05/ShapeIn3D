@@ -1,0 +1,24 @@
+{
+  "geometry": {
+    "asset_id": "0d0c2f6e-0a4b-4f6e-9a55-6f2f3c0b6a11",
+    "revision_id": "7b1f3d2a-5c4e-4b8a-8d9f-1a2b3c4d5e6f"
+  },
+  "representation": "mesh",
+  "unit": "mm",
+  "coordinate_convention": "shapein3d_rh_z_up_v1",
+  "bounds": {
+    "min_corner": {
+      "x": -10.5,
+      "y": 0.0,
+      "z": 2.25
+    },
+    "max_corner": {
+      "x": 10.5,
+      "y": 20.0,
+      "z": 40.0
+    },
+    "unit": "mm"
+  },
+  "vertex_count": 8,
+  "face_count": 12
+}

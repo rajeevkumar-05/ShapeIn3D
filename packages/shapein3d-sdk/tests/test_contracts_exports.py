@@ -105,6 +105,13 @@ EXPECTED_EXPORTS = {
     "AssetRevision",
     "ContentDigest",
     "compute_revision_sha256",
+    # 3D geometry values
+    "BoundingBox3D",
+    "GeometryMetadata",
+    "GeometryRef",
+    "GeometryRepresentation",
+    "Transform3D",
+    "Vector3D",
 }
 
 UNIONS = {
@@ -131,6 +138,7 @@ PRIVATE_HELPERS = (
     "Confidence",
     "NonEmptyStr",
     "Matrix3x3",
+    "Matrix4x4",
     "_MediaInputBase",
     "_ReferenceBase",
     "_ProvenanceBase",
