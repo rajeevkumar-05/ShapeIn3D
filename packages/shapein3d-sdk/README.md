@@ -2270,6 +2270,69 @@ Before bytes are built, the mesh is checked: a mesh without faces is `empty_mesh
 
 STEP and other solid formats, colours, normals, texture coordinates and materials in the output, several meshes in one file, streaming output, and glTF axis conversion.
 
+## Generation workflow
+
+`shapein3d.workflows.GeometryGenerationWorkflow` joins the geometry stages: `compile_geometry`, `execute_plan`, `verify_mesh` and, when you ask for an export format, `export_mesh`. `run(source)` takes a `GeometryDocument`, a mapping or JSON text and returns one `GenerationResult`. Kernels, the geometry resolver and the sinks are supplied by your application. The workflow is synchronous, keeps no state and reads no file or network.
+
+### Usage
+
+```python
+from shapein3d.contracts import ExportFormat, LengthUnit
+from shapein3d.verification import ScalarConstraint, Tolerance, VerificationSpec
+from shapein3d.workflows import GenerationFailureCode, GenerationStage, GeometryGenerationWorkflow
+
+document = {
+    "ir_version": 1,
+    "coordinate_convention": "shapein3d_rh_z_up_v1",
+    "nodes": [{"id": "plate", "op": "box", "size_x": 60, "size_y": 40, "size_z": 8}],
+    "outputs": [{"name": "plate", "node": "plate", "representation": "solid"}],
+}
+
+
+class MemorySink:
+    def __init__(self) -> None:
+        self.parts: list[bytes] = []
+
+    def write(self, data: bytes) -> None:
+        self.parts.append(data)
+
+
+sinks: dict[str, MemorySink] = {}
+volume = ScalarConstraint(expected=60 * 40 * 8, tolerance=Tolerance(absolute=1e-6, relative=0))
+workflow = GeometryGenerationWorkflow(
+    specs={"plate": VerificationSpec(unit=LengthUnit.MM, volume=volume)},  # by output name
+    export_format=ExportFormat.STL,
+    sink_factory=lambda name: sinks.setdefault(name, MemorySink()),
+)
+result = workflow.run(document)
+assert result.ok
+plate = result.output("plate")
+assert plate.verification.verified and plate.export.data == sinks["plate"].parts[0]
+assert result.execution.provenance.plan_digest == result.plan.digest
+assert workflow.run(document) == result  # deterministic
+
+# A failure is returned, never raised, and nothing is exported after it.
+failed = workflow.run({**document, "nodes": []})
+assert failed.failure.stage is GenerationStage.COMPILE
+assert failed.failure.code is GenerationFailureCode.COMPILATION_FAILED
+assert failed.compiler_diagnostics and failed.outputs == ()
+```
+
+### Stages and failures
+
+Every output of the plan is verified; an output named in `specs` is also checked against its `VerificationSpec`. Every report must be `verified`: a `failed` report or an `incomplete` one (for example `check_self_intersection=False`) stops the run with `verification_failed` or `verification_incomplete`, and no output is exported. Review decisions are never an input to verification. When `export_format` is set, every output is encoded first and the sinks are called only after all of them succeeded. A failure at any stage gives a `GenerationFailure` (`stage`, `code`, a fixed `message`, the `output` concerned) together with the diagnostics of that stage: `compiler_diagnostics`, or `execution.diagnostics`, or the per-output `VerificationReport`, or the exporter's `export_code`. If a sink fails while writing, earlier sinks have already received their bytes (the SDK cannot undo that) and `outputs` lists exactly those that were written.
+
+| Stage | Codes |
+| --- | --- |
+| `compile` | `compilation_failed` |
+| `execute` | `execution_failed` |
+| `verify` | `unknown_spec_output`, `verification_failed`, `verification_incomplete` |
+| `export` | `export_failed` |
+
+### Not supported yet
+
+No provider adapter exists: the SDK defines the detector interface and does not ship a vendor integration, which needs an owner decision. Interpreting a design (image or text to a geometry document) is not implemented; the workflow starts from a geometry document. `DetectionWorkflow` and `GeometryGenerationWorkflow` are independent and are combined by the application.
+
 ## Installation
 
 From the repository root, inside the project virtual environment:

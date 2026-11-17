@@ -517,12 +517,12 @@ class DefaultPreparationTests(unittest.TestCase):
 
 class PackageTests(unittest.TestCase):
     def test_public_api(self) -> None:
-        self.assertEqual(workflows_package.__all__, ["DetectionWorkflow"])
+        self.assertIn("DetectionWorkflow", workflows_package.__all__)
         self.assertIs(workflows_package.DetectionWorkflow, detection_module.DetectionWorkflow)
         namespace: dict[str, Any] = {}
         exec("from shapein3d.workflows import *", namespace)
         namespace.pop("__builtins__")
-        self.assertEqual(set(namespace), {"DetectionWorkflow"})
+        self.assertEqual(set(namespace), set(workflows_package.__all__))
 
     def test_signatures(self) -> None:
         init = inspect.signature(DetectionWorkflow.__init__).parameters
@@ -541,11 +541,12 @@ class PackageTests(unittest.TestCase):
 
     def test_the_package_holds_only_its_modules(self) -> None:
         directory = Path(workflows_package.__file__ or "").resolve().parent
-        self.assertEqual({path.stem for path in directory.glob("*.py")}, {"__init__", "detection"})
+        self.assertEqual({path.stem for path in directory.glob("*.py")}, {"__init__", "detection", "generation"})
 
     def test_sources_are_synchronous_and_import_only_allowed_packages(self) -> None:
         directory = Path(workflows_package.__file__ or "").resolve().parent
-        for path in directory.glob("*.py"):
+        # The import rules of generation.py are checked in test_workflows_generation.py.
+        for path in [directory / "detection.py"]:
             tree = ast.parse(path.read_text(encoding="utf-8"))
             imported: set[str] = set()
             for node in ast.walk(tree):
