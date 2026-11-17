@@ -63,10 +63,10 @@ Run from `packages/shapein3d-sdk` with `python -W error::DeprecationWarning -m p
 
 | Environment | Result |
 |---|---|
-| Development venv, extras `images` and `geometry-mesh`, plus pytest and build | 3973 passed, 1 skipped, 38736 subtests passed, 0 failed, 98.6 s. The skip is the opt-in full distribution test (`SHAPEIN3D_VERIFY_DISTRIBUTION=1`); with that variable set `tests/test_package_installation.py` gives 7 passed |
+| Development venv, extras `images` and `geometry-mesh`, plus pytest and build | 3974 passed, 1 skipped, 38736 subtests passed, 0 failed, 98.6 s. The skip is the opt-in full distribution test (`SHAPEIN3D_VERIFY_DISTRIBUTION=1`); with that variable set `tests/test_package_installation.py` gives 7 passed |
 | Fresh no-extras venv (scratch venv, neither `images` nor `geometry-mesh`, plus pytest) | 3711 passed, 263 skipped, 37363 subtests passed, 0 failed, 95.9 s. The skips are tests that need Pillow or the geometry-mesh extra, and the opt-in distribution test |
 
-Progress of the suite across the stacked branches (with extras): baseline 3668 passed; FEAT-006 branch 3967 passed; this branch 3973 passed (6 new tests in `tests/test_package_installation.py` plus 1 opt-in skip).
+Progress of the suite across the stacked branches (with extras): baseline 3668 passed; FEAT-006 branch 3967 passed; this branch 3974 passed (7 new tests in `tests/test_package_installation.py` plus 1 opt-in skip).
 
 ## Known limitations and blocked items
 
