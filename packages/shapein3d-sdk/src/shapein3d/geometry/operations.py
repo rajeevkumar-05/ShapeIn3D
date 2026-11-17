@@ -44,7 +44,14 @@ added in M008-T03 with defaults, so a request written before them still validate
 
 ``MeshRepairRequest``: apply exactly the listed repair actions, nothing else.
 Repair is never implied by another operation. ``MeshRepairResult`` reports which
-actions were applied, which can be a subset when an action had nothing to do.
+actions were applied, which can be a subset when an action had nothing to do, and,
+when the kernel provides it, an exact index-level record of the changes
+(``MeshRepairChanges``). M008-T04 added five actions, the ``tolerance`` and
+``max_hole_boundary_edges`` parameters and the ``changes`` field, all optional or with
+defaults, so requests and results written before still validate. It also narrowed
+``remove_duplicate_faces`` to faces with the same winding; reversed duplicates have their
+own action. A parameter given without the action that uses it, and two actions that undo
+each other, are rejected rather than ignored.
 """
 
 import math
@@ -55,7 +62,11 @@ from typing import Self
 from pydantic import Field, field_validator, model_validator
 
 from shapein3d.contracts import ContractModel, Transform3D
+from shapein3d.geometry.integrity import TolerancePolicy
 from shapein3d.geometry.mesh import Mesh3D
+
+MAX_HOLE_BOUNDARY_EDGES = 1000
+"""Largest boundary loop that a fill_holes request may ask to fill."""
 
 
 class MeshBooleanOperation(StrEnum):
@@ -72,13 +83,21 @@ class MeshBooleanOperation(StrEnum):
 
 
 class MeshRepairAction(StrEnum):
-    """One explicit repair that a kernel may be asked to apply."""
+    """One explicit repair that a kernel may be asked to apply. The values are stable identifiers.
+
+    The first five existed before M008-T03; the last five were added in M008-T04. See
+    ``shapein3d.geometry.repair`` for what the SDK's own kernel does for each.
+    """
 
     REMOVE_DEGENERATE_FACES = "remove_degenerate_faces"
-    """Drop triangles with zero area."""
+    """Drop triangles with exactly zero area."""
 
     REMOVE_DUPLICATE_FACES = "remove_duplicate_faces"
-    """Drop faces repeated or reversed relative to an earlier face."""
+    """Drop faces that repeat an earlier face with the same winding (any rotation of its indices).
+
+    A face with the same vertices in the opposite order is a *reversed* duplicate and is handled by
+    ``REMOVE_REVERSED_DUPLICATE_FACES``, because which of the two windings is intended is an assumption.
+    """
 
     MERGE_COINCIDENT_VERTICES = "merge_coincident_vertices"
     """Weld vertices with identical coordinates."""
@@ -87,7 +106,29 @@ class MeshRepairAction(StrEnum):
     """Make neighbouring faces wind consistently."""
 
     FILL_HOLES = "fill_holes"
-    """Close boundary loops with new faces."""
+    """Close boundary loops with new faces. Needs ``MeshRepairRequest.max_hole_boundary_edges``."""
+
+    REMOVE_UNREFERENCED_VERTICES = "remove_unreferenced_vertices"
+    """Drop vertices that no face uses (isolated vertices)."""
+
+    REMOVE_REVERSED_DUPLICATE_FACES = "remove_reversed_duplicate_faces"
+    """Drop faces that repeat an earlier face with the opposite winding. The earliest face is kept."""
+
+    MERGE_NEAR_COINCIDENT_VERTICES = "merge_near_coincident_vertices"
+    """Weld vertices within an explicit tolerance. Needs ``MeshRepairRequest.tolerance``."""
+
+    SPLIT_NON_MANIFOLD_VERTICES = "split_non_manifold_vertices"
+    """Give each fan of faces at a non-manifold vertex its own copy of the vertex."""
+
+    ORIENT_OUTWARD = "orient_outward"
+    """Flip closed components whose normals point the wrong way, judged by signed volume and nesting."""
+
+
+_EXCLUSIVE_ACTIONS = (
+    frozenset({MeshRepairAction.MERGE_COINCIDENT_VERTICES, MeshRepairAction.SPLIT_NON_MANIFOLD_VERTICES}),
+    frozenset({MeshRepairAction.MERGE_NEAR_COINCIDENT_VERTICES, MeshRepairAction.SPLIT_NON_MANIFOLD_VERTICES}),
+)
+"""Pairs that undo each other: splitting creates coincident vertices that a weld would merge again."""
 
 
 class MeshTransformRequest(ContractModel):
@@ -217,6 +258,23 @@ class MeshRepairRequest(ContractModel):
     actions: tuple[MeshRepairAction, ...] = Field(
         description="The repairs to apply. At least one, with no repeats. Nothing is repaired that is not listed."
     )
+    tolerance: TolerancePolicy | None = Field(
+        default=None,
+        description=(
+            "Required by, and only allowed with, merge_near_coincident_vertices: its coincident_vertex_ratio is the "
+            "welding distance as a fraction of the largest side of the mesh's bounding box, as in analyze_integrity."
+        ),
+    )
+    max_hole_boundary_edges: int | None = Field(
+        default=None,
+        strict=True,
+        ge=3,
+        le=MAX_HOLE_BOUNDARY_EDGES,
+        description=(
+            "Only allowed with fill_holes: fill boundary loops of at most this many edges. Longer loops are kept as "
+            "intended open boundaries. None with fill_holes means 3, triangular holes only."
+        ),
+    )
 
     @field_validator("actions")
     @classmethod
@@ -227,6 +285,103 @@ class MeshRepairRequest(ContractModel):
             raise ValueError("actions must not repeat a repair")
         return actions
 
+    @model_validator(mode="after")
+    def _parameters_match_actions(self) -> Self:
+        actions = set(self.actions)
+        near = MeshRepairAction.MERGE_NEAR_COINCIDENT_VERTICES in actions
+        if near and (self.tolerance is None or self.tolerance.coincident_vertex_ratio is None):
+            raise ValueError("merge_near_coincident_vertices needs tolerance.coincident_vertex_ratio")
+        if not near and self.tolerance is not None:
+            raise ValueError("tolerance is only used by merge_near_coincident_vertices, which is not requested")
+        if self.max_hole_boundary_edges is not None and MeshRepairAction.FILL_HOLES not in actions:
+            raise ValueError("max_hole_boundary_edges is only used by fill_holes, which is not requested")
+        for pair in _EXCLUSIVE_ACTIONS:
+            if pair <= actions:
+                first, second = sorted(pair)
+                raise ValueError(f"{first.value} and {second.value} undo each other and cannot be requested together")
+        return self
+
+
+class RepairActionReport(ContractModel):
+    """What one applied action changed, in counts. Indices are in ``MeshRepairChanges``."""
+
+    action: MeshRepairAction = Field(description="The action.")
+    vertices_merged: int = Field(default=0, strict=True, ge=0, description="Vertices welded into another vertex.")
+    vertices_removed: int = Field(default=0, strict=True, ge=0, description="Vertices dropped because no face used them.")
+    vertices_added: int = Field(default=0, strict=True, ge=0, description="Vertex copies created (always at an existing position).")
+    faces_removed: int = Field(default=0, strict=True, ge=0, description="Faces dropped.")
+    faces_added: int = Field(default=0, strict=True, ge=0, description="Faces created.")
+    faces_flipped: int = Field(default=0, strict=True, ge=0, description="Faces whose winding was reversed.")
+    faces_modified: int = Field(default=0, strict=True, ge=0, description="Faces that now refer to other vertex indices (welds and splits).")
+
+
+class RepairSkipReason(StrEnum):
+    """Why an applied action deliberately left part of the mesh alone. The values are stable identifiers."""
+
+    HOLE_ABOVE_LIMIT = "hole_above_limit"
+    """A boundary loop has more edges than ``max_hole_boundary_edges``, so it is treated as an intended open boundary."""
+
+    OPEN_COMPONENT_NOT_ORIENTED = "open_component_not_oriented"
+    """An open component has no inside, so its outward direction cannot be established and it was not flipped."""
+
+
+class RepairSkip(ContractModel):
+    """Part of the mesh that an action left alone on purpose, and how much of it."""
+
+    action: MeshRepairAction = Field(description="The action that skipped it.")
+    reason: RepairSkipReason = Field(description="Why.")
+    count: int = Field(strict=True, ge=1, description="How many loops or components were left alone.")
+
+
+class MeshRepairChanges(ContractModel):
+    """An exact, index-level record of what a repair changed. Optional: a kernel may not provide one.
+
+    Every index refers to the request's mesh (*input*) or the result's mesh (*output*), as named.
+    ``run_mesh_repair`` audits the record against both meshes.
+    """
+
+    vertex_origin: tuple[int, ...] = Field(
+        description="For each output vertex, the input vertex whose coordinates it has. Repeats mark split copies."
+    )
+    face_origin: tuple[int | None, ...] = Field(
+        description="For each output face, the input face it came from, or None for a face the repair added."
+    )
+    flipped_faces: tuple[int, ...] = Field(
+        default=(), description="Output faces whose winding is the reverse of their input face, in increasing order."
+    )
+    merged_vertices: tuple[tuple[int, int], ...] = Field(
+        default=(), description="(input vertex, input vertex it was welded into), in increasing order of the first."
+    )
+    removed_vertices: tuple[int, ...] = Field(
+        default=(), description="Input vertices dropped because no face used them, in increasing order."
+    )
+    removed_faces: tuple[int, ...] = Field(default=(), description="Input faces dropped, in increasing order.")
+    actions: tuple[RepairActionReport, ...] = Field(default=(), description="Counts per applied action, in execution order.")
+    skips: tuple[RepairSkip, ...] = Field(default=(), description="What applied actions deliberately left alone.")
+
+    @property
+    def added_faces(self) -> tuple[int, ...]:
+        """Output faces the repair created."""
+        return tuple(i for i, origin in enumerate(self.face_origin) if origin is None)
+
+    @model_validator(mode="after")
+    def _indices_are_distinct_and_sorted(self) -> Self:
+        for name in ("flipped_faces", "removed_vertices", "removed_faces"):
+            values = getattr(self, name)
+            if list(values) != sorted(set(values)) or any(v < 0 for v in values):
+                raise ValueError(f"{name} must be distinct non-negative indices in increasing order")
+        sources = [a for a, _ in self.merged_vertices]
+        if sources != sorted(set(sources)) or any(a < 0 or b < 0 or a == b for a, b in self.merged_vertices):
+            raise ValueError("merged_vertices must be distinct pairs of different indices, sorted by the first")
+        if any(v < 0 for v in self.vertex_origin) or any(f is not None and f < 0 for f in self.face_origin):
+            raise ValueError("origins must be non-negative indices")
+        kept = [f for f in self.face_origin if f is not None]
+        if len(set(kept)) != len(kept) or set(kept) & set(self.removed_faces):
+            raise ValueError("an input face can be kept once or removed, not both")
+        if any(f >= len(self.face_origin) for f in self.flipped_faces):
+            raise ValueError("flipped_faces must be output face indices")
+        return self
+
 
 class MeshRepairResult(ContractModel):
     """The repaired mesh and which of the requested actions were applied."""
@@ -235,6 +390,10 @@ class MeshRepairResult(ContractModel):
     applied_actions: tuple[MeshRepairAction, ...] = Field(
         description="The requested actions that were applied. A subset of the request's actions; may be empty."
     )
+    changes: MeshRepairChanges | None = Field(
+        default=None,
+        description="An exact record of the changes, when the kernel provides one (added in M008-T04; None before).",
+    )
 
     @field_validator("applied_actions")
     @classmethod
@@ -242,3 +401,32 @@ class MeshRepairResult(ContractModel):
         if len(set(actions)) != len(actions):
             raise ValueError("applied_actions must not repeat a repair")
         return actions
+
+    @model_validator(mode="after")
+    def _changes_match_the_mesh(self) -> Self:
+        if self.changes is not None:
+            if len(self.changes.vertex_origin) != self.mesh.vertex_count or len(self.changes.face_origin) != self.mesh.face_count:
+                raise ValueError("changes must have one origin per output vertex and per output face")
+            reported = [report.action for report in self.changes.actions]
+            if len(set(reported)) != len(reported) or set(reported) != set(self.applied_actions):
+                raise ValueError("changes.actions must report each applied action exactly once")
+        return self
+
+
+REPAIR_EXECUTION_ORDER = (
+    MeshRepairAction.MERGE_COINCIDENT_VERTICES,
+    MeshRepairAction.MERGE_NEAR_COINCIDENT_VERTICES,
+    MeshRepairAction.REMOVE_DEGENERATE_FACES,
+    MeshRepairAction.REMOVE_DUPLICATE_FACES,
+    MeshRepairAction.REMOVE_REVERSED_DUPLICATE_FACES,
+    MeshRepairAction.SPLIT_NON_MANIFOLD_VERTICES,
+    MeshRepairAction.FIX_WINDING,
+    MeshRepairAction.FILL_HOLES,
+    MeshRepairAction.ORIENT_OUTWARD,
+    MeshRepairAction.REMOVE_UNREFERENCED_VERTICES,
+)
+"""The fixed order in which the SDK's repair kernel applies actions, whatever order the request lists.
+
+Holes are filled after the winding is made consistent (a loop is filled against its boundary edges)
+and before orientation, so that a shell closed by filling is oriented as a whole.
+"""

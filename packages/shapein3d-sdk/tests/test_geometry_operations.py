@@ -25,10 +25,16 @@ class EnumTests(unittest.TestCase):
         self.assertEqual([(m.name, m.value) for m in MeshBooleanOperation], [("UNION", "union"), ("DIFFERENCE", "difference"), ("INTERSECTION", "intersection")])
 
     def test_repair_actions(self) -> None:
-        self.assertEqual(
-            [m.value for m in MeshRepairAction],
-            ["remove_degenerate_faces", "remove_duplicate_faces", "merge_coincident_vertices", "fix_winding", "fill_holes"],
-        )
+        original = ["remove_degenerate_faces", "remove_duplicate_faces", "merge_coincident_vertices", "fix_winding", "fill_holes"]
+        added_in_m008_t04 = [
+            "remove_unreferenced_vertices",
+            "remove_reversed_duplicate_faces",
+            "merge_near_coincident_vertices",
+            "split_non_manifold_vertices",
+            "orient_outward",
+        ]
+        self.assertEqual([m.value for m in MeshRepairAction][: len(original)], original)  # stable, in order
+        self.assertEqual([m.value for m in MeshRepairAction], original + added_in_m008_t04)
 
     def test_unknown_values_are_rejected(self) -> None:
         with self.assertRaises(ValidationError):

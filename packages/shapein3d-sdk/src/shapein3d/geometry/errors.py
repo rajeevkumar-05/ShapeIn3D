@@ -27,6 +27,13 @@ part of the SDK's public error contract.
     The kernel returned something that is not a valid result for the request:
     the wrong type, a result that breaks a documented postcondition such as the
     unit, or a mesh that fails validation.
+``ambiguous_operation``
+    The operation could be carried out in more than one way and the input does not say
+    which is intended, for example which of two equal halves of a surface has the right
+    winding. The kernel refuses rather than guess. Added in M008-T04.
+
+``unsupported_operation`` is also raised by a kernel that declares a capability but cannot
+carry it out on this particular input, for example a repair of a non-orientable surface.
 
 Messages are fixed text chosen by the code. They never include geometry,
 identifiers or any value from the request. A kernel adapter may add a ``hint``: a
@@ -65,6 +72,9 @@ class GeometryKernelErrorCode(StrEnum):
     INVALID_KERNEL_RESULT = "invalid_kernel_result"
     """The kernel returned a result that is not valid for the request."""
 
+    AMBIGUOUS_OPERATION = "ambiguous_operation"
+    """The input does not determine how the operation should be carried out."""
+
 
 _MESSAGES = MappingProxyType(
     {
@@ -74,6 +84,7 @@ _MESSAGES = MappingProxyType(
         GeometryKernelErrorCode.KERNEL_UNAVAILABLE: "The geometry kernel is not available.",
         GeometryKernelErrorCode.RESOURCE_LIMIT_EXCEEDED: "The geometry kernel exceeded a resource limit.",
         GeometryKernelErrorCode.INVALID_KERNEL_RESULT: "The geometry kernel returned a result that is not valid.",
+        GeometryKernelErrorCode.AMBIGUOUS_OPERATION: "The geometry kernel cannot tell from the input how to carry out the operation.",
     }
 )
 """Fixed message for each code. None of them contains geometry or request values."""

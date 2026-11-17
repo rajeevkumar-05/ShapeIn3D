@@ -537,6 +537,7 @@ class ErrorTests(unittest.TestCase):
                 "kernel_unavailable",
                 "resource_limit_exceeded",
                 "invalid_kernel_result",
+                "ambiguous_operation",  # added in M008-T04; the six above are unchanged and in order
             ],
         )
 

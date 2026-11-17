@@ -25,6 +25,7 @@ Implemented:
 - `shapein3d.geometry.adapters` provides `TrimeshManifoldKernel`, which transforms meshes with Trimesh and computes mesh unions, differences and intersections with Manifold3D. It needs the optional `geometry-mesh` extra, and importing the SDK never imports those libraries. It does not simplify or repair meshes (described [below](#mesh-geometry-engine-adapter)).
 - `shapein3d.geometry` also checks meshes itself, in pure Python: `analyze_integrity` reports structural, topological and geometric findings with levels and severities, `analyze_self_intersections` finds triangles that cross, overlap or touch with exact arithmetic, `check_operation_readiness` says whether a mesh meets the requirements of one operation, and `mesh_signed_volume` measures volume without an engine. Nothing is repaired, and there is no single "is valid" flag (described [below](#geometry-integrity)).
 - `shapein3d.geometry` simplifies meshes without any optional dependency: `QuadricSimplificationKernel` reduces the face count by constrained quadric edge collapse while keeping the topology, and optionally the boundary and sharp feature edges, of the input; `run_mesh_simplification` simplifies through any simplification kernel and returns the result only if the SDK's own independent quality assessment (`assess_simplification`, `measure_surface_deviation`) passes (described [below](#mesh-simplification)).
+- `shapein3d.geometry` repairs a defined set of mesh defects without any optional dependency: `DeterministicRepairKernel` applies exactly the requested `MeshRepairAction` values (welding, duplicate and degenerate removal, vertex splitting, winding and orientation fixes, bounded hole filling) without moving any coordinate, and refuses what the input cannot justify; `assess_mesh_repair` previews each action without changing anything, and `run_mesh_repair` returns a result only after auditing and validating it with SDK code (described [below](#mesh-repair)).
 - `shapein3d.assets` and `shapein3d.versioning` provide asset and revision contracts only: asset, revision and content identity, metadata, append-only revision history, `compute_content_digest()`, `read_verified_asset()` and `append_revisions()` (described [below](#assets-and-versioning)). They store nothing.
 
 Not yet implemented:
@@ -34,9 +35,9 @@ Not yet implemented:
 - Malware scanning.
 - Contracts for model generation requests.
 - Storage of assets and revision histories.
-- All detection, calibration and measurement algorithms, and geometry algorithms other than the mesh transform and Boolean operations of the optional adapter and the SDK's own mesh simplification (no repair, file formats or solids).
+- All detection, calibration and measurement algorithms, and geometry algorithms other than the mesh transform and Boolean operations of the optional adapter and the SDK's own mesh simplification and repair (no file formats or solids, and no repair of non-manifold edges or self-intersections).
 
-Apart from the media inputs that upload ingestion creates, the image renditions that image preparation creates, the `AnalysisResult` that `detect_image()` builds from a provider response (targets, detections, candidates, review requests and a detection operation), the checkpoints that `apply_reviews()` returns (reviews, replacements and a review operation), and the first checkpoint that `DetectionWorkflow.start()` returns, nothing in the SDK produces contract data yet. Every module listed under [Module organization](#module-organization) other than `core`, `contracts`, `ingestion`, `providers`, `intelligence`, `checkpoints`, `workflows`, `assets` and `versioning` is still empty scaffolding. `geometry` holds the mesh representation, the kernel protocols and the pure-Python simplification kernel, and its `adapters` package holds one optional kernel that needs the `geometry-mesh` extra. `providers` defines the provider boundary only; it contains no provider (see [Providers](#providers)).
+Apart from the media inputs that upload ingestion creates, the image renditions that image preparation creates, the `AnalysisResult` that `detect_image()` builds from a provider response (targets, detections, candidates, review requests and a detection operation), the checkpoints that `apply_reviews()` returns (reviews, replacements and a review operation), and the first checkpoint that `DetectionWorkflow.start()` returns, nothing in the SDK produces contract data yet. Every module listed under [Module organization](#module-organization) other than `core`, `contracts`, `ingestion`, `providers`, `intelligence`, `checkpoints`, `workflows`, `assets` and `versioning` is still empty scaffolding. `geometry` holds the mesh representation, the kernel protocols and the pure-Python simplification and repair kernels, and its `adapters` package holds one optional kernel that needs the `geometry-mesh` extra. `providers` defines the provider boundary only; it contains no provider (see [Providers](#providers)).
 
 ## Contracts
 
@@ -965,7 +966,7 @@ assert GeometryMetadata.model_validate_json(metadata.model_dump_json()) == metad
 
 ## Meshes and geometry kernels
 
-`shapein3d.geometry` defines how the SDK represents a triangle mesh and how a geometry engine (a *kernel*) plugs in. Apart from the integrity analyses and the pure-Python simplification kernel (see [Mesh simplification](#mesh-simplification)), the core of the package contains **no kernel and no geometry algorithm**: it cannot compute a mesh Boolean, repair a mesh, read or write STL, OBJ, GLB or STEP, or model solids. It imports no geometry library (no NumPy, Trimesh, Manifold3D or CAD library), and none is a base dependency. The SDK's optional engine kernel is described in [Mesh geometry engine adapter](#mesh-geometry-engine-adapter). The reasons are in `docs/architecture/ADR-001-geometry-technology-selection.md`.
+`shapein3d.geometry` defines how the SDK represents a triangle mesh and how a geometry engine (a *kernel*) plugs in. Apart from the integrity analyses and the pure-Python simplification and repair kernels (see [Mesh simplification](#mesh-simplification) and [Mesh repair](#mesh-repair)), the core of the package contains **no kernel and no geometry algorithm**: it cannot compute a mesh Boolean, read or write STL, OBJ, GLB or STEP, or model solids. It imports no geometry library (no NumPy, Trimesh, Manifold3D or CAD library), and none is a base dependency. The SDK's optional engine kernel is described in [Mesh geometry engine adapter](#mesh-geometry-engine-adapter). The reasons are in `docs/architecture/ADR-001-geometry-technology-selection.md`.
 
 ### Mesh3D
 
@@ -999,7 +1000,7 @@ A kernel has an `info` property (`KernelInfo`: a stable `kernel_id`, an optional
 | `mesh_repair` | `MeshRepairKernel` | `repair_mesh` | `MeshRepairRequest` (returns `MeshRepairResult`) |
 | `solid_boolean`, `step_import`, `step_export` | none | none | none |
 
-**Declared, not implemented.** A capability is a kernel's own declaration. The SDK ships two kernels: the optional `TrimeshManifoldKernel`, which declares `mesh_transform` and `mesh_boolean`, and `QuadricSimplificationKernel`, which declares `mesh_simplification` only. No kernel in the SDK declares `mesh_repair`. The last row is *reserved* (`RESERVED_CAPABILITIES`): the names exist for future work, with no request type or protocol, so declaring one gives a kernel no callable operation.
+**Declared, not implemented.** A capability is a kernel's own declaration. The SDK ships three kernels: the optional `TrimeshManifoldKernel`, which declares `mesh_transform` and `mesh_boolean`, `QuadricSimplificationKernel`, which declares `mesh_simplification` only, and `DeterministicRepairKernel`, which declares `mesh_repair` only (see [Mesh repair](#mesh-repair)). The last row is *reserved* (`RESERVED_CAPABILITIES`): the names exist for future work, with no request type or protocol, so declaring one gives a kernel no callable operation.
 
 Units: every result has the unit of its input meshes, a Boolean request requires both operands in the same unit, and a transform's translation is in the mesh's unit. Preconditions that need geometry knowledge, such as a Boolean needing closed operands, belong to the kernel. Repair is never implied: `MeshRepairRequest` lists the exact `MeshRepairAction` values to apply.
 
@@ -1013,6 +1014,7 @@ Units: every result has the unit of its input meshes, a Boolean request requires
 | `kernel_unavailable` | The kernel raised `ImportError` (a missing optional library), or its `info` could not be read. |
 | `resource_limit_exceeded` | The kernel raised `MemoryError` or `TimeoutError`. |
 | `invalid_kernel_result` | The result has the wrong type or unit, breaks a documented count, or the kernel failed to build a valid mesh (`pydantic.ValidationError`). |
+| `ambiguous_operation` | The kernel itself refused because the input does not determine how to carry out the operation (added in M008-T04; raised by `DeterministicRepairKernel`). It passes through unchanged. |
 
 Messages are fixed text with no geometry in them. The original exception is kept as `__cause__`, and third-party exceptions are never the public error. `GeometryKernelError` derives from `GeometryError`.
 
@@ -1236,7 +1238,7 @@ The checks above use only SDK code. The adapter's Boolean results are checked wi
 
 - **Implemented:** everything in the table of findings, the self-intersection analysis, the two tolerance checks, volume measurement, the four readiness profiles and the integration with the adapter and the simplification kernel.
 - **Limited:** pure-Python speed (see the figures above); one-mesh self-intersection only (no mesh-to-mesh interference test); touching contact is classified but not judged.
-- **Not implemented:** repair, welding, a check that a result is the *intended* solid, tolerance-based self-intersection ("closer than d"), thin-shell or minimum-wall-thickness analysis, and any protection from a crash inside a native engine (the engines run in the calling process). This is not an industrial-grade geometry validator.
+- **Not implemented:** automatic repair (repair is a separate, explicitly requested operation; see [Mesh repair](#mesh-repair)), a check that a result is the *intended* solid, tolerance-based self-intersection ("closer than d"), thin-shell or minimum-wall-thickness analysis, and any protection from a crash inside a native engine (the engines run in the calling process). This is not an industrial-grade geometry validator.
 
 ## Mesh geometry engine adapter
 
@@ -1345,7 +1347,7 @@ The result is converted back into a `Mesh3D` and checked before it is returned, 
 - Manifold3D cannot detect an operand that overlaps itself, such as a mesh made of two intersecting shells. Unless `check_self_intersection=True` is set, such input is accepted and gives an unspecified result that the output checks may or may not catch. With it set, the SDK's own exact analysis rejects crossing and overlapping operands, subject to its limits.
 - A vertex where two parts of a surface touch is accepted when Manifold3D accepts it. `analyze_topology` does not detect such vertices; `analyze_integrity` reports them as `non_manifold_vertex`.
 - Only the Windows x64 and Python 3.12 combination, and the package versions in the table, were run. Other platforms and Python versions are expected to work but are untested.
-- Reading and writing mesh files, repair, solids and STEP are not implemented. This kernel does not simplify meshes; the SDK's own `QuadricSimplificationKernel` does (see [Mesh simplification](#mesh-simplification)).
+- Reading and writing mesh files, solids and STEP are not implemented. This kernel does not simplify or repair meshes; the SDK's own `QuadricSimplificationKernel` and `DeterministicRepairKernel` do (see [Mesh simplification](#mesh-simplification) and [Mesh repair](#mesh-repair)).
 
 ## Mesh simplification
 
@@ -1549,6 +1551,190 @@ Across the 84 runs of the SDK kernel (7 cases, 4 sizes, reductions of 50, 90 and
 - Vertex attributes (normals, texture coordinates, colours) do not exist in `Mesh3D` and are not considered.
 - Only the one algorithm exists. The tests and benchmarks ran on Windows x64 with Python 3.12 only.
 
+## Mesh repair
+
+`shapein3d.geometry` repairs a defined set of mesh defects with its own kernel, `DeterministicRepairKernel`, and checks every result with its own code. It is pure Python and needs no optional dependency. It is not a universal mesh repair: some defects have no repair here, and a request the input cannot justify is refused rather than guessed. A repaired mesh that passes every check is structurally valid; that does not make it the shape that was intended.
+
+Detection and repair stay separate. `analyze_integrity` finds defects and changes nothing; finding a defect authorizes no change. A `MeshRepairRequest` lists exactly the `MeshRepairAction` values the caller permits, and nothing else is applied.
+
+| Stage | API |
+|---|---|
+| Detection | `analyze_integrity` (unchanged, see [Geometry integrity](#geometry-integrity)). |
+| Eligibility and preview | `assess_mesh_repair(mesh, ...)`: what each action alone would do. Changes nothing. |
+| Policy | `RepairSafety` of each action (`ACTION_SAFETY`): `conservative` or `authorization_required`. |
+| Request | `MeshRepairRequest(mesh, actions, tolerance=None, max_hole_boundary_edges=None)`. |
+| Execution | `DeterministicRepairKernel` (`kernel_id` `shapein3d-repair`), through the existing `MeshRepairKernel` protocol and `apply_mesh_repair`. |
+| Validation, comparison, provenance | `run_mesh_repair(kernel, request, policy=...)` returns a `MeshRepairOutcome` only if every check passes. |
+
+### Usage
+
+```python
+from shapein3d.contracts import Vector3D
+from shapein3d.geometry import (
+    DeterministicRepairKernel,
+    GeometryKernelError,
+    GeometryKernelErrorCode,
+    Mesh3D,
+    MeshRepairAction,
+    MeshRepairRequest,
+    RepairActionStatus,
+    TriangleFace,
+    assess_mesh_repair,
+    run_mesh_repair,
+)
+
+# A unit cube stored as an unwelded triangle soup (36 vertices), one face missing, one face flipped.
+CUBE_FACES = ((0, 2, 3), (0, 3, 1), (4, 5, 7), (4, 7, 6), (0, 1, 5), (0, 5, 4),
+              (2, 6, 7), (2, 7, 3), (0, 4, 6), (0, 6, 2), (1, 3, 7), (1, 7, 5))
+corners = [Vector3D(x=i & 1, y=(i >> 1) & 1, z=(i >> 2) & 1) for i in range(8)]
+triangles = [(c, b, a) if n == 3 else (a, b, c) for n, (a, b, c) in enumerate(CUBE_FACES) if n != 0]
+broken = Mesh3D(
+    vertices=tuple(corners[i] for tri in triangles for i in tri),
+    faces=tuple(TriangleFace(v0=3 * n, v1=3 * n + 1, v2=3 * n + 2) for n in range(len(triangles))),
+    unit="mm",
+    coordinate_convention="shapein3d_rh_z_up_v1",
+)
+
+# 1. Preview: what each action alone would do. Nothing is changed.
+preview = assess_mesh_repair(broken)
+assert preview.conservative_actions == (MeshRepairAction.MERGE_COINCIDENT_VERTICES,)
+assert preview.get(MeshRepairAction.FILL_HOLES).status is RepairActionStatus.REFUSED  # every soup triangle looks like a hole
+
+# 2. Conservative repair: weld and make the winding consistent. The hole stays open.
+kernel = DeterministicRepairKernel()
+conservative = run_mesh_repair(
+    kernel, MeshRepairRequest(mesh=broken, actions=("merge_coincident_vertices", "fix_winding"))
+)
+assert conservative.mesh.vertex_count == 8
+assert conservative.integrity_after.has("open_boundary")
+
+# 3. Explicitly authorized: also fill holes of up to 3 edges and orient outward.
+full = run_mesh_repair(
+    kernel,
+    MeshRepairRequest(
+        mesh=broken,
+        actions=("merge_coincident_vertices", "fix_winding", "fill_holes", "orient_outward"),
+        max_hole_boundary_edges=3,
+    ),
+)
+assert full.comparison.output.topology.is_watertight
+assert full.comparison.output.signed_volume == 1.0
+assert full.changes.added_faces == (11,)  # the one face that was added
+assert {v.to_tuple() for v in full.mesh.vertices} <= {v.to_tuple() for v in broken.vertices}  # nothing moved
+assert "topology_changed" in full.warnings and "self_intersection_not_checked" in full.warnings
+
+# 4. A request the input cannot justify is refused, not guessed.
+two_triangles = Mesh3D(
+    vertices=(Vector3D(x=0, y=0, z=0), Vector3D(x=1, y=0, z=0), Vector3D(x=0, y=1, z=0), Vector3D(x=1, y=1, z=0)),
+    faces=(TriangleFace(v0=0, v1=1, v2=2), TriangleFace(v0=1, v1=2, v2=3)),  # equal areas, opposite windings
+    unit="mm",
+    coordinate_convention="shapein3d_rh_z_up_v1",
+)
+try:
+    run_mesh_repair(kernel, MeshRepairRequest(mesh=two_triangles, actions=("fix_winding",)))
+except GeometryKernelError as error:
+    assert error.code is GeometryKernelErrorCode.AMBIGUOUS_OPERATION
+else:
+    raise AssertionError("expected an ambiguous winding")
+```
+
+### Actions
+
+The kernel applies the requested actions in a fixed order (`REPAIR_EXECUTION_ORDER`, the order of this table), whatever order the request lists. No action moves or invents a coordinate: every output vertex has the exact coordinates of an input vertex, and hole filling adds faces between existing boundary vertices only. An action that finds nothing to do is not reported as applied.
+
+| Action | Safety | What it does | Refused when (`RepairRefusal`) |
+|---|---|---|---|
+| `merge_coincident_vertices` | conservative | Welds vertices with identical coordinates into the lowest-numbered one. | It would create a non-manifold edge or vertex (`weld_creates_non_manifold`), or collapse a face without `remove_degenerate_faces` also requested (`weld_needs_degenerate_removal`). |
+| `merge_near_coincident_vertices` | authorization required | Welds vertices at most `tolerance.coincident_vertex_ratio` times the largest bounding-box side apart, the distance `analyze_integrity` uses for `near_coincident_vertices`. | As above, and when a group of vertices is wider than the distance (`weld_chain`), a face of positive area would collapse (`weld_collapses_face`), or a face would flip or lose all its area (`weld_distorts_face`). |
+| `remove_degenerate_faces` | authorization required | Drops faces of exactly zero area (exact test), including faces collapsed by a weld. Can open the surface. | |
+| `remove_duplicate_faces` | conservative | Drops later faces that repeat an earlier one with the same winding. | |
+| `remove_reversed_duplicate_faces` | authorization required | Drops later faces that repeat an earlier one with the opposite winding; the earliest is kept. Which winding was intended is an assumption. | |
+| `split_non_manifold_vertices` | authorization required | Where several fans of faces meet at a vertex, keeps it for the fan with the smallest face index and gives each other fan a copy at the same position. The parts become separate components, and the copies are reported as `coincident_vertices`. | |
+| `fix_winding` | conservative | In each set of faces connected through edges shared by exactly two faces, flips the faces whose orientation covers the smaller area. | The two orientations cover equal areas (`winding_tie`), unless the set is closed and `orient_outward` is also requested, which then decides. A non-orientable surface such as a Möbius strip is `non_orientable`. |
+| `fill_holes` | authorization required | Fills each boundary loop of at most `max_hole_boundary_edges` edges (3 when not given; at most 1,000) by ear clipping in the plane of the loop's Newell normal. Longer loops are kept as intended open boundaries and reported (`hole_above_limit`). | The loop is not one simple cycle (`hole_not_simple`), does not project to a simple polygon (`hole_not_triangulable`), would repeat an existing edge or face (`hole_conflicts`), or would close a surface with no volume (`hole_encloses_no_volume`). |
+| `orient_outward` | authorization required | Flips each closed, consistently wound set of faces whose signed volume has the wrong sign. The right sign alternates with nesting: positive for an outer shell, negative for a cavity inside it, positive for an island inside the cavity. Open sets are left alone and reported (`open_component_not_oriented`). | A closed set is not consistently wound (`orientation_needs_consistent_winding`), encloses no volume (`zero_volume`), or its nesting is inconclusive because shells touch or cross (`nesting_unresolved`). |
+| `remove_unreferenced_vertices` | conservative | Drops vertices that no face uses (isolated vertices), including those freed by earlier actions. | |
+
+In the SDK, *isolated vertex* and *unreferenced vertex* are the same thing: a vertex no face uses.
+
+**Not repaired by any action:** non-manifold edges (three or more faces on an edge), self-intersections (detection only: `analyze_self_intersections`), thin triangles, zero-volume closed surfaces, T-junctions and gaps between surfaces that do not share vertices. Faces with out-of-range indices cannot reach a repair at all, because `Mesh3D` refuses them at construction.
+
+**Contract changes (compatible).** `MeshRepairAction` gained `remove_unreferenced_vertices`, `remove_reversed_duplicate_faces`, `merge_near_coincident_vertices`, `split_non_manifold_vertices` and `orient_outward`; the five existing values are unchanged. `remove_duplicate_faces` now means same-winding duplicates only, because reversed duplicates need authorization; no kernel implemented it before. `MeshRepairRequest` gained `tolerance` and `max_hole_boundary_edges`, `MeshRepairResult` gained an optional `changes`, and `GeometryKernelErrorCode` gained `ambiguous_operation`. A request or result serialized before still validates. A parameter given without the action that uses it, and `split_non_manifold_vertices` together with a weld (they undo each other), are rejected rather than ignored.
+
+### Policies and safety
+
+`conservative` actions change no coordinate and remove no surface, and are refused when their safety condition fails. `authorization_required` actions rest on an assumption about the intended geometry: that a gap is an error (tolerance welding), what the missing surface looked like (hole filling), that each closed surface bounds a solid (orientation), that touching parts are separate (splitting), which of two windings was meant (reversed duplicates), or that a zero-area face carries nothing (degenerate removal). Both are requested the same way, by listing them; the classification tells the caller which ones need a deliberate decision, and `assess_mesh_repair` never proposes the second kind as part of a safe default.
+
+A request is all or nothing. If any requested action cannot be carried out safely, the kernel raises `GeometryKernelError` with the refusal's code and fixed hint and returns no mesh. A refusal names the first problem found, not every one.
+
+### Preview
+
+`assess_mesh_repair(mesh, kernel=None, tolerance=None, max_hole_boundary_edges=None, check_self_intersection=False, integrity_limits=None)` returns a `MeshRepairAssessment`: the integrity report, the findings that are repair targets with the actions that address them (`RepairDefect`, `DEFECT_ACTIONS`), and, for every action, what requesting it alone would do. Each action is actually run through `run_mesh_repair` on the immutable input, so a status is exactly what a real request for that action gives: `applicable` (with its counts), `not_needed`, `refused` (with the `RepairRefusal` and error code), `failed_verification` or `needs_parameters`. `conservative_actions`, `authorization_required_actions` and `unrepairable_defects` summarise it. Actions interact (a weld can expose a winding inconsistency, and a soup's every triangle looks like a hole until it is welded), so the counts are for each action alone; run the combination to know its result. The preview costs about ten verified repairs: 3.3 seconds for a 4,760-face soup and 35 seconds for a 49,728-face soup on the development laptop.
+
+### Verification and what changed
+
+`run_mesh_repair` calls the kernel once through `apply_mesh_repair` and then checks the result with SDK code only. A failure raises `invalid_kernel_result` with the fixed hint of a `RepairCheck`, or `resource_limit_exceeded` when a required measurement reached its limits. No failed result is returned.
+
+- **Exact record (`MeshRepairChanges`, audited).** For each output vertex the input vertex it came from, for each output face the input face or `None` for an added face, and the flipped faces, welded vertex pairs, removed vertices and removed faces, all as indices, plus counts per action (`RepairActionReport`: vertices merged, removed and added, faces removed, added, flipped and modified) and what an action left alone (`RepairSkip`). The audit checks that every output vertex has exactly its origin's coordinates, every kept face is its input face with the welds applied and the stated winding, every input vertex and face is kept, welded or removed, faces were added only by `fill_holes`, and the counts add up (`changes_inconsistent`). A kernel that provides no record is still checked by everything below.
+- **Action postconditions (`REPAIR_POSTCONDITIONS`).** For every requested action: no remaining finding of the kind it removes, no near-coincident vertices at the request's tolerance after a tolerance weld, positive volume after `orient_outward` when the output is closed and consistently wound, and no boundary loop within the limit after `fill_holes` (`action_postcondition`).
+- **No defect class gets worse.** Non-manifold edges, non-manifold vertices and zero-area faces never increase (`defect_increased`).
+- **Self-intersection, on request.** With `check_self_intersection=True` the exact analysis runs on input and output and the number of crossing or overlapping pairs must not grow (`self_crossing_increased`); a filled hole can cross the rest of the surface, and the kernel does not prevent it.
+- **Measured change (`MeshRepairComparison`).** `measure_mesh` of both meshes (counts, topology, Euler characteristic, boundary loops, bounds, area, signed volume), the largest bounding-box change, the relative volume change and the sampled surface deviation (`measure_surface_deviation`, see [Mesh simplification](#mesh-simplification); a lower bound of the Hausdorff distance). `max_surface_deviation` and `max_relative_volume_change` turn them into requirements (`surface_deviation_exceeded`, `volume_change_exceeded`).
+- **Warnings (`RepairWarning`).** `topology_changed`, `bounds_changed`, `volume_changed`, `defects_remain`, `parts_left_alone` and `self_intersection_not_checked`. `integrity_after` holds the remaining findings and `remaining_defects` their codes.
+
+`MeshRepairVerificationPolicy` fields: `measure_surface_deviation` (default `True`), `surface_samples` (4,096), `sample_seed` (0), `max_point_triangle_tests`, `check_self_intersection` (`False`), `integrity_limits`, `max_surface_deviation` and `max_relative_volume_change` (both `None`).
+
+What is exact and what is not:
+
+| Kind | Examples |
+|---|---|
+| Exact structural changes | Every removed, welded, flipped and added element, by index, audited. |
+| Measured geometric changes | Bounding box and signed volume (exact on the stored coordinates), counts and topology. |
+| Approximate | Surface deviation (sampled lower bound); the winding numbers that decide nesting (floating point, with a margin of 0.1 that makes touching shells inconclusive rather than misjudged). |
+| Assumptions the caller authorizes | What a hole looked like (filled flat by ear clipping, no new vertices), which gaps are errors, that closed shells bound solids. |
+
+A tolerance weld keeps every vertex coordinate but moves the corners of the faces around a welded vertex by up to the tolerance; their shapes change, which the comparison measures. Hole filling changes area and volume; on a box whose corner was cut open, the filled mesh had less volume than the original box, and the deviation reported it.
+
+### Errors
+
+| Code | When |
+|---|---|
+| `ambiguous_operation` | The input does not say what is intended: a winding tie, an inconclusive nesting, a weld that would join, collapse or distort, a hole that cannot be filled without assumptions. |
+| `unsupported_operation` | The defect is outside what the kernel can repair (a non-orientable surface), or the kernel does not declare `mesh_repair`. |
+| `invalid_geometry_input` | The coordinates are too extreme for the tolerance to be applied (`numeric_range`). |
+| `resource_limit_exceeded` | The input exceeds `max_vertices` (default 1,000,000) or `max_faces` (default 2,000,000) (`input_too_large`), a step exceeds `work_budget` (default 20,000,000 steps) (`work_budget`), or a required check reached its limits (`measurement_incomplete`). |
+| `invalid_kernel_result` | The result failed a `RepairCheck`: an inconsistent record, an unmet postcondition, a new defect, new self-crossings, or a threshold. |
+| `kernel_execution_failed` | The kernel raised an unexpected exception. |
+
+### Optional engines
+
+The existing optional engines were evaluated against the same fixtures and are not used. Trimesh 5.2.1's `fill_holes` needs `networkx`, which the `geometry-mesh` extra does not install; with it, `fill_holes` filled holes of up to four missing faces of a subdivided box and left larger ones open, reporting only `False`, with no size limit and no reason. `merge_vertices` rounds to a decimal grid rather than using a distance, so two points 2e-8 apart on either side of a rounding boundary stayed separate while points 0.098 apart were merged, and rounding a 1 x 1 x 0.01 plate to one decimal collapsed it to zero volume with 32 zero-area faces. `fix_normals(multibody=True)` needs a graph engine as well, and with `networkx` it turned the cavity of a hollow cube outward, giving volume 1.125 instead of 0.875. Manifold3D accepted an inside-out cube and a mesh pinched at a vertex without reporting either, and offers no repair to request. A pure-Python kernel that refuses what it cannot justify was the more reliable choice, and no dependency was added.
+
+### Determinism and provenance
+
+The kernel has no randomness: groups are represented by their lowest index, sets are processed in index order, and every tie is broken by index. The same request gives the same result in every process, which the tests check across hash seeds. `MeshRepairOutcome` records the kernel's `KernelInfo` (`KERNEL_VERSION` changes whenever the same request could give another result), the requested actions and parameters, the applied actions, the audited `MeshRepairChanges`, the policy, `mesh_digest` of input and output, the integrity reports before and after, the comparison and the warnings. It stores nothing and holds no timestamps, so equal runs give equal outcomes.
+
+### Limits and performance
+
+`DeterministicRepairKernel(max_vertices=1_000_000, max_faces=2_000_000, work_budget=20_000_000)` takes positive integers. The work budget counts the steps that are more than linear, together: tolerance-weld distance checks, hole simplicity and ear tests, and winding-number evaluations. The other steps are linear. Measured on the development laptop (CPython 3.12, one run each):
+
+| Input | Faces | Kernel | `run_mesh_repair` with default checks | Peak memory (kernel) |
+|---|---|---|---|---|
+| Soup of a UV sphere: weld, fix winding, orient | 4,760 | 0.21 s | 0.78 s | 12.7 MiB |
+| Same | 49,728 | 2.48 s | 6.29 s | 132.6 MiB |
+| Jittered soup: tolerance weld | 49,728 | 2.60 s | 7.28 s | 154.4 MiB |
+| Sphere with 20 triangular holes: fill | 49,708 | 1.16 s | 4.47 s | 91.7 MiB |
+
+### Limitations
+
+- Non-manifold edges and self-intersections are detected and reported, never repaired.
+- Holes are filled flat between their own vertices: no new vertices, no curvature, no fairing. A large hole gives long thin triangles, and a curved surface is not continued.
+- Nesting is judged with floating-point winding numbers of up to three vertices per shell; shells that touch or cross are refused rather than resolved.
+- `fix_winding` keeps the orientation that covers more area. That is an assumption about which part is right, made only when the areas differ.
+- One refusal is reported per request, and a request is all or nothing.
+- Pure Python: tens of thousands of faces take seconds, and the preview runs about ten repairs.
+- Only the Windows x64 and Python 3.12 combination was tested.
+
 ## Installation
 
 From the repository root, inside the project virtual environment:
@@ -1567,7 +1753,7 @@ Image preparation needs Pillow, which is optional and is installed with the `ima
 
 Without the extra, the SDK installs and imports normally: importing `shapein3d` or `shapein3d.intelligence` never imports Pillow. Only the default image preparation is unavailable. `prepare_image()` needs the extra, and so does `detect_image()` when it uses its default preparer, because it calls `prepare_image()`. An application that cannot or does not want to install Pillow can still use `detect_image()` by passing its own `image_preparer`, an object whose `prepare(media, data)` returns a valid `PreparedImage` (see [Image preparation](#image-preparation)). Without the extra and without a custom preparer, `detect_image()` raises `IntelligenceError` with code `image_support_unavailable` before any provider call.
 
-Mesh geometry needs NumPy, Trimesh and Manifold3D, which are optional and are installed with the `geometry-mesh` extra (see [Mesh geometry engine adapter](#mesh-geometry-engine-adapter)). Without it, the SDK installs and imports normally and `TrimeshManifoldKernel()` raises `kernel_unavailable`. Mesh simplification needs no extra.
+Mesh geometry needs NumPy, Trimesh and Manifold3D, which are optional and are installed with the `geometry-mesh` extra (see [Mesh geometry engine adapter](#mesh-geometry-engine-adapter)). Without it, the SDK installs and imports normally and `TrimeshManifoldKernel()` raises `kernel_unavailable`. Mesh simplification and mesh repair need no extra.
 
 ## Module organization
 
@@ -1581,7 +1767,7 @@ The public import namespace is `shapein3d`. Source code lives under `src/shapein
 | `intelligence` | Analysis of inputs and design intent (image preparation, with the optional `images` extra, and media reading and verification, normalization of provider detection output, and single-image detection with `detect_image()` implemented; the resumable detection workflow, review handling and any real provider adapter are not) |
 | `providers` | Provider-neutral request and response types, the provider errors and the `ObjectDetector` protocol. Applications supply the concrete adapters; the SDK contains no vendor adapter (see [Providers](#providers)). |
 | `compiler` | Translating analyzed intent into parametric model definitions |
-| `geometry` | Creating and measuring 3D geometry. `Mesh3D`, mesh validation, topology and integrity analysis, the geometry-kernel protocols and mesh simplification (`QuadricSimplificationKernel`) are implemented; Booleans need the optional adapter, and there is no repair or file format (see [Meshes and geometry kernels](#meshes-and-geometry-kernels) and [Mesh simplification](#mesh-simplification)). The 3D value contracts it consumes live in `contracts`. |
+| `geometry` | Creating and measuring 3D geometry. `Mesh3D`, mesh validation, topology and integrity analysis, the geometry-kernel protocols, mesh simplification (`QuadricSimplificationKernel`) and mesh repair (`DeterministicRepairKernel`) are implemented; Booleans need the optional adapter, and there is no file format (see [Meshes and geometry kernels](#meshes-and-geometry-kernels) and [Mesh simplification](#mesh-simplification)). The 3D value contracts it consumes live in `contracts`. |
 | `verification` | Checking generated geometry against requirements |
 | `checkpoints` | Moving a saved workflow state forward (`apply_reviews()` and its errors implemented) |
 | `workflows` | End-to-end pipelines that combine the modules above (`DetectionWorkflow` implemented; see [Detection workflow](#detection-workflow)) |

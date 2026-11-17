@@ -20,11 +20,15 @@ does not contain an engine.
   the SDK's one built-in kernel (pure Python), ``run_mesh_simplification``, which validates and
   assesses the output of any simplification kernel, and the independent quality measurements
   ``assess_simplification`` and ``measure_surface_deviation``.
+- Mesh repair (``shapein3d.geometry.repair``): ``DeterministicRepairKernel``, a pure-Python,
+  coordinate-preserving repair kernel, ``assess_mesh_repair``, a preview that changes nothing, and
+  ``run_mesh_repair``, which audits, validates and compares the output of any repair kernel.
 
-Apart from ``QuadricSimplificationKernel``, no kernel is part of this package, and nothing here
-computes a Boolean, repairs a mesh, reads a file or imports a geometry library. The optional
+Apart from ``QuadricSimplificationKernel`` and ``DeterministicRepairKernel``, no kernel is part of
+this package, and nothing here computes a Boolean, reads a file or imports a geometry library.
+Nothing repairs a mesh unless a repair action is explicitly requested. The optional
 adapter in ``shapein3d.geometry.adapters`` implements the protocols with third-party engines; an
-application can supply its own. The integrity analyses and the simplification are pure Python.
+application can supply its own. The integrity analyses, the simplification and the repair are pure Python.
 The package depends only on ``shapein3d.core``, ``shapein3d.contracts`` and the standard library
 (plus Pydantic through the contracts), and it is synchronous. See each module for the rules.
 """
@@ -74,11 +78,29 @@ from shapein3d.geometry.operations import (
     MeshBooleanOperation,
     MeshBooleanRequest,
     MeshRepairAction,
+    MeshRepairChanges,
     MeshRepairRequest,
     MeshRepairResult,
     MeshSimplificationRequest,
     MeshTransformRequest,
+    RepairActionReport,
+    RepairSkip,
+    RepairSkipReason,
     SimplificationAlgorithm,
+)
+from shapein3d.geometry.repair import (
+    DeterministicRepairKernel,
+    MeshRepairAssessment,
+    MeshRepairOutcome,
+    MeshRepairVerificationPolicy,
+    RepairActionAssessment,
+    RepairActionStatus,
+    RepairCheck,
+    RepairRefusal,
+    RepairSafety,
+    RepairWarning,
+    assess_mesh_repair,
+    run_mesh_repair,
 )
 from shapein3d.geometry.simplification import (
     MeshSimplificationResult,
@@ -104,6 +126,7 @@ from shapein3d.geometry.validation import (
 __all__ = [
     "AnalysisStatus",
     "COORDINATE_CONVENTION",
+    "DeterministicRepairKernel",
     "GeometryKernel",
     "GeometryKernelError",
     "GeometryKernelErrorCode",
@@ -123,9 +146,13 @@ __all__ = [
     "MeshIssue",
     "MeshIssueCode",
     "MeshRepairAction",
+    "MeshRepairAssessment",
+    "MeshRepairChanges",
     "MeshRepairKernel",
+    "MeshRepairOutcome",
     "MeshRepairRequest",
     "MeshRepairResult",
+    "MeshRepairVerificationPolicy",
     "MeshSimplificationKernel",
     "MeshSimplificationRequest",
     "MeshSimplificationResult",
@@ -140,6 +167,15 @@ __all__ = [
     "ReadinessProfile",
     "ReadinessRequirement",
     "ReadinessStatus",
+    "RepairActionAssessment",
+    "RepairActionReport",
+    "RepairActionStatus",
+    "RepairCheck",
+    "RepairRefusal",
+    "RepairSafety",
+    "RepairSkip",
+    "RepairSkipReason",
+    "RepairWarning",
     "RequirementResult",
     "RequirementStatus",
     "SelfIntersectionAnalysis",
@@ -158,12 +194,14 @@ __all__ = [
     "apply_mesh_repair",
     "apply_mesh_simplification",
     "apply_mesh_transform",
+    "assess_mesh_repair",
     "assess_simplification",
     "check_operation_readiness",
     "measure_surface_deviation",
     "mesh_signed_volume",
     "mesh_volume_sign",
     "non_manifold_vertices",
+    "run_mesh_repair",
     "run_mesh_simplification",
     "validate_against_metadata",
     "validate_mesh",
