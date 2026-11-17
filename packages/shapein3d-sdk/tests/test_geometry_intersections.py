@@ -5,6 +5,7 @@ import random
 import unittest
 
 import geometry_reference as ref
+import legacy_exact
 from geometry_samples import cube, icosphere, mesh, tetrahedron, translated
 from shapein3d.geometry import (
     AnalysisStatus,
@@ -14,7 +15,6 @@ from shapein3d.geometry import (
     SelfIntersectionAnalysis,
     analyze_self_intersections,
 )
-from shapein3d.geometry import _exact
 
 
 def run(m: Mesh3D, **limits: int) -> SelfIntersectionAnalysis:
@@ -26,20 +26,24 @@ def counts(a: SelfIntersectionAnalysis) -> tuple[int, int, int]:
 
 
 def brute_force(m: Mesh3D) -> tuple[int, int, int]:
-    """Classify every pair of faces directly, with no grid. Same adjacency rule as the analysis."""
+    """Classify every pair of faces directly, with no grid, using the frozen M008-T01 predicates.
+
+    Same adjacency rule as the analysis. ``legacy_exact`` is a copy of the predicates as they were before
+    the M008-T02 optimizations, so the grid and the optimized predicates are both checked against it.
+    """
     pts = [v.to_tuple() for v in m.vertices]
-    live = [i for i, f in enumerate(m.faces) if _exact.projection_axis(tuple(pts[k] for k in f.indices)) is not None]  # type: ignore[arg-type]
-    tally = {_exact.CROSS: 0, _exact.OVERLAP: 0, _exact.TOUCH: 0}
+    live = [i for i, f in enumerate(m.faces) if legacy_exact.projection_axis(tuple(pts[k] for k in f.indices)) is not None]  # type: ignore[arg-type]
+    tally = {legacy_exact.CROSS: 0, legacy_exact.OVERLAP: 0, legacy_exact.TOUCH: 0}
     for x, i in enumerate(live):
         for j in live[x + 1 :]:
             a, b = m.faces[i].indices, m.faces[j].indices
             shared = [v for v in a if v in b]
             ta = tuple(pts[v] for v in shared + [v for v in a if v not in shared])
             tb = tuple(pts[v] for v in shared + [v for v in b if v not in shared])
-            kind = _exact.classify(ta, tb, len(shared))  # type: ignore[arg-type]
-            if kind != _exact.NONE:
+            kind = legacy_exact.classify(ta, tb, len(shared))  # type: ignore[arg-type]
+            if kind != legacy_exact.NONE:
                 tally[kind] += 1
-    return (tally[_exact.CROSS], tally[_exact.OVERLAP], tally[_exact.TOUCH])
+    return (tally[legacy_exact.CROSS], tally[legacy_exact.OVERLAP], tally[legacy_exact.TOUCH])
 
 
 def flat_grid(n: int) -> Mesh3D:

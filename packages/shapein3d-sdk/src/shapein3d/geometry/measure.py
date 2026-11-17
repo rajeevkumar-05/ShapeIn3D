@@ -70,12 +70,23 @@ def scaled_signed_volume(mesh: Mesh3D, exponent: int) -> float:
 
 
 def _exact_signed_volume(mesh: Mesh3D) -> Fraction:
-    points = [(Fraction(v.x), Fraction(v.y), Fraction(v.z)) for v in mesh.vertices]
-    total = Fraction(0)
+    """The exact volume of the stored coordinates, as a fraction.
+
+    Every coordinate is an integer times a power of two, so all of them can be written as integers
+    in one common unit. The sum of the triple products is then a plain integer sum, and only the
+    final division is a fraction.
+    """
+    ratios = [value.as_integer_ratio() for vertex in mesh.vertices for value in (vertex.x, vertex.y, vertex.z)]
+    unit = max((denominator for _, denominator in ratios), default=1)
+    scaled = [numerator * (unit // denominator) for numerator, denominator in ratios]
+    total = 0
     for face in mesh.faces:
-        (ax, ay, az), (bx, by, bz), (cx, cy, cz) = (points[i] for i in face.indices)
+        i, j, k = (3 * index for index in face.indices)
+        ax, ay, az = scaled[i], scaled[i + 1], scaled[i + 2]
+        bx, by, bz = scaled[j], scaled[j + 1], scaled[j + 2]
+        cx, cy, cz = scaled[k], scaled[k + 1], scaled[k + 2]
         total += ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx)
-    return total / 6
+    return Fraction(total, 6 * unit**3)
 
 
 def mesh_volume_sign(mesh: Mesh3D) -> int:

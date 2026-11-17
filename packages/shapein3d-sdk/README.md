@@ -1154,9 +1154,52 @@ A non-manifold vertex, which `analyze_topology` cannot see (two cones that meet 
 
 The rule for adjacent faces is documented and uses vertex *indices*, because the SDK never welds: faces sharing an edge are fine unless they are coplanar on the same side of it (a fold-back); faces sharing one vertex are fine unless they meet again elsewhere; a duplicate face overlaps; faces sharing nothing report any contact. Two triangles with equal coordinates but different indices are therefore reported as touching, and an unwelded triangle soup reports every contact. Triangles of exactly zero area have no plane, are skipped and are counted (`skipped_degenerate_face_count`).
 
-Candidate pairs come from a uniform grid, so a typical mesh costs close to linear time, not quadratic. The analysis is bounded by `IntegrityLimits` (`max_faces`, `max_pair_tests`, `max_bbox_checks`, `max_grid_entries`, `max_vertex_checks`), which count work, never time, so results do not depend on the machine. When a limit is reached the result is `status="indeterminate"` with a `reason` (`face_limit`, `work_budget`, `memory_budget` or `numeric_range`), its counts are lower bounds, and `is_verified_crossing_free` is false: an analysis that did not finish never reports "no intersections". It is pure Python: about 15 to 40 microseconds per candidate pair, and about 150 microseconds for a crossing pair. A closed sphere of 20,000 faces took about 2 seconds, and a flat sheet of 50,000 faces about 14 seconds, on the development laptop. The defaults (100,000 faces, 500,000 pairs) bound a run to about a minute.
+Candidate pairs come from a uniform grid, so a typical mesh costs close to linear time, not quadratic. The analysis is bounded by `IntegrityLimits` (`max_faces`, `max_pair_tests`, `max_bbox_checks`, `max_grid_entries`, `max_vertex_checks`), which count work, never time, so results do not depend on the machine. When a limit is reached the result is `status="indeterminate"` with a `reason` (`face_limit`, `work_budget`, `memory_budget` or `numeric_range`), its counts are lower bounds, and `is_verified_crossing_free` is false: an analysis that did not finish never reports "no intersections". It is pure Python, and costs about 5 to 10 microseconds per candidate pair for adjacent faces. A closed sphere of 20,000 faces took about 0.9 seconds and a flat sheet of 50,000 faces about 2.8 seconds on the development laptop (see [Performance and benchmarks](#performance-and-benchmarks)). The defaults (100,000 faces, 500,000 pairs) bound a run to well under a minute.
 
 Limitations: it examines one mesh at a time, with no tolerance, so two surfaces that miss each other by one float spacing are not reported (they are separate), and it does not judge whether a touching contact is acceptable for your purpose. Whether the *solid* is acceptable depends on the operation: touching is reported as a warning and does not make a mesh unready for a Boolean.
+
+### Performance and benchmarks
+
+The self-intersection analysis is pure Python, and M008-T02 made it about 3.7 to 5.6 times faster on ordinary meshes (up to 11 times on meshes full of crossing triangles) without changing any result. Candidates come from a uniform grid. A typical face is stored in one to eight cells, a pair is tested in exactly one cell and no list of candidate pairs is kept. Faces that share a vertex or an edge, which are nearly all the candidates in a surface mesh, are dismissed with one or two plane tests; flat regions are decided from two-dimensional wedges; the exact fallback uses plain integers; and a crossing is told from a touch with integer fractions instead of rational objects. Nothing was approximated: the optimized predicates are compared in the tests with a frozen copy of the M008-T01 code and with an independent rational reference, and the grid is compared with an exhaustive search over every pair.
+
+Reproduce the numbers with the benchmark script, which is not part of the unit tests and generates every mesh in pure Python from fixed parameters and fixed seeds (UV spheres, flat sheets, a rough height field, many separate spheres, a very uneven distribution, concentric shells, one huge triangle over a sheet, and two adversarial cases):
+
+```powershell
+.\.venv\Scripts\python.exe packages\shapein3d-sdk\benchmarks\geometry_integrity_benchmark.py --sizes 1000,5000,10000,20000,50000 --repeat 3
+.\.venv\Scripts\python.exe packages\shapein3d-sdk\benchmarks\geometry_integrity_benchmark.py --sizes 5000,20000 --cases sphere,sheet,nested --memory --predicates
+```
+
+For every case it prints the faces, whether the analysis completed, the candidate pairs, the box comparisons, the grid entries, the crossing, overlapping and touching counts and the time; `--memory` adds the peak Python memory of the analysis (`tracemalloc`) and `--predicates` counts the exact predicate calls. To measure another version, put its `src` directory first on `PYTHONPATH`.
+
+Measured on one Windows 11 laptop (Intel64 Family 6 Model 154) with CPython 3.12.10. The M008-T01 code (commit `bd80e39`) and the new code were run alternately in the same session, best of three runs (two for the largest meshes), because the speed of this machine varied by as much as a factor of two or three between runs. Treat the times as indicative, not as promises; the counts are exact.
+
+| Mesh | Faces | Candidate pairs | M008-T01 | Now | Speed-up |
+|---|---|---|---|---|---|
+| UV sphere | 19,880 | 163,711 | 3.46 s | 0.88 s | 3.9x |
+| UV sphere | 49,728 | 421,497 | 7.00 s | 1.78 s | 3.9x |
+| Flat sheet | 20,000 | 167,608 | 8.63 s | 1.54 s | 5.6x |
+| Flat sheet | 49,928 | 420,604 | 14.87 s | 2.77 s | 5.4x |
+| Rough surface | 20,000 | 133,241 | 2.67 s | 0.64 s | 4.2x |
+| Separate spheres | 42,840 | 317,275 | 6.83 s | 1.71 s | 4.0x |
+| Concentric shells | 19,536 | 385,229 | 7.56 s | 1.70 s | 4.5x |
+| Concentric shells | 49,632 | 2,129,034 | 37.03 s | 10.06 s | 3.7x |
+| Huge triangle over a sheet | 49,929 | 470,532 | 18.57 s | 3.58 s | 5.2x |
+| Random triangles (137,669 crossings) | 1,000 | 366,277 | 67.63 s | 5.93 s | 11.4x |
+| Needles from one point | 2,000 | 1,999,000 | 32.62 s | 5.03 s | 6.5x |
+
+Across the 39 sizes and cases measured, the candidate pairs, the box comparisons and the numbers of crossing, overlapping and touching pairs are identical to M008-T01, so the speed-up is entirely cheaper work per pair and not a different answer; the speed-ups ranged from 3.7 to 11.4 times (the 20,000-face huge-triangle case was measured twice because the first baseline was disturbed by machine noise, and the second measurement is the one reported in the statistics). The set of candidate pairs is defined by overlapping bounding boxes, and it was not reduced. Work counts at about 5,000 faces (M008-T01, then now):
+
+| Mesh | `side` evaluations | `orient2d` evaluations | Big-integer conversions | Peak memory of the analysis |
+|---|---|---|---|---|
+| UV sphere, 4,760 faces | 314,348, then 82,986 | 4,778, then 4,772 | 24,650, then 9,638 | 2.6 MiB, then 2.0 MiB |
+| Flat sheet, 5,000 faces | 123,924, then 87,319 | 1,058,944, then 319,876 | 210,603, then 9,604 | 2.8 MiB, then 1.9 MiB |
+| Concentric shells, 4,752 faces | 320,130, then 100,822 | 4,752, then 4,752 | 23,244, then 9,328 | 2.3 MiB, then 1.8 MiB |
+
+At 20,000 faces the peak memory of the analysis fell from 12.6 to 8.8 MiB (sphere), from 11.4 to 7.6 MiB (sheet) and from 8.8 to 6.8 MiB (shells), not counting the mesh itself.
+
+What did not help, so it was not kept: sorting each cell and sweeping along one axis (under 5% on the worst case), and cell sizes between half and twice the mean face size (within noise).
+
+Remaining worst cases, which the limits are there for: a cell crowded with faces, for example many concentric shells, still costs time quadratic in the faces of that cell (49,632 faces took 10 s and exceed the default pair limit); a crossing pair costs about 35 microseconds, so a mesh of mostly crossing triangles is the slowest case per pair; and the analysis is pure Python, so a 50,000-face model still takes seconds and a 500,000-face model is out of reach (it exceeds `max_faces`, and the result is `indeterminate`, not "clean"). The defaults (100,000 faces, 500,000 pairs) bound a run to well under a minute. Nothing here scales without limit.
 
 ### Numerical tolerance policy
 
