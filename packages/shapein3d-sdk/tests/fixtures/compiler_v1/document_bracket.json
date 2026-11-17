@@ -1,0 +1,66 @@
+{
+  "ir_version": 1,
+  "coordinate_convention": "shapein3d_rh_z_up_v1",
+  "unit": "mm",
+  "nodes": [
+    {
+      "id": "plate",
+      "annotation": {
+        "label": "base plate",
+        "source": null
+      },
+      "op": "box",
+      "size_x": 60.0,
+      "size_y": 40.0,
+      "size_z": 8.0
+    },
+    {
+      "id": "plate_on_floor",
+      "annotation": null,
+      "op": "translate",
+      "input": "plate",
+      "offset": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 4.0
+      }
+    },
+    {
+      "id": "bore",
+      "annotation": null,
+      "op": "cylinder",
+      "radius": 5.0,
+      "height": 20.0
+    },
+    {
+      "id": "bore_tilted",
+      "annotation": null,
+      "op": "rotate",
+      "input": "bore",
+      "axis": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "angle": 0.25
+    },
+    {
+      "id": "bracket",
+      "annotation": null,
+      "op": "boolean",
+      "operation": "difference",
+      "inputs": [
+        "plate_on_floor",
+        "bore_tilted"
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "name": "part",
+      "node": "bracket",
+      "representation": "solid"
+    }
+  ],
+  "name": "bracket"
+}

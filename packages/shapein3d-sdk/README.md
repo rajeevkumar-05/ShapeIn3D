@@ -26,6 +26,7 @@ Implemented:
 - `shapein3d.geometry` also checks meshes itself, in pure Python: `analyze_integrity` reports structural, topological and geometric findings with levels and severities, `analyze_self_intersections` finds triangles that cross, overlap or touch with exact arithmetic, `check_operation_readiness` says whether a mesh meets the requirements of one operation, and `mesh_signed_volume` measures volume without an engine. Nothing is repaired, and there is no single "is valid" flag (described [below](#geometry-integrity)).
 - `shapein3d.geometry` simplifies meshes without any optional dependency: `QuadricSimplificationKernel` reduces the face count by constrained quadric edge collapse while keeping the topology, and optionally the boundary and sharp feature edges, of the input; `run_mesh_simplification` simplifies through any simplification kernel and returns the result only if the SDK's own independent quality assessment (`assess_simplification`, `measure_surface_deviation`) passes (described [below](#mesh-simplification)).
 - `shapein3d.geometry` repairs a defined set of mesh defects without any optional dependency: `DeterministicRepairKernel` applies exactly the requested `MeshRepairAction` values (welding, duplicate and degenerate removal, vertex splitting, winding and orientation fixes, bounded hole filling) without moving any coordinate, and refuses what the input cannot justify; `assess_mesh_repair` previews each action without changing anything, and `run_mesh_repair` returns a result only after auditing and validating it with SDK code (described [below](#mesh-repair)).
+- `shapein3d.compiler` provides the geometry compiler foundation: `GeometryDocument`, a typed intermediate representation of primitives, geometry references, transforms and Boolean operations, and `compile_geometry`, which validates its graph, types and parameters and returns an immutable, deterministically ordered `ExecutionPlan` with a SHA-256 digest. It plans geometry and does not execute it (described [below](#geometry-compiler)).
 - `shapein3d.assets` and `shapein3d.versioning` provide asset and revision contracts only: asset, revision and content identity, metadata, append-only revision history, `compute_content_digest()`, `read_verified_asset()` and `append_revisions()` (described [below](#assets-and-versioning)). They store nothing.
 
 Not yet implemented:
@@ -37,7 +38,7 @@ Not yet implemented:
 - Storage of assets and revision histories.
 - All detection, calibration and measurement algorithms, and geometry algorithms other than the mesh transform and Boolean operations of the optional adapter and the SDK's own mesh simplification and repair (no file formats or solids, and no repair of non-manifold edges or self-intersections).
 
-Apart from the media inputs that upload ingestion creates, the image renditions that image preparation creates, the `AnalysisResult` that `detect_image()` builds from a provider response (targets, detections, candidates, review requests and a detection operation), the checkpoints that `apply_reviews()` returns (reviews, replacements and a review operation), and the first checkpoint that `DetectionWorkflow.start()` returns, nothing in the SDK produces contract data yet. Every module listed under [Module organization](#module-organization) other than `core`, `contracts`, `ingestion`, `providers`, `intelligence`, `checkpoints`, `workflows`, `assets` and `versioning` is still empty scaffolding. `geometry` holds the mesh representation, the kernel protocols and the pure-Python simplification and repair kernels, and its `adapters` package holds one optional kernel that needs the `geometry-mesh` extra. `providers` defines the provider boundary only; it contains no provider (see [Providers](#providers)).
+Apart from the media inputs that upload ingestion creates, the image renditions that image preparation creates, the `AnalysisResult` that `detect_image()` builds from a provider response (targets, detections, candidates, review requests and a detection operation), the checkpoints that `apply_reviews()` returns (reviews, replacements and a review operation), and the first checkpoint that `DetectionWorkflow.start()` returns, nothing in the SDK produces contract data yet. Every module listed under [Module organization](#module-organization) other than `core`, `contracts`, `ingestion`, `providers`, `intelligence`, `checkpoints`, `workflows`, `assets`, `versioning`, `geometry` and `compiler` is still empty scaffolding. `geometry` holds the mesh representation, the kernel protocols and the pure-Python simplification and repair kernels, and its `adapters` package holds one optional kernel that needs the `geometry-mesh` extra. `providers` defines the provider boundary only; it contains no provider (see [Providers](#providers)).
 
 ## Contracts
 
@@ -1735,6 +1736,151 @@ The kernel has no randomness: groups are represented by their lowest index, sets
 - Pure Python: tens of thousands of faces take seconds, and the preview runs about ten repairs.
 - Only the Windows x64 and Python 3.12 combination was tested.
 
+## Geometry compiler
+
+`shapein3d.compiler` turns a structured description of geometry into a validated, deterministic execution plan. The description is a `GeometryDocument` in the geometry intermediate representation (IR): typed nodes for primitives, references to stored geometry, transforms and Boolean operations, connected by node ids, with named outputs. `compile_geometry` checks the document, its graph, its types and its parameters, orders the nodes and returns an immutable `ExecutionPlan` identified by a SHA-256 digest.
+
+The compiler produces a plan; it does not execute it. Nothing here builds a mesh or a solid, tessellates a primitive, renders anything or calls a geometry engine, and the compiler cannot produce a finished 3D model yet. Executing a plan belongs to a later geometry backend. The package depends only on `shapein3d.core`, `shapein3d.contracts` and the standard library (plus Pydantic), imports no NumPy, Trimesh, Manifold3D or Pillow, evaluates no expression and reads no file or network resource.
+
+### Usage
+
+```python
+from shapein3d.compiler import (
+    BooleanNode,
+    BoxNode,
+    CylinderNode,
+    DiagnosticCode,
+    GeometryDocument,
+    OutputSelection,
+    TranslateNode,
+    compile_geometry,
+)
+from shapein3d.contracts import Vector3D
+
+# A 40 x 20 x 10 mm box moved up so it sits on the XY plane, with a vertical bore cut through it.
+document = GeometryDocument.create(
+    nodes=[
+        BoxNode(id="block", size_x=40, size_y=20, size_z=10),  # centred on the origin
+        TranslateNode(id="block_on_floor", input="block", offset=Vector3D(x=0, y=0, z=5)),
+        CylinderNode(id="bore", radius=4, height=30),  # along Z, centred on the origin
+        BooleanNode(id="part", operation="difference", inputs=("block_on_floor", "bore")),
+    ],
+    outputs=[OutputSelection(name="part", node="part", representation="solid")],
+)
+
+result = compile_geometry(document)
+assert result.succeeded and result.diagnostics == ()
+plan = result.plan_or_raise()
+
+# The steps are in a deterministic order: every input comes before the step that uses it.
+assert [step.node_id for step in plan.steps] == ["block", "block_on_floor", "bore", "part"]
+assert plan.step_for("part").inputs == (1, 2)
+assert plan.dependencies("part") == ("block", "block_on_floor", "bore")
+assert plan.unit == "mm" and plan.coordinate_convention == "shapein3d_rh_z_up_v1"
+
+# The same document always gives the same digest, also from its JSON form.
+assert compile_geometry(document.model_dump_json()).plan_or_raise().digest == plan.digest
+
+# Problems are reported as structured diagnostics; no plan is produced.
+broken = GeometryDocument.create(
+    nodes=[TranslateNode(id="moved", input="missing", offset=Vector3D(x=1, y=0, z=0))],
+    outputs=[OutputSelection(name="out", node="moved")],
+)
+failed = compile_geometry(broken)
+assert failed.plan is None
+(error,) = failed.errors
+assert error.code is DiagnosticCode.MISSING_DEPENDENCY
+assert (error.node_id, error.location, error.related_nodes) == ("moved", ("nodes", 0, "input"), ("missing",))
+```
+
+### The intermediate representation
+
+A `GeometryDocument` has `ir_version` (required, `1`), `coordinate_convention` (required, `shapein3d_rh_z_up_v1`), `unit` (default millimetres, always serialized), `nodes`, `outputs` (at least one) and an optional `name`. `GeometryDocument.create(nodes, outputs, ...)` fills in the two fixed fields. Every contract is an immutable `ContractModel`: unknown fields, NaN, infinity, booleans for numbers and numeric strings are rejected, and the JSON form round-trips exactly. The IR is data only: there is no expression language, no code field and no plug-in mechanism.
+
+The conventions are the SDK's: right-handed, +X right, +Y forward, +Z up; every length in the document's `unit`; angles in radians, positive counterclockwise looking from the positive end of the axis. Nothing is converted between units.
+
+| `op` | Node | Parameters and meaning |
+|---|---|---|
+| `box` | `BoxNode` | `size_x`, `size_y`, `size_z`: positive extents. Axis-aligned and centred on the origin. |
+| `sphere` | `SphereNode` | `radius`: positive. Centred on the origin. |
+| `cylinder` | `CylinderNode` | `radius`, `height`: positive. Axis along Z, centred on the origin. |
+| `geometry_ref` | `GeometryRefNode` | `geometry` (a `GeometryRef`), `representation` (`mesh` or `solid`) and `unit` of stored geometry. Declared, not loaded. |
+| `translate` | `TranslateNode` | `input`, `offset` (`Vector3D`, in the document's unit). |
+| `rotate` | `RotateNode` | `input`, `axis` (`Vector3D`, not zero, need not be unit length), `angle` in radians. About the origin. |
+| `scale` | `ScaleNode` | `input`, `factor_x`, `factor_y`, `factor_z`. About the origin. Zero is rejected; a negative factor mirrors and is reported as `mirroring_transform`. |
+| `boolean` | `BooleanNode` | `operation` (`union`, `difference` or `intersection`, the values of `MeshBooleanOperation`) and two or more `inputs`, in order. A difference is the first input minus the others. |
+
+Every node has an `id` (a letter, then up to 63 letters, digits, `_`, `.` or `-`) and an optional `annotation` (`SourceAnnotation`: `label` and `source`, for people and tools). Nodes that consume geometry name their inputs by id. `OutputSelection` names a result (`name`), the node it selects (`node`) and optionally the `representation` the caller expects. Constructing a document checks each node on its own; whether the document is a valid graph is decided by the compiler.
+
+### Validation
+
+`compile_geometry(source, limits=None)` accepts a `GeometryDocument`, a mapping with the same structure, or its JSON as text or bytes. It returns a `CompilationResult`: `plan`, `diagnostics`, `succeeded`, `errors`, `warnings`, and `plan_or_raise()`, which raises `GeometryCompilationError` (a `shapein3d.core.exceptions.ValidationError` carrying `diagnostics`). Invalid documents are reported in the result, never raised; only a wrong argument type raises `TypeError`.
+
+1. **Reading.** JSON larger than `max_serialized_bytes` is rejected before parsing. The IR version is checked first, so a document for another version gives one `unsupported_version` error and is never reinterpreted. Every IR validation problem becomes a diagnostic with its location, for example `('nodes', 2, 'radius')`.
+2. **Graph structure.** Duplicate node ids, duplicate output names, inputs that name no node (`missing_dependency`) and outputs that select no node (`invalid_output_reference`), all reported together. Cycles, including a node that consumes itself, are found with Kahn's algorithm and each is reported once with its members in data-flow order (`circular_dependency`). The algorithms are iterative, so a chain of thousands of nodes cannot overflow the call stack.
+3. **Types and parameters.** Primitives produce `solid`; a reference produces its declared representation; a transform produces its input's. A Boolean whose inputs mix `mesh` and `solid` is a `type_mismatch` (nothing is converted implicitly), and so is an output whose expected representation differs. A reference in another unit is a `unit_mismatch`. Dimensions, translations and scale factors beyond the configured magnitudes are `invalid_parameter`, with the limit named.
+4. **Selection.** Only nodes that some output depends on become steps. Every other node is reported as `unused_node` and listed in `plan.unused_nodes`; it is still validated.
+
+### Diagnostics
+
+Each `CompilerDiagnostic` has a stable `code`, its `category` and `severity` and a fixed `message`, all fixed by the code (`CATALOG`), so an error can never be reported as a warning. It also carries `node_id`, `location` (the field path), `related_nodes`, `limit` (for resource limits) and a short `detail`. No traceback is ever part of a diagnostic; an unexpected internal failure is `compilation_failure` with only the exception's type name. At most `max_diagnostics` are reported, errors first, followed by one `too_many_diagnostics` warning.
+
+| Code | Category | Severity |
+|---|---|---|
+| `invalid_json`, `invalid_ir`, `unsupported_version`, `unsupported_coordinate_convention` | `invalid_ir` | error |
+| `duplicate_node_id`, `duplicate_output_name`, `invalid_output_reference` | `invalid_graph` | error |
+| `missing_dependency` | `missing_dependency` | error |
+| `circular_dependency` | `circular_dependency` | error |
+| `type_mismatch`, `unit_mismatch` | `type_mismatch` | error |
+| `invalid_parameter` | `invalid_parameter` | error |
+| `unsupported_operation` | `unsupported_operation` | error |
+| `resource_limit_exceeded` | `resource_limit` | error |
+| `too_many_diagnostics` | `resource_limit` | warning |
+| `compilation_failure` | `compilation_failure` | error |
+| `unused_node`, `unpinned_reference`, `mirroring_transform`, `repeated_input` | `advisory` | warning |
+
+### Deterministic compilation and the plan
+
+The order of the steps is Kahn's algorithm with the smallest node id first among the ready nodes. It depends only on the graph and the ids: listing the nodes or outputs in another order, adding unused nodes, or changing annotations or the document's name gives the same plan.
+
+An `ExecutionPlan` holds `compiler_version` (`"1"`), `ir_version`, `coordinate_convention`, `unit`, `steps`, `outputs` (sorted by name), `unused_nodes`, `diagnostics` (warnings only; a plan never holds errors) and `digest`. Each `PlanStep` has its `index`, the IR `node` without its annotation, `inputs` as indices of earlier steps, the resolved `representation` and its dependency `depth`. Each `PlanOutput` names the step that produces it. `plan.step_for(node_id)`, `plan.output(name)` and `plan.dependencies(node_id)` read it. The plan holds no Python function, source code or engine object.
+
+`digest` is the SHA-256 of `canonical_plan_json(plan)`: sorted-key JSON without spaces, of `digest_version`, `compiler_version`, `ir_version`, `coordinate_convention`, `unit`, every step (index, node without annotation, inputs, representation) and every output (name, step, representation). It excludes annotations, the document's name, the warnings, unused nodes and the order of nodes and outputs in the document. Renaming a node, changing a parameter, the unit, the order of a node's inputs or the compiler version changes it. Equivalent graphs with different node ids get different digests: the compiler does not detect semantic equivalence. `ExecutionPlan` recomputes the digest and checks the step order whenever it is built, so a plan whose content and digest disagree cannot be loaded.
+
+### Limits
+
+`CompilerLimits` counts work and size, never time, so results do not depend on the machine. Reaching a limit is a `resource_limit_exceeded` error naming the limit, and nothing is compiled.
+
+| Field | Default | Bounds |
+|---|---|---|
+| `max_serialized_bytes` | 8,388,608 | Size of a JSON source, in bytes. |
+| `max_nodes` | 10,000 | Nodes in a document (also checked before a mapping or JSON source is validated). |
+| `max_edges` | 50,000 | Input references over all nodes. |
+| `max_outputs` | 256 | Outputs. |
+| `max_boolean_inputs` | 256 | Inputs of one Boolean node. |
+| `max_depth` | 1,000 | The longest dependency chain, in nodes. |
+| `max_length` | 1e9 | Primitive dimensions and translation components, in the document's unit. |
+| `min_scale_factor`, `max_scale_factor` | 1e-9, 1e9 | Absolute scale factors. |
+| `max_work` | 5,000,000 | Graph steps of one compilation. |
+| `max_diagnostics` | 100 | Diagnostics reported. |
+
+### Versioning
+
+`IR_VERSION` is `1`, and `SUPPORTED_IR_VERSIONS` is `{1}`. A document must state its version, because `ir_version` has no default; any other value, including `true` or `1.0`, is `unsupported_version`. `COMPILER_VERSION` is `"1"` and changes whenever the same document could compile to a different plan; a plan from another compiler version is rejected when it is loaded. `PLAN_DIGEST_VERSION` versions the canonical form. The serialized forms are pinned by golden fixtures in `tests/fixtures/compiler_v1`. Nothing is stored: persisting documents and plans is the application's job.
+
+### Why compilation and execution are separate
+
+A plan can be validated, compared, cached by digest, reviewed and stored without running a geometry engine, and the same plan can later be executed by different backends (a mesh engine, a solid modeller) without the description changing. Errors in a description are found before any expensive or engine-specific work starts, and an executor can trust that every step's inputs exist, come earlier and have the declared kind.
+
+### Not supported yet
+
+- Executing plans: no meshes, solids or files are produced, and primitives are not tessellated.
+- Other primitives (cones, tori, extrusions, sketches), fillets, chamfers, patterns and arbitrary matrix transforms.
+- Expressions, parameters shared between nodes, and loops; every value is a literal.
+- Loading or checking referenced geometry: a `geometry_ref` is type-checked from its declaration only.
+- Mesh and solid conversion: inputs of different representations cannot be combined.
+- Semantic equivalence: graphs that mean the same thing with different ids have different digests.
+
 ## Installation
 
 From the repository root, inside the project virtual environment:
@@ -1766,7 +1912,7 @@ The public import namespace is `shapein3d`. Source code lives under `src/shapein
 | `ingestion` | Turning uploaded media into media input contracts (upload ingestion implemented; URL fetching, image decoding and video probing are not) |
 | `intelligence` | Analysis of inputs and design intent (image preparation, with the optional `images` extra, and media reading and verification, normalization of provider detection output, and single-image detection with `detect_image()` implemented; the resumable detection workflow, review handling and any real provider adapter are not) |
 | `providers` | Provider-neutral request and response types, the provider errors and the `ObjectDetector` protocol. Applications supply the concrete adapters; the SDK contains no vendor adapter (see [Providers](#providers)). |
-| `compiler` | Translating analyzed intent into parametric model definitions |
+| `compiler` | The geometry compiler: the geometry IR (`GeometryDocument`), graph, type and parameter validation, and deterministic `ExecutionPlan`s (implemented; executing plans is not, see [Geometry compiler](#geometry-compiler)) |
 | `geometry` | Creating and measuring 3D geometry. `Mesh3D`, mesh validation, topology and integrity analysis, the geometry-kernel protocols, mesh simplification (`QuadricSimplificationKernel`) and mesh repair (`DeterministicRepairKernel`) are implemented; Booleans need the optional adapter, and there is no file format (see [Meshes and geometry kernels](#meshes-and-geometry-kernels) and [Mesh simplification](#mesh-simplification)). The 3D value contracts it consumes live in `contracts`. |
 | `verification` | Checking generated geometry against requirements |
 | `checkpoints` | Moving a saved workflow state forward (`apply_reviews()` and its errors implemented) |

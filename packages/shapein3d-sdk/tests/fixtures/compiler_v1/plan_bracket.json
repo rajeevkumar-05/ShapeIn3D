@@ -1,0 +1,107 @@
+{
+  "compiler_version": "1",
+  "ir_version": 1,
+  "coordinate_convention": "shapein3d_rh_z_up_v1",
+  "unit": "mm",
+  "steps": [
+    {
+      "index": 0,
+      "node": {
+        "id": "bore",
+        "annotation": null,
+        "op": "cylinder",
+        "radius": 5.0,
+        "height": 20.0
+      },
+      "inputs": [],
+      "representation": "solid",
+      "depth": 1
+    },
+    {
+      "index": 1,
+      "node": {
+        "id": "bore_tilted",
+        "annotation": null,
+        "op": "rotate",
+        "input": "bore",
+        "axis": {
+          "x": 1.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "angle": 0.25
+      },
+      "inputs": [
+        0
+      ],
+      "representation": "solid",
+      "depth": 2
+    },
+    {
+      "index": 2,
+      "node": {
+        "id": "plate",
+        "annotation": null,
+        "op": "box",
+        "size_x": 60.0,
+        "size_y": 40.0,
+        "size_z": 8.0
+      },
+      "inputs": [],
+      "representation": "solid",
+      "depth": 1
+    },
+    {
+      "index": 3,
+      "node": {
+        "id": "plate_on_floor",
+        "annotation": null,
+        "op": "translate",
+        "input": "plate",
+        "offset": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 4.0
+        }
+      },
+      "inputs": [
+        2
+      ],
+      "representation": "solid",
+      "depth": 2
+    },
+    {
+      "index": 4,
+      "node": {
+        "id": "bracket",
+        "annotation": null,
+        "op": "boolean",
+        "operation": "difference",
+        "inputs": [
+          "plate_on_floor",
+          "bore_tilted"
+        ]
+      },
+      "inputs": [
+        3,
+        1
+      ],
+      "representation": "solid",
+      "depth": 3
+    }
+  ],
+  "outputs": [
+    {
+      "name": "part",
+      "node_id": "bracket",
+      "step": 4,
+      "representation": "solid"
+    }
+  ],
+  "unused_nodes": [],
+  "diagnostics": [],
+  "digest": {
+    "algorithm": "sha256",
+    "value": "a8134326f5b09481fc1fd4bb20ff6d279447adb3627906c46a2936c7d5cd9694"
+  }
+}
