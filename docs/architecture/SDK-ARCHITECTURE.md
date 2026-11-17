@@ -1,0 +1,80 @@
+# SDK architecture
+
+This document describes the SDK in `packages/shapein3d-sdk` as implemented. The import rules below are enforced by `tests/test_import_boundaries.py`, which parses the source with `ast`.
+
+## Layers
+
+| Layer | Packages | Role |
+|---|---|---|
+| 0. Foundations | `core`, `contracts` | Exceptions, configuration, logging; immutable Pydantic contracts (`ContractModel`), including the 3D value contracts and the coordinate convention (right-handed, +Z up, millimetres, radians). Import no other SDK package. |
+| 1. Domain services | `ingestion`, `providers`, `checkpoints`, `assets`, `versioning`, `compiler`, `geometry` | Each uses layer 0 only. `ingestion` turns uploaded bytes into media contracts. `providers` defines the detector protocol and its validation. `checkpoints` applies reviews. `assets` and `versioning` hold identity and history contracts and pure functions. `compiler` turns a `GeometryDocument` into a deterministic `ExecutionPlan`. `geometry` holds `Mesh3D`, tessellation, kernels, integrity analysis, simplification, repair and mesh readers. |
+| 2. Services that build on layer 1 | `intelligence`, `verification`, `exporters`, `executor` | `intelligence` uses `providers`. `verification` and `exporters` use `geometry`. `executor` joins the compiler to geometry and uses `assets` for geometry references. |
+| 3. Workflows | `workflows` | `DetectionWorkflow` (providers, intelligence, checkpoints) and `GeometryGenerationWorkflow` (compiler, executor, geometry, verification, exporters). Nothing imports `workflows`. |
+
+Applications (PartScout, SpaceFit), the API and the command-line packages are outside the SDK and are not imported by it.
+
+## Dependency table
+
+Rows import columns. "x" means allowed. A package may always import itself.
+
+| | core | contracts | providers | intelligence | checkpoints | compiler | geometry | assets | verification | exporters | executor |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| core | | | | | | | | | | | |
+| contracts | | | | | | | | | | | |
+| ingestion | x | x | | | | | | | | | |
+| providers | x | x | | | | | | | | | |
+| intelligence | x | x | x | | | | | | | | |
+| checkpoints | x | x | | | | | | | | | |
+| compiler | x | x | | | | | | | | | |
+| geometry | x | x | | | | | | | | | |
+| assets | x | x | | | | | | | | | |
+| versioning | x | x | | | | | | | | | |
+| verification | x | x | | | | | x | | | | |
+| exporters | x | x | | | | | x | | | | |
+| executor | x | x | | | | x | x | x | | | |
+| workflows | x | x | x | x | x | x | x | | x | x | x |
+
+The compiler never imports geometry or the executor, so planning has no geometry dependency. Verification and exporters never import the compiler or the executor.
+
+## Third-party dependencies
+
+| Dependency | Where | Required |
+|---|---|---|
+| `pydantic` (>=2,<3) | `contracts` and everything that builds contracts | Yes |
+| `idna` (>=3.19,<4) | `contracts` (URL host validation) | Yes |
+| `Pillow` (>=13,<14) | `intelligence/images.py` only, imported inside functions | Extra `images` |
+| `trimesh` (>=5.2.1,<6), `manifold3d` (>=3.5.5,<4), `numpy` (>=1.26,<3) | `geometry/adapters/_engines.py` only, imported inside functions | Extra `geometry-mesh` |
+
+Importing the SDK never imports an optional dependency; the distribution smoke script checks this in a fresh environment. The choice of Trimesh and Manifold3D is explained in [ADR-001](ADR-001-geometry-technology-selection.md).
+
+## Data flow of geometry generation
+
+```text
+GeometryDocument / mapping / JSON
+        |  compile_geometry          (compiler: validation, limits, digest)
+        v
+ExecutionPlan
+        |  execute_plan              (executor: closed operation table, kernels, resolver)
+        v
+ExecutionResult (Mesh3D + digest + provenance, or diagnostics only)
+        |  verify_mesh               (verification: integrity and VerificationSpec)
+        v
+VerificationReport per output
+        |  export_mesh / sink        (exporters: STL, OBJ, PLY, GLB; read-back check)
+        v
+GenerationResult (bytes, reports, or a structured failure)
+```
+
+Every stage returns a structured failure instead of raising for expected problems, and nothing is exported after a failure.
+
+## Design rules
+
+- Synchronous only; no `async`, no dynamic import, no `eval` or `exec` in the SDK.
+- No file or network access inside the SDK. Applications supply readers, sinks, resolvers and kernels.
+- Fixed-text error messages that never contain caller data.
+- Contracts are immutable and reject unknown fields, NaN and infinity.
+- Output is deterministic for the same inputs, kernels, settings and platform.
+
+## Known limitations
+
+See the "Known limitations" section of the [SDK README](../../packages/shapein3d-sdk/README.md) and [SDK_ROADMAP.md](../development/SDK_ROADMAP.md).

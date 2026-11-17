@@ -6,7 +6,7 @@ Rather than building isolated 3D functionality into individual applications, Sha
 
 The platform aims to bring together 3D geometry processing, intelligent object detection, image and asset ingestion, provenance tracking, workflow management, validation, verification and export capabilities.
 
-> **Project status: early development (SDK version 0.1.0).** The intelligence foundation of the SDK is implemented and tested: image-based object detection with human review, provenance and resumable checkpoints. Asset and versioning contracts exist as data and pure functions, with no storage. The 3D geometry, compiler, verification and export modules, and both applications, are **planned and not yet implemented**. See [Current implementation status](#current-implementation-status).
+> **Project status: early development (SDK version 0.1.0).** The SDK is implemented and tested for two workflows: image-based object detection with human review, provenance and resumable checkpoints, and parametric geometry generation (geometry document, compiler, plan executor, mesh verification and STL, OBJ, PLY and GLB export). Asset and versioning contracts exist as data and pure functions, with no storage. The two applications, the API and the command-line packages are **planned and not yet implemented**. See [Current implementation status](#current-implementation-status).
 
 ## Contents
 
@@ -44,24 +44,28 @@ This section describes what exists in the repository today. Planned architecture
 - **Provider-neutral interfaces and provider boundary.** An `ObjectDetector` protocol, strictly validated request and response types, and safe provider errors. **No real provider adapter exists yet**; the tests use a scripted fake.
 - **Single-image detection pipeline.** `detect_image()` verifies stored media, prepares the image (with the optional Pillow dependency), calls a detector once, normalizes and validates its response, applies a confidence policy and returns a validated `AnalysisResult`. The image preparation and media-verification code live in the `intelligence` package.
 - **Checkpoint and review functionality.** `apply_reviews()` applies batches of human reviews, with replacement records, atomically and idempotently, and keeps the history append-only.
+- **Geometry.** An SDK-owned triangle mesh (`Mesh3D`), tessellation of boxes, spheres and cylinders, a pure-Python transform kernel, mesh digests and measurements, STL, OBJ and PLY readers, integrity and self-intersection analysis, quadric simplification and deterministic repair. Mesh Booleans use the optional `geometry-mesh` extra (Trimesh and Manifold3D) and fail with a structured error without it.
+- **Compiler.** `compile_geometry()` validates a `GeometryDocument` (primitives, transforms, Booleans, geometry references) and returns a deterministic `ExecutionPlan` with a SHA-256 digest. It never executes anything and never runs generated code.
+- **Executor.** `execute_plan()` runs a plan with a closed operation table, limits, provenance and structured diagnostics, and returns no partial result on failure.
+- **Verification.** `verify_mesh()` checks integrity and dimensions against a `VerificationSpec` with explicit tolerances and units. A check that cannot be decided is reported as `not_run`, never as passed.
+- **Exporters.** `export_mesh()` and `export_mesh_to_sink()` write STL, OBJ, PLY and GLB bytes with limits, explicit units, deterministic output and read-back verification.
+- **Generation workflow.** `GeometryGenerationWorkflow` joins compile, execute, verify and export and returns one structured `GenerationResult`.
 
 ### Partially implemented
 
 - **Ingestion.** Upload ingestion is implemented: images, videos and documents are accepted, their type is detected from the bytes, size limits are enforced and a SHA-256 digest is recorded. It does **not** yet fetch media from URLs, decode video or scan for malware. Image preparation is implemented separately, in `intelligence`.
-- **Workflows.** `DetectionWorkflow` supports `start()` and `resume()` for one image per run. No other workflow exists.
+- **Workflows.** `DetectionWorkflow` (one image per run, `start()` and `resume()`) and `GeometryGenerationWorkflow` are implemented. They are independent; the application combines them. There is no workflow that interprets a design from an image or text (planned, needs an owner decision).
 - **Assets and versioning.** Contracts for asset, revision and content identity, an append-only revision history and verified reads are implemented. Nothing stores assets or histories yet.
-- **3D geometry foundations.** Value contracts for 3D vectors, affine transforms, bounding boxes, geometry references and geometry metadata exist, with a documented coordinate convention (right-handed, +Z up, millimetres, radians). There is no mesh, solid, file loader or geometry engine yet.
+- **Geometry limits.** Geometry is triangle meshes only. There are no solids or STEP files (planned, needs an owner decision). Mesh Booleans need the optional `geometry-mesh` extra. Curved primitives are tessellated, so sphere and cylinder coordinates can differ in the last bits between platforms. GLB exports keep the SDK's +Z-up frame and are not converted to the glTF Y-up convention.
+- **Providers.** The provider interface and its validation exist. No real vendor adapter is shipped.
 
 ### Planned (scaffolded)
 
-- **Geometry processing.**
-- **Compiler.**
-- **Verification.**
-- **Exporters.**
 - **PartScout application.**
 - **SpaceFit application.**
+- **API and command-line packages.**
 
-The packages for geometry, compiler, verification and exporters exist as empty placeholders. The two applications are placeholders, not products. The same is true of the API and command-line packages.
+The two applications, the API package and the command-line package are placeholders, not products. They are outside the scope of the SDK.
 
 ## Core architecture
 
@@ -73,13 +77,13 @@ The SDK is organized into independent, reusable modules. The import rules betwee
 | **Ingestion** (`ingestion`) | Input media and asset preparation | Partially implemented |
 | **Intelligence** (`intelligence`) | AI-powered detection and analysis | Implemented for single-image detection |
 | **Providers** (`providers`) | Interchangeable AI and processing providers | Boundary implemented; no real adapters |
-| **Geometry** (`geometry`) | 3D geometry representation and processing | Planned (scaffolded) |
-| **Workflows and Checkpoints** (`workflows`, `checkpoints`) | Structured, resumable processing workflows | Checkpoints implemented; workflows partially implemented |
+| **Geometry** (`geometry`) | 3D mesh representation and processing | Implemented (Booleans need the optional extra) |
+| **Workflows and Checkpoints** (`workflows`, `checkpoints`) | Structured, resumable processing workflows | Implemented (detection and geometry generation) |
 | **Assets and Versioning** (`assets`, `versioning`) | Asset management and version tracking | Contracts implemented; no storage |
-| **Compiler and Verification** (`compiler`, `verification`) | Validation and transformation of 3D representations | Planned (scaffolded) |
-| **Exporters** (`exporters`) | Exporting processed results into supported formats | Planned (scaffolded) |
+| **Compiler, Executor and Verification** (`compiler`, `executor`, `verification`) | Planning, running and checking 3D designs | Implemented |
+| **Exporters** (`exporters`) | Exporting processed results into supported formats | Implemented (STL, OBJ, PLY, GLB) |
 
-Dependencies point in one direction. `core` and `contracts` import no other SDK module. `ingestion`, `providers` and `checkpoints` use only those two. `intelligence` also uses `providers`. `workflows` composes `providers`, `intelligence` and `checkpoints`. No SDK module imports an application.
+Dependencies point in one direction. `core` and `contracts` import no other SDK module. `ingestion`, `providers`, `checkpoints`, `assets`, `versioning`, `compiler` and `geometry` use only those two. `intelligence` also uses `providers`. `verification` and `exporters` also use `geometry`. `executor` uses `compiler`, `geometry` and `assets`. `workflows` composes all of the above. No SDK module imports an application. The full table is in [docs/architecture/SDK-ARCHITECTURE.md](docs/architecture/SDK-ARCHITECTURE.md).
 
 ## Planned applications
 
@@ -116,10 +120,11 @@ ShapeIn3D/
 ├── packages/
 │   ├── shapein3d-sdk/        The SDK (implemented as described above)
 │   │   ├── src/shapein3d/    core, contracts, ingestion, providers, intelligence,
-│   │   │                     checkpoints, workflows, assets, versioning (implemented or partial);
-│   │   │                     geometry, compiler,
-│   │   │                     verification, exporters (empty placeholders)
+│   │   │                     checkpoints, workflows, assets, versioning, geometry,
+│   │   │                     compiler, executor, verification, exporters
 │   │   ├── tests/            Automated tests for the SDK
+│   │   ├── scripts/          Distribution checks (verify_distribution.py, distribution_smoke.py)
+│   │   ├── benchmarks/       Geometry benchmarks
 │   │   ├── pyproject.toml
 │   │   └── README.md         SDK documentation
 │   ├── shapein3d-api/        Placeholder (empty files)
@@ -127,8 +132,10 @@ ShapeIn3D/
 ├── apps/
 │   ├── partscout/            Placeholder
 │   └── spacefit/             Placeholder
-├── docs/                     Licence provenance audit; other folders are placeholders
-├── examples/                 Placeholders
+├── docs/                     architecture/ (ADR-001, SDK-ARCHITECTURE), development/ (SDK_ROADMAP),
+│                             licence provenance audit; api, sdk and user-guides are placeholders
+├── examples/                 parametric-model-generation/generate_bracket.py (runnable);
+│                             the other example folders are placeholders
 ├── infrastructure/           Placeholders
 ├── scripts/                  Placeholder
 ├── shared/                   Placeholders
@@ -136,40 +143,66 @@ ShapeIn3D/
 └── .kiro/                    Kiro workspace configuration and one earlier specification
 ```
 
-The folders under `docs/` (`api`, `architecture`, `development`, `sdk`, `user-guides`) are placeholders. The root `pyproject.toml` and `docker-compose.yml` are currently empty.
+The folders `docs/api`, `docs/sdk` and `docs/user-guides` are placeholders. The root `pyproject.toml` and `docker-compose.yml` are currently empty.
 
 ## Getting started
 
-Only the SDK can be installed and used today. It requires **Python 3.12 or later**. These commands are the ones documented in the [SDK README](packages/shapein3d-sdk/README.md#installation), run from the repository root in PowerShell.
+Only the SDK can be installed and used today. It requires **Python 3.12 or later**. Run the commands from the repository root. Create a virtual environment named `.venv` with Python 3.12 or later (for example with `python -m venv .venv`), then install the SDK in editable mode.
 
-Create a virtual environment named `.venv` with Python 3.12 or later (for example with `python -m venv .venv`), then install the SDK in editable mode:
+Linux and macOS:
+
+```bash
+.venv/bin/python -m pip install -e packages/shapein3d-sdk
+```
+
+Windows (PowerShell):
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -e .\packages\shapein3d-sdk
 ```
 
-Image preparation needs Pillow, which is an optional dependency installed with the `images` extra:
+Optional extras (Linux and macOS shown; on Windows use the interpreter path above and quote the same extra names):
 
-```powershell
-.\.venv\Scripts\python.exe -m pip install -e ".\packages\shapein3d-sdk[images]"
+```bash
+.venv/bin/python -m pip install -e "packages/shapein3d-sdk[images]"         # image preparation (Pillow)
+.venv/bin/python -m pip install -e "packages/shapein3d-sdk[geometry-mesh]"  # mesh Booleans (Trimesh, Manifold3D)
 ```
 
-Without the extra, the SDK installs and imports normally. The default image preparation, and `detect_image()` when it uses it, are the only features that need Pillow. An application can supply its own image preparer instead.
+Without the extras the SDK installs and imports normally. Image preparation needs `images`, and mesh Booleans need `geometry-mesh`. Everything else, including primitives, transforms, compilation, execution without Booleans, verification and export, works without them. An application can supply its own image preparer or Boolean kernel instead.
 
-To run the SDK tests:
+To run the SDK tests (they need `pytest`, which is not an SDK dependency: `pip install pytest`). Tests that need an extra skip when it is missing.
 
-```powershell
-cd packages\shapein3d-sdk
-..\..\.venv\Scripts\python.exe -B -W error::DeprecationWarning -m unittest discover -s tests
+```bash
+cd packages/shapein3d-sdk
+../../.venv/bin/python -W error::DeprecationWarning -m pytest -q
 ```
 
-Examples of using the detection workflow, the checkpoint API and the provider boundary are in the SDK README: [Detection workflow](packages/shapein3d-sdk/README.md#detection-workflow), [Checkpoints](packages/shapein3d-sdk/README.md#checkpoints) and [Providers](packages/shapein3d-sdk/README.md#providers).
+The tests are written with `unittest`, so the standard runner also works: `python -B -W error::DeprecationWarning -m unittest discover -s tests` (on Windows: `..\..\.venv\Scripts\python.exe`).
+
+To build the wheel and check it in fresh environments with and without the extra (needs `pip install build` and network access):
+
+```bash
+cd packages/shapein3d-sdk
+../../.venv/bin/python scripts/verify_distribution.py
+```
+
+To generate an example part (needs the `geometry-mesh` extra):
+
+```bash
+.venv/bin/python examples/parametric-model-generation/generate_bracket.py
+```
+
+Examples of using the detection workflow, the generation workflow, the checkpoint API and the provider boundary are in the SDK README: [Detection workflow](packages/shapein3d-sdk/README.md#detection-workflow), [Generation workflow](packages/shapein3d-sdk/README.md#generation-workflow), [Checkpoints](packages/shapein3d-sdk/README.md#checkpoints) and [Providers](packages/shapein3d-sdk/README.md#providers).
 
 ## Documentation
 
 | Document | Contents |
 |---|---|
-| [packages/shapein3d-sdk/README.md](packages/shapein3d-sdk/README.md) | Full SDK documentation: contracts, ingestion, providers, image preparation, the detection workflow, checkpoints, installation and module organization |
+| [packages/shapein3d-sdk/README.md](packages/shapein3d-sdk/README.md) | Full SDK documentation: contracts, ingestion, providers, image preparation, the detection and generation workflows, geometry, compiler, executor, verification, exporters, checkpoints, installation, module organization and known limitations |
+| [docs/architecture/SDK-ARCHITECTURE.md](docs/architecture/SDK-ARCHITECTURE.md) | Module layers and the dependency table |
+| [docs/architecture/ADR-001-geometry-technology-selection.md](docs/architecture/ADR-001-geometry-technology-selection.md) | Why Trimesh and Manifold3D were chosen |
+| [docs/development/SDK_ROADMAP.md](docs/development/SDK_ROADMAP.md) | Module status, evidence, test counts and commits |
+| [examples/parametric-model-generation](examples/parametric-model-generation/generate_bracket.py) | Runnable example: a parametric bracket compiled, executed, verified and exported to STL |
 
 ## Development and contributing
 

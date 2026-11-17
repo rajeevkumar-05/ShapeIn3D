@@ -21,7 +21,7 @@ Implemented:
 - `shapein3d.checkpoints` provides `apply_reviews()`: it applies a batch of reviews, with their replacement records, to a `WorkflowCheckpoint`, all or nothing, and returns the next checkpoint (described [below](#checkpoints)).
 - `shapein3d.workflows` provides `DetectionWorkflow`: `start()` detects objects in one image and returns the first checkpoint, and `resume()` applies reviews to a checkpoint (described [below](#detection-workflow)).
 - `shapein3d.contracts` also provides the foundational 3D value contracts `Vector3D`, `Transform3D`, `BoundingBox3D`, `GeometryRef` and `GeometryMetadata`, with a documented coordinate convention (right-handed, +Z up, millimetres, radians). They are value contracts only, not a geometry engine (described [below](#3d-geometry-values)).
-- `shapein3d.geometry` provides the SDK-owned in-memory triangle mesh `Mesh3D`, optional mesh validation and topology analysis, and the protocols, capability model, typed requests and guarded calls that geometry kernels implement. It reads STL, OBJ and PLY from bytes ([Reading mesh files](#reading-mesh-files)) and writes no file format (described [below](#meshes-and-geometry-kernels)). The SDK has two kernels: the optional `shapein3d.geometry.adapters.TrimeshManifoldKernel`, described next, and the pure-Python `QuadricSimplificationKernel`.
+- `shapein3d.geometry` provides the SDK-owned in-memory triangle mesh `Mesh3D`, optional mesh validation and topology analysis, and the protocols, capability model, typed requests and guarded calls that geometry kernels implement. It reads STL, OBJ and PLY from bytes ([Reading mesh files](#reading-mesh-files)); `shapein3d.exporters` writes them (described [below](#meshes-and-geometry-kernels)). The SDK has two kernels: the optional `shapein3d.geometry.adapters.TrimeshManifoldKernel`, described next, and the pure-Python `QuadricSimplificationKernel`.
 - `shapein3d.geometry.adapters` provides `TrimeshManifoldKernel`, which transforms meshes with Trimesh and computes mesh unions, differences and intersections with Manifold3D. It needs the optional `geometry-mesh` extra, and importing the SDK never imports those libraries. It does not simplify or repair meshes (described [below](#mesh-geometry-engine-adapter)).
 - `shapein3d.geometry` also checks meshes itself, in pure Python: `analyze_integrity` reports structural, topological and geometric findings with levels and severities, `analyze_self_intersections` finds triangles that cross, overlap or touch with exact arithmetic, `check_operation_readiness` says whether a mesh meets the requirements of one operation, and `mesh_signed_volume` measures volume without an engine. Nothing is repaired, and there is no single "is valid" flag (described [below](#geometry-integrity)).
 - `shapein3d.geometry` simplifies meshes without any optional dependency: `QuadricSimplificationKernel` reduces the face count by constrained quadric edge collapse while keeping the topology, and optionally the boundary and sharp feature edges, of the input; `run_mesh_simplification` simplifies through any simplification kernel and returns the result only if the SDK's own independent quality assessment (`assess_simplification`, `measure_surface_deviation`) passes (described [below](#mesh-simplification)).
@@ -29,6 +29,9 @@ Implemented:
 - `shapein3d.compiler` provides the geometry compiler foundation: `GeometryDocument`, a typed intermediate representation of primitives, geometry references, transforms and Boolean operations, and `compile_geometry`, which validates its graph, types and parameters and returns an immutable, deterministically ordered `ExecutionPlan` with a SHA-256 digest. It plans geometry and does not execute it (described [below](#geometry-compiler)).
 - `shapein3d.executor` provides `execute_plan()`: it runs a compiled `ExecutionPlan` step by step and returns output meshes with SHA-256 digests and provenance, or structured diagnostics and no partial result. Boxes, spheres, cylinders and transforms run in pure Python; Booleans need a `mesh_boolean` kernel you supply, such as the optional `TrimeshManifoldKernel` (described [below](#executing-plans)).
 - `shapein3d.geometry` also tessellates boxes, spheres and cylinders (`tessellate_box`, `tessellate_sphere`, `tessellate_cylinder`, with an explicit `TessellationSettings`), transforms meshes without any engine (`DeterministicTransformKernel`) and computes a canonical mesh digest (`mesh_digest`) (described [below](#executing-plans)).
+- `shapein3d.verification` provides `verify_mesh()` and `check_mesh_integrity()`: integrity and dimension checks against a `VerificationSpec` with explicit tolerances and units, and `not_run` for anything that cannot be decided (described [below](#verification)).
+- `shapein3d.exporters` provides `export_mesh()` and `export_mesh_to_sink()` for STL, OBJ, PLY and GLB, with limits, explicit units, deterministic bytes and read-back verification (described [below](#exporting-meshes)).
+- `shapein3d.workflows` also provides `GeometryGenerationWorkflow`, which runs compile, execute, verify and export and returns one `GenerationResult` (described [below](#generation-workflow)).
 - `shapein3d.assets` and `shapein3d.versioning` provide asset and revision contracts only: asset, revision and content identity, metadata, append-only revision history, `compute_content_digest()`, `read_verified_asset()` and `append_revisions()` (described [below](#assets-and-versioning)). They store nothing.
 
 Not yet implemented:
@@ -38,9 +41,24 @@ Not yet implemented:
 - Malware scanning.
 - Contracts for model generation requests.
 - Storage of assets and revision histories.
-- All detection, calibration and measurement algorithms, and geometry algorithms other than the mesh transform and Boolean operations of the optional adapter and the SDK's own mesh simplification and repair (no file formats or solids, and no repair of non-manifold edges or self-intersections).
+- All detection, calibration and image-measurement algorithms.
+- Solids and STEP export, and the repair of non-manifold edges or self-intersections.
+- A real provider adapter (the vendor needs an owner decision) and the interpretation of a design from an image or text into a geometry document.
 
-Apart from the media inputs that upload ingestion creates, the image renditions that image preparation creates, the `AnalysisResult` that `detect_image()` builds from a provider response (targets, detections, candidates, review requests and a detection operation), the checkpoints that `apply_reviews()` returns (reviews, replacements and a review operation), and the first checkpoint that `DetectionWorkflow.start()` returns, nothing in the SDK produces contract data yet. Every module listed under [Module organization](#module-organization) other than `core`, `contracts`, `ingestion`, `providers`, `intelligence`, `checkpoints`, `workflows`, `assets`, `versioning`, `geometry` and `compiler` is still empty scaffolding. `geometry` holds the mesh representation, the kernel protocols and the pure-Python simplification and repair kernels, and its `adapters` package holds one optional kernel that needs the `geometry-mesh` extra. `providers` defines the provider boundary only; it contains no provider (see [Providers](#providers)).
+Modules that produce contract data: upload ingestion (media inputs), image preparation and `detect_image()` (renditions and an `AnalysisResult`), `apply_reviews()` and `DetectionWorkflow` (checkpoints), and the compiler, executor, verification, exporters and `GeometryGenerationWorkflow` (plans, meshes, reports and exports). `providers` defines the provider boundary only; it contains no provider (see [Providers](#providers)). Every module listed under [Module organization](#module-organization) is implemented to the extent stated in its row.
+
+### Known limitations
+
+- No real provider adapter and no design-interpretation workflow; both need owner decisions.
+- No STEP export and no solids; geometry is triangle meshes.
+- Ingestion does not fetch URLs; applications supply bytes.
+- The SDK ships no storage implementation. Applications own storage and supply readers and sinks.
+- GLB exports keep the SDK's right-handed +Z-up frame. The file's `asset.extras.shapein3d` records `axes_converted` as false, so a viewer that assumes glTF's Y-up convention shows the model rotated.
+- Sphere and cylinder vertex coordinates can differ in their last bits between platforms, because they come from the platform's `math` library. Mesh digests of curved shapes are therefore stable on one platform and may differ across platforms.
+- `GenerationResult.model_dump_json()` fails when an export contains bytes that are not valid UTF-8 (binary STL and GLB). Use `model_dump()` and store the bytes separately.
+- Mesh Booleans need the optional `geometry-mesh` extra. Without it they fail with the structured code `kernel_unavailable`.
+- The SDK is synchronous and reads no file or network except through application-supplied readers and sinks.
+- There is no continuous integration, linter or type checker; checks run locally. The `images` and `geometry-mesh` extras were checked on the platforms listed in `pyproject.toml` and ADR-001.
 
 ## Contracts
 
@@ -2351,7 +2369,17 @@ Image preparation needs Pillow, which is optional and is installed with the `ima
 
 Without the extra, the SDK installs and imports normally: importing `shapein3d` or `shapein3d.intelligence` never imports Pillow. Only the default image preparation is unavailable. `prepare_image()` needs the extra, and so does `detect_image()` when it uses its default preparer, because it calls `prepare_image()`. An application that cannot or does not want to install Pillow can still use `detect_image()` by passing its own `image_preparer`, an object whose `prepare(media, data)` returns a valid `PreparedImage` (see [Image preparation](#image-preparation)). Without the extra and without a custom preparer, `detect_image()` raises `IntelligenceError` with code `image_support_unavailable` before any provider call.
 
-Mesh geometry needs NumPy, Trimesh and Manifold3D, which are optional and are installed with the `geometry-mesh` extra (see [Mesh geometry engine adapter](#mesh-geometry-engine-adapter)). Without it, the SDK installs and imports normally and `TrimeshManifoldKernel()` raises `kernel_unavailable`. Mesh simplification and mesh repair need no extra.
+Mesh geometry needs NumPy, Trimesh and Manifold3D, which are optional and are installed with the `geometry-mesh` extra (see [Mesh geometry engine adapter](#mesh-geometry-engine-adapter)). Without it, the SDK installs and imports normally and `TrimeshManifoldKernel()` raises `kernel_unavailable`. Primitives, transforms, compilation, execution without Booleans, verification, export, mesh simplification and mesh repair need no extra.
+
+On Linux and macOS, use the interpreter of your virtual environment, for example `.venv/bin/python -m pip install -e packages/shapein3d-sdk`, and quote the extras, for example `.venv/bin/python -m pip install -e "packages/shapein3d-sdk[geometry-mesh]"`.
+
+### Building and checking the wheel
+
+`scripts/verify_distribution.py` (run from `packages/shapein3d-sdk`, needs `pip install build` and network access) builds the wheel, checks that it contains every subpackage and `py.typed` and no tests or caches, installs it into a fresh virtual environment without extras and runs `scripts/distribution_smoke.py none` (imports every module, then primitives, transform, compile, execute, verify and STL export, and confirms that a Boolean fails with `kernel_unavailable`), then installs it into a second fresh environment with the `geometry-mesh` extra and runs the same smoke with a real Boolean. `tests/test_package_installation.py` runs the smoke and the wheel inspection offline, and runs the whole procedure when `SHAPEIN3D_VERIFY_DISTRIBUTION=1` is set.
+
+### Running the tests
+
+The tests need `pytest` (`pip install pytest`). From `packages/shapein3d-sdk`: `python -W error::DeprecationWarning -m pytest -q`. Tests that need the `geometry-mesh` extra skip when it is missing. The example `examples/parametric-model-generation/generate_bracket.py` needs the extra and is exercised by `tests/test_package_installation.py`.
 
 ## Module organization
 
@@ -2369,7 +2397,7 @@ The public import namespace is `shapein3d`. Source code lives under `src/shapein
 | `geometry` | Creating and measuring 3D geometry. `Mesh3D`, mesh validation, topology and integrity analysis, the geometry-kernel protocols, mesh simplification (`QuadricSimplificationKernel`) and mesh repair (`DeterministicRepairKernel`) are implemented; Booleans need the optional adapter, and there is no file format (see [Meshes and geometry kernels](#meshes-and-geometry-kernels) and [Mesh simplification](#mesh-simplification)). The 3D value contracts it consumes live in `contracts`. |
 | `verification` | Checking meshes: integrity checks and dimension checks against a `VerificationSpec`, with `not_run` for anything that cannot be decided (implemented, see [Verification](#verification)) |
 | `checkpoints` | Moving a saved workflow state forward (`apply_reviews()` and its errors implemented) |
-| `workflows` | End-to-end pipelines that combine the modules above (`DetectionWorkflow` implemented; see [Detection workflow](#detection-workflow)) |
+| `workflows` | End-to-end pipelines that combine the modules above (`DetectionWorkflow` and `GeometryGenerationWorkflow` implemented; see [Detection workflow](#detection-workflow) and [Generation workflow](#generation-workflow)) |
 | `assets` | Asset metadata, content digests and verified reads (contracts and pure functions implemented; no storage) |
 | `versioning` | Append-only revision history with compare-and-swap sequence checks (`append_revisions()` implemented; no storage) |
 | `exporters` | Writing a `Mesh3D` to STL, OBJ, PLY and GLB bytes or to your sink, with limits, explicit units and read-back verification (implemented, see [Exporting meshes](#exporting-meshes)) |
