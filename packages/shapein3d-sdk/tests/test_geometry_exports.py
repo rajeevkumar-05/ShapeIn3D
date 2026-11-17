@@ -84,6 +84,21 @@ INTEGRITY_EXPORTS = {
 }
 """Names added by M008-T01 (geometry integrity). They are additions only."""
 
+SIMPLIFICATION_EXPORTS = {
+    "MeshSimplificationResult",
+    "QuadricSimplificationKernel",
+    "SimplificationAlgorithm",
+    "SimplificationConstraint",
+    "SimplificationConstraintResult",
+    "SimplificationQualityPolicy",
+    "SimplificationQualityReport",
+    "SurfaceDeviation",
+    "assess_simplification",
+    "measure_surface_deviation",
+    "run_mesh_simplification",
+}
+"""Names added by M008-T03 (mesh simplification). They are additions only."""
+
 BANNED = "{'numpy', 'scipy', 'trimesh', 'manifold3d', 'OCP', 'cadquery', 'build123d', 'pythonocc', 'PIL', 'networkx'}"
 
 
@@ -93,8 +108,9 @@ def run(script: str) -> subprocess.CompletedProcess[str]:
 
 class ExportTests(unittest.TestCase):
     def test_exact_public_api(self) -> None:
-        self.assertEqual(set(geometry.__all__), EXPECTED_EXPORTS | INTEGRITY_EXPORTS)
+        self.assertEqual(set(geometry.__all__), EXPECTED_EXPORTS | INTEGRITY_EXPORTS | SIMPLIFICATION_EXPORTS)
         self.assertEqual(EXPECTED_EXPORTS & INTEGRITY_EXPORTS, set())
+        self.assertEqual((EXPECTED_EXPORTS | INTEGRITY_EXPORTS) & SIMPLIFICATION_EXPORTS, set())
 
     def test_all_is_sorted_without_duplicates(self) -> None:
         self.assertEqual(geometry.__all__, sorted(geometry.__all__))
@@ -104,7 +120,7 @@ class ExportTests(unittest.TestCase):
         namespace: dict[str, object] = {}
         exec("from shapein3d.geometry import *", namespace)
         namespace.pop("__builtins__")
-        self.assertEqual(set(namespace), EXPECTED_EXPORTS | INTEGRITY_EXPORTS)
+        self.assertEqual(set(namespace), EXPECTED_EXPORTS | INTEGRITY_EXPORTS | SIMPLIFICATION_EXPORTS)
 
     def test_no_private_names_are_exported(self) -> None:
         for name in geometry.__all__:

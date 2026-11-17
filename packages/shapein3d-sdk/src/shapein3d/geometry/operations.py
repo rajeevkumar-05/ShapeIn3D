@@ -32,17 +32,24 @@ intersection of two meshes that bound solids. The operands should be closed and
 consistently wound; a kernel that cannot work on them says so with
 ``invalid_geometry_input``.
 
-``MeshSimplificationRequest``: reduce the number of faces. Give exactly one of
-``target_face_count`` (an upper goal) or ``max_error`` (the largest allowed
-deviation from the input, in the mesh's unit). The result never has more faces
-than the input. Simplification is lossy by definition.
+``MeshSimplificationRequest``: reduce the number of faces. Give exactly one goal:
+``target_face_count`` (an upper goal), ``target_reduction_ratio`` (the fraction
+of faces to remove, resolved to a face count by ``resolved_target_face_count``) or
+``max_error`` (the largest allowed deviation from the input, in the mesh's unit).
+The result never has more faces than the input. Simplification is lossy by
+definition. The optional controls (``algorithm``, ``preserve_boundary``,
+``feature_angle_degrees``, ``preserve_topology``) are requirements, not hints: a
+kernel that cannot honour one must reject the request, never ignore it. They were
+added in M008-T03 with defaults, so a request written before them still validates.
 
 ``MeshRepairRequest``: apply exactly the listed repair actions, nothing else.
 Repair is never implied by another operation. ``MeshRepairResult`` reports which
 actions were applied, which can be a subset when an action had nothing to do.
 """
 
+import math
 from enum import StrEnum
+from fractions import Fraction
 from typing import Self
 
 from pydantic import Field, field_validator, model_validator
@@ -109,15 +116,39 @@ class MeshBooleanRequest(ContractModel):
         return self
 
 
+class SimplificationAlgorithm(StrEnum):
+    """Which simplification algorithm a request asks for. The values are stable identifiers."""
+
+    QUADRIC_EDGE_COLLAPSE = "quadric_edge_collapse"
+    """Edge collapse ordered by the quadric error metric (Garland and Heckbert, 1997)."""
+
+
 class MeshSimplificationRequest(ContractModel):
-    """Ask for fewer faces, by a face-count goal or by an error bound. Give exactly one."""
+    """Ask for fewer faces, by a face-count goal, a reduction ratio or an error bound. Give exactly one.
+
+    Every other field is a requirement the kernel must honour or reject with
+    ``unsupported_operation``; none of them is a hint that may be ignored.
+    """
 
     mesh: Mesh3D = Field(description="The mesh to simplify.")
     target_face_count: int | None = Field(
         default=None,
         strict=True,
         ge=1,
-        description="Goal for the number of faces. The result never has more faces than the input.",
+        description=(
+            "Goal for the number of faces. The result never has more faces than the input. A goal at or above the "
+            "input's face count asks for no reduction."
+        ),
+    )
+    target_reduction_ratio: float | None = Field(
+        default=None,
+        strict=True,
+        gt=0,
+        lt=1,
+        description=(
+            "Goal as the fraction of the input's faces to remove, strictly between 0 and 1. It is resolved to a face "
+            "count by resolved_target_face_count()."
+        ),
     )
     max_error: float | None = Field(
         default=None,
@@ -125,12 +156,58 @@ class MeshSimplificationRequest(ContractModel):
         gt=0,
         description="Largest allowed deviation from the input surface, in the mesh's unit. Must be positive.",
     )
+    algorithm: SimplificationAlgorithm = Field(
+        default=SimplificationAlgorithm.QUADRIC_EDGE_COLLAPSE,
+        description="The algorithm to use. A kernel that does not implement it rejects the request.",
+    )
+    preserve_boundary: bool = Field(
+        default=False,
+        strict=True,
+        description=(
+            "Keep every boundary vertex at its exact coordinates and every boundary edge. False lets the kernel "
+            "simplify the boundary, which it should still follow closely."
+        ),
+    )
+    feature_angle_degrees: float | None = Field(
+        default=None,
+        strict=True,
+        gt=0,
+        lt=180,
+        description=(
+            "Preserve feature edges: interior edges whose two faces' normals differ by more than this angle. Their "
+            "vertices keep their exact coordinates and the edges are kept. None: no feature preservation."
+        ),
+    )
+    preserve_topology: bool = Field(
+        default=True,
+        strict=True,
+        description=(
+            "Keep the connected components, the Euler characteristic, the boundary loops, edge-manifoldness and "
+            "orientation consistency of the input. False permits, but does not require, topological changes."
+        ),
+    )
 
     @model_validator(mode="after")
     def _require_exactly_one_goal(self) -> Self:
-        if (self.target_face_count is None) == (self.max_error is None):
-            raise ValueError("give exactly one of target_face_count and max_error")
+        goals = (self.target_face_count, self.target_reduction_ratio, self.max_error)
+        if sum(goal is not None for goal in goals) != 1:
+            raise ValueError("give exactly one of target_face_count, target_reduction_ratio and max_error")
         return self
+
+    def resolved_target_face_count(self) -> int | None:
+        """The face-count goal, or None for an error-bound request.
+
+        A ``target_reduction_ratio`` ``r`` on a mesh of ``F`` faces resolves to
+        ``F - floor(F * r)``, computed exactly from the stored float, so it never removes more than the
+        fraction asked for and is at least 1 for a mesh with faces. A ``target_face_count`` is returned as
+        given.
+        """
+        if self.target_face_count is not None:
+            return self.target_face_count
+        if self.target_reduction_ratio is not None:
+            faces = self.mesh.face_count
+            return faces - math.floor(faces * Fraction(self.target_reduction_ratio))
+        return None
 
 
 class MeshRepairRequest(ContractModel):

@@ -16,13 +16,17 @@ does not contain an engine.
   ``apply_mesh_transform``, ``apply_mesh_boolean``, ``apply_mesh_simplification``
   and ``apply_mesh_repair``.
 - ``GeometryKernelError`` and ``GeometryKernelErrorCode``: the safe failures.
+- Mesh simplification (``shapein3d.geometry.simplification``): ``QuadricSimplificationKernel``,
+  the SDK's one built-in kernel (pure Python), ``run_mesh_simplification``, which validates and
+  assesses the output of any simplification kernel, and the independent quality measurements
+  ``assess_simplification`` and ``measure_surface_deviation``.
 
-No kernel is part of this package, and nothing here computes a Boolean, simplifies or
-repairs a mesh, reads a file or imports a geometry library. The optional adapter in
-``shapein3d.geometry.adapters`` implements the protocols with third-party engines; an
-application can supply its own. The integrity analyses are pure Python. The package depends only on ``shapein3d.core``,
-``shapein3d.contracts`` and the standard library (plus Pydantic through the
-contracts), and it is synchronous. See each module for the rules.
+Apart from ``QuadricSimplificationKernel``, no kernel is part of this package, and nothing here
+computes a Boolean, repairs a mesh, reads a file or imports a geometry library. The optional
+adapter in ``shapein3d.geometry.adapters`` implements the protocols with third-party engines; an
+application can supply its own. The integrity analyses and the simplification are pure Python.
+The package depends only on ``shapein3d.core``, ``shapein3d.contracts`` and the standard library
+(plus Pydantic through the contracts), and it is synchronous. See each module for the rules.
 """
 
 from shapein3d.geometry.errors import GeometryKernelError, GeometryKernelErrorCode
@@ -74,6 +78,19 @@ from shapein3d.geometry.operations import (
     MeshRepairResult,
     MeshSimplificationRequest,
     MeshTransformRequest,
+    SimplificationAlgorithm,
+)
+from shapein3d.geometry.simplification import (
+    MeshSimplificationResult,
+    QuadricSimplificationKernel,
+    SimplificationConstraint,
+    SimplificationConstraintResult,
+    SimplificationQualityPolicy,
+    SimplificationQualityReport,
+    SurfaceDeviation,
+    assess_simplification,
+    measure_surface_deviation,
+    run_mesh_simplification,
 )
 from shapein3d.geometry.topology import MeshTopology, analyze_topology
 from shapein3d.geometry.validation import (
@@ -111,12 +128,14 @@ __all__ = [
     "MeshRepairResult",
     "MeshSimplificationKernel",
     "MeshSimplificationRequest",
+    "MeshSimplificationResult",
     "MeshTopology",
     "MeshTransformKernel",
     "MeshTransformRequest",
     "MeshValidationReport",
     "MeshVertex",
     "OperationReadinessReport",
+    "QuadricSimplificationKernel",
     "RESERVED_CAPABILITIES",
     "ReadinessProfile",
     "ReadinessRequirement",
@@ -124,6 +143,12 @@ __all__ = [
     "RequirementResult",
     "RequirementStatus",
     "SelfIntersectionAnalysis",
+    "SimplificationAlgorithm",
+    "SimplificationConstraint",
+    "SimplificationConstraintResult",
+    "SimplificationQualityPolicy",
+    "SimplificationQualityReport",
+    "SurfaceDeviation",
     "TolerancePolicy",
     "TriangleFace",
     "analyze_integrity",
@@ -133,10 +158,13 @@ __all__ = [
     "apply_mesh_repair",
     "apply_mesh_simplification",
     "apply_mesh_transform",
+    "assess_simplification",
     "check_operation_readiness",
+    "measure_surface_deviation",
     "mesh_signed_volume",
     "mesh_volume_sign",
     "non_manifold_vertices",
+    "run_mesh_simplification",
     "validate_against_metadata",
     "validate_mesh",
 ]

@@ -21,9 +21,10 @@ Implemented:
 - `shapein3d.checkpoints` provides `apply_reviews()`: it applies a batch of reviews, with their replacement records, to a `WorkflowCheckpoint`, all or nothing, and returns the next checkpoint (described [below](#checkpoints)).
 - `shapein3d.workflows` provides `DetectionWorkflow`: `start()` detects objects in one image and returns the first checkpoint, and `resume()` applies reviews to a checkpoint (described [below](#detection-workflow)).
 - `shapein3d.contracts` also provides the foundational 3D value contracts `Vector3D`, `Transform3D`, `BoundingBox3D`, `GeometryRef` and `GeometryMetadata`, with a documented coordinate convention (right-handed, +Z up, millimetres, radians). They are value contracts only, not a geometry engine (described [below](#3d-geometry-values)).
-- `shapein3d.geometry` provides the SDK-owned in-memory triangle mesh `Mesh3D`, optional mesh validation and topology analysis, and the protocols, capability model, typed requests and guarded calls that geometry kernels implement. The module itself contains **no kernel**: it computes nothing and reads no file format (described [below](#meshes-and-geometry-kernels)). The one kernel in the SDK is the optional `shapein3d.geometry.adapters.TrimeshManifoldKernel`, described next.
-- `shapein3d.geometry.adapters` provides `TrimeshManifoldKernel`, which transforms meshes with Trimesh and computes mesh unions, differences and intersections with Manifold3D. It needs the optional `geometry-mesh` extra, and importing the SDK never imports those libraries. Mesh simplification and repair are not implemented (described [below](#mesh-geometry-engine-adapter)).
+- `shapein3d.geometry` provides the SDK-owned in-memory triangle mesh `Mesh3D`, optional mesh validation and topology analysis, and the protocols, capability model, typed requests and guarded calls that geometry kernels implement. It reads no file format (described [below](#meshes-and-geometry-kernels)). The SDK has two kernels: the optional `shapein3d.geometry.adapters.TrimeshManifoldKernel`, described next, and the pure-Python `QuadricSimplificationKernel`.
+- `shapein3d.geometry.adapters` provides `TrimeshManifoldKernel`, which transforms meshes with Trimesh and computes mesh unions, differences and intersections with Manifold3D. It needs the optional `geometry-mesh` extra, and importing the SDK never imports those libraries. It does not simplify or repair meshes (described [below](#mesh-geometry-engine-adapter)).
 - `shapein3d.geometry` also checks meshes itself, in pure Python: `analyze_integrity` reports structural, topological and geometric findings with levels and severities, `analyze_self_intersections` finds triangles that cross, overlap or touch with exact arithmetic, `check_operation_readiness` says whether a mesh meets the requirements of one operation, and `mesh_signed_volume` measures volume without an engine. Nothing is repaired, and there is no single "is valid" flag (described [below](#geometry-integrity)).
+- `shapein3d.geometry` simplifies meshes without any optional dependency: `QuadricSimplificationKernel` reduces the face count by constrained quadric edge collapse while keeping the topology, and optionally the boundary and sharp feature edges, of the input; `run_mesh_simplification` simplifies through any simplification kernel and returns the result only if the SDK's own independent quality assessment (`assess_simplification`, `measure_surface_deviation`) passes (described [below](#mesh-simplification)).
 - `shapein3d.assets` and `shapein3d.versioning` provide asset and revision contracts only: asset, revision and content identity, metadata, append-only revision history, `compute_content_digest()`, `read_verified_asset()` and `append_revisions()` (described [below](#assets-and-versioning)). They store nothing.
 
 Not yet implemented:
@@ -33,9 +34,9 @@ Not yet implemented:
 - Malware scanning.
 - Contracts for model generation requests.
 - Storage of assets and revision histories.
-- All detection, calibration and measurement algorithms, and geometry algorithms other than the mesh transform and Boolean operations of the optional adapter (no simplification, repair, file formats or solids).
+- All detection, calibration and measurement algorithms, and geometry algorithms other than the mesh transform and Boolean operations of the optional adapter and the SDK's own mesh simplification (no repair, file formats or solids).
 
-Apart from the media inputs that upload ingestion creates, the image renditions that image preparation creates, the `AnalysisResult` that `detect_image()` builds from a provider response (targets, detections, candidates, review requests and a detection operation), the checkpoints that `apply_reviews()` returns (reviews, replacements and a review operation), and the first checkpoint that `DetectionWorkflow.start()` returns, nothing in the SDK produces contract data yet. Every module listed under [Module organization](#module-organization) other than `core`, `contracts`, `ingestion`, `providers`, `intelligence`, `checkpoints`, `workflows`, `assets` and `versioning` is still empty scaffolding. `geometry` holds the mesh representation and kernel protocols, and its `adapters` package holds one optional kernel that needs the `geometry-mesh` extra. `providers` defines the provider boundary only; it contains no provider (see [Providers](#providers)).
+Apart from the media inputs that upload ingestion creates, the image renditions that image preparation creates, the `AnalysisResult` that `detect_image()` builds from a provider response (targets, detections, candidates, review requests and a detection operation), the checkpoints that `apply_reviews()` returns (reviews, replacements and a review operation), and the first checkpoint that `DetectionWorkflow.start()` returns, nothing in the SDK produces contract data yet. Every module listed under [Module organization](#module-organization) other than `core`, `contracts`, `ingestion`, `providers`, `intelligence`, `checkpoints`, `workflows`, `assets` and `versioning` is still empty scaffolding. `geometry` holds the mesh representation, the kernel protocols and the pure-Python simplification kernel, and its `adapters` package holds one optional kernel that needs the `geometry-mesh` extra. `providers` defines the provider boundary only; it contains no provider (see [Providers](#providers)).
 
 ## Contracts
 
@@ -964,7 +965,7 @@ assert GeometryMetadata.model_validate_json(metadata.model_dump_json()) == metad
 
 ## Meshes and geometry kernels
 
-`shapein3d.geometry` defines how the SDK represents a triangle mesh and how a geometry engine (a *kernel*) plugs in. The core of the package contains **no kernel and no geometry algorithm**: it cannot compute a mesh Boolean, simplify or repair a mesh, read or write STL, OBJ, GLB or STEP, or model solids. It imports no geometry library (no NumPy, Trimesh, Manifold3D or CAD library), and none is a base dependency. The one kernel the SDK ships is optional and is described in [Mesh geometry engine adapter](#mesh-geometry-engine-adapter). The reasons are in `docs/architecture/ADR-001-geometry-technology-selection.md`.
+`shapein3d.geometry` defines how the SDK represents a triangle mesh and how a geometry engine (a *kernel*) plugs in. Apart from the integrity analyses and the pure-Python simplification kernel (see [Mesh simplification](#mesh-simplification)), the core of the package contains **no kernel and no geometry algorithm**: it cannot compute a mesh Boolean, repair a mesh, read or write STL, OBJ, GLB or STEP, or model solids. It imports no geometry library (no NumPy, Trimesh, Manifold3D or CAD library), and none is a base dependency. The SDK's optional engine kernel is described in [Mesh geometry engine adapter](#mesh-geometry-engine-adapter). The reasons are in `docs/architecture/ADR-001-geometry-technology-selection.md`.
 
 ### Mesh3D
 
@@ -998,7 +999,7 @@ A kernel has an `info` property (`KernelInfo`: a stable `kernel_id`, an optional
 | `mesh_repair` | `MeshRepairKernel` | `repair_mesh` | `MeshRepairRequest` (returns `MeshRepairResult`) |
 | `solid_boolean`, `step_import`, `step_export` | none | none | none |
 
-**Declared, not implemented.** A capability is a kernel's own declaration. The only kernel the SDK ships is the optional `TrimeshManifoldKernel`, which declares `mesh_transform` and `mesh_boolean`; no kernel in the SDK declares `mesh_simplification` or `mesh_repair`. The last row is *reserved* (`RESERVED_CAPABILITIES`): the names exist for future work, with no request type or protocol, so declaring one gives a kernel no callable operation.
+**Declared, not implemented.** A capability is a kernel's own declaration. The SDK ships two kernels: the optional `TrimeshManifoldKernel`, which declares `mesh_transform` and `mesh_boolean`, and `QuadricSimplificationKernel`, which declares `mesh_simplification` only. No kernel in the SDK declares `mesh_repair`. The last row is *reserved* (`RESERVED_CAPABILITIES`): the names exist for future work, with no request type or protocol, so declaring one gives a kernel no callable operation.
 
 Units: every result has the unit of its input meshes, a Boolean request requires both operands in the same unit, and a transform's translation is in the mesh's unit. Preconditions that need geometry knowledge, such as a Boolean needing closed operands, belong to the kernel. Repair is never implied: `MeshRepairRequest` lists the exact `MeshRepairAction` values to apply.
 
@@ -1223,6 +1224,7 @@ Measurement does not use a tolerance either. `mesh_signed_volume(mesh)` scales e
 | `mesh_transform` | None. A transform moves vertices, so an open, non-manifold or empty mesh is ready. |
 | `mesh_boolean_operand` | No zero-area triangle, no duplicate face, closed surface, edge-manifold, consistent orientation, positive volume, no crossing or overlapping self-intersection. An empty mesh is ready, because a Boolean with an empty operand has an answer by set arithmetic. |
 | `mesh_boolean_result` | No duplicate face, closed surface, edge-manifold, consistent orientation, positive volume, and (when checked) no crossing. An empty result is ready, because an intersection can be empty. |
+| `mesh_simplification_input` | No zero-area triangle, no duplicate face, edge-manifold, consistent orientation. An open surface, several components and self-intersections are allowed; an empty mesh is ready. `QuadricSimplificationKernel` requires it of its input. |
 
 `TrimeshManifoldKernel` uses these profiles for its operands and its results (see [Mesh geometry engine adapter](#mesh-geometry-engine-adapter)).
 
@@ -1232,9 +1234,9 @@ The checks above use only SDK code. The adapter's Boolean results are checked wi
 
 ### Implemented, limited and not implemented
 
-- **Implemented:** everything in the table of findings, the self-intersection analysis, the two tolerance checks, volume measurement, the three readiness profiles and the integration with the adapter.
+- **Implemented:** everything in the table of findings, the self-intersection analysis, the two tolerance checks, volume measurement, the four readiness profiles and the integration with the adapter and the simplification kernel.
 - **Limited:** pure-Python speed (see the figures above); one-mesh self-intersection only (no mesh-to-mesh interference test); touching contact is classified but not judged.
-- **Not implemented:** repair, welding and simplification, a check that a result is the *intended* solid, tolerance-based self-intersection ("closer than d"), thin-shell or minimum-wall-thickness analysis, and any protection from a crash inside a native engine (the engines run in the calling process). This is not an industrial-grade geometry validator.
+- **Not implemented:** repair, welding, a check that a result is the *intended* solid, tolerance-based self-intersection ("closer than d"), thin-shell or minimum-wall-thickness analysis, and any protection from a crash inside a native engine (the engines run in the calling process). This is not an industrial-grade geometry validator.
 
 ## Mesh geometry engine adapter
 
@@ -1343,7 +1345,210 @@ The result is converted back into a `Mesh3D` and checked before it is returned, 
 - Manifold3D cannot detect an operand that overlaps itself, such as a mesh made of two intersecting shells. Unless `check_self_intersection=True` is set, such input is accepted and gives an unspecified result that the output checks may or may not catch. With it set, the SDK's own exact analysis rejects crossing and overlapping operands, subject to its limits.
 - A vertex where two parts of a surface touch is accepted when Manifold3D accepts it. `analyze_topology` does not detect such vertices; `analyze_integrity` reports them as `non_manifold_vertex`.
 - Only the Windows x64 and Python 3.12 combination, and the package versions in the table, were run. Other platforms and Python versions are expected to work but are untested.
-- Reading and writing mesh files, simplification, repair, solids and STEP are not implemented.
+- Reading and writing mesh files, repair, solids and STEP are not implemented. This kernel does not simplify meshes; the SDK's own `QuadricSimplificationKernel` does (see [Mesh simplification](#mesh-simplification)).
+
+## Mesh simplification
+
+`shapein3d.geometry` reduces the number of faces of a triangle mesh with its own kernel, `QuadricSimplificationKernel`, and checks the result with its own measurements, so a caller never has to take a kernel's word for the quality of its output. Everything here is pure Python and needs no optional dependency: it works in the base installation, and it imports no NumPy, Trimesh, Manifold3D or other library.
+
+The pieces, all exported from `shapein3d.geometry`:
+
+| Piece | What it does |
+|---|---|
+| `MeshSimplificationRequest` | What to simplify and how: one goal plus the controls below. |
+| `QuadricSimplificationKernel` | The SDK's simplification kernel (`kernel_id` `shapein3d-quadric`). It implements the existing `MeshSimplificationKernel` protocol and declares only `mesh_simplification`, so it is called like any other kernel, through `apply_mesh_simplification`. |
+| `assess_simplification(request, simplified, policy=...)` | Measures a simplified mesh against the request's input and checks the applicable constraints. It works on the output of any kernel. |
+| `measure_surface_deviation(reference, candidate, ...)` | The sampled, two-sided surface distance used by the assessment. |
+| `run_mesh_simplification(kernel, request, policy=...)` | Simplifies through any simplification kernel, assesses the output, and returns a `MeshSimplificationResult` only if every applicable constraint is satisfied. |
+
+`shapein3d.geometry.simplification` also exports `measure_mesh`, `feature_edges`, `mesh_digest`, `MeshMeasurements` and `SimplificationParameters`.
+
+### Usage
+
+```python
+import math
+
+from shapein3d.contracts import Vector3D
+from shapein3d.geometry import (
+    GeometryKernelError,
+    GeometryKernelErrorCode,
+    Mesh3D,
+    MeshSimplificationRequest,
+    QuadricSimplificationKernel,
+    SimplificationQualityPolicy,
+    TriangleFace,
+    run_mesh_simplification,
+)
+
+# A wavy open sheet of 20 x 20 squares (800 triangles), in millimetres.
+n = 20
+sheet = Mesh3D(
+    vertices=tuple(
+        Vector3D(x=i / n, y=j / n, z=0.05 * math.sin(3 * i / n) * math.cos(2 * j / n))
+        for j in range(n + 1)
+        for i in range(n + 1)
+    ),
+    faces=tuple(
+        face
+        for j in range(n)
+        for i in range(n)
+        for a in (j * (n + 1) + i,)
+        for face in (TriangleFace(v0=a, v1=a + 1, v2=a + n + 2), TriangleFace(v0=a, v1=a + n + 2, v2=a + n + 1))
+    ),
+    unit="mm",
+    coordinate_convention="shapein3d_rh_z_up_v1",
+)
+
+kernel = QuadricSimplificationKernel()  # pure Python, no optional dependency
+request = MeshSimplificationRequest(mesh=sheet, target_reduction_ratio=0.9, preserve_boundary=True)
+result = run_mesh_simplification(kernel, request, policy=SimplificationQualityPolicy(max_relative_surface_deviation=0.01))
+
+assert request.resolved_target_face_count() == 80
+assert result.mesh.face_count in (79, 80)
+assert result.quality.passed  # every applicable constraint, measured by the SDK
+assert result.quality.output.topology.boundary_edge_count == 80  # the boundary is kept exactly
+assert result.quality.surface_deviation.relative_hausdorff_estimate < 0.01
+assert result.kernel.kernel_id == "shapein3d-quadric"
+assert result.input_digest != result.output_digest
+
+# A threshold the result cannot meet is an error; the mesh is not returned.
+try:
+    run_mesh_simplification(kernel, request, policy=SimplificationQualityPolicy(max_surface_deviation=1e-9))
+except GeometryKernelError as error:
+    assert error.code is GeometryKernelErrorCode.INVALID_KERNEL_RESULT
+else:
+    raise AssertionError("expected the threshold to fail")
+```
+
+### Request controls
+
+`MeshSimplificationRequest` takes exactly one goal. The other fields are requirements, not hints: a kernel that cannot honour one must reject the request with `unsupported_operation`, and `run_mesh_simplification` checks the ones that can be measured. The fields after `max_error` were added in M008-T03 with defaults, so a request serialized before them still validates and means what it meant.
+
+| Field | Meaning | Exact or approximate |
+|---|---|---|
+| `target_face_count` | Goal for the number of faces, at least 1. | An upper goal. The kernel stops at the goal or one face below it (a collapse removes one face on a boundary and two elsewhere), or above it when the constraints stop it first. A goal at or above the input's count returns the input unchanged. |
+| `target_reduction_ratio` | Fraction of faces to remove, strictly between 0 and 1. | Resolved exactly to `F - floor(F * r)` faces from the stored float (`resolved_target_face_count()`), then treated like `target_face_count`. |
+| `max_error` | Largest allowed surface deviation, in the mesh's unit. | Approximate: checked against a sampled estimate of the Hausdorff distance (see below), which is a lower bound of the true value. |
+| `algorithm` | `quadric_edge_collapse` (the only value of `SimplificationAlgorithm`, and the default). | |
+| `preserve_boundary` | Keep every boundary vertex at its exact coordinates and every boundary edge. Default `False`. | Exact. |
+| `feature_angle_degrees` | Keep every interior edge whose two faces' normals differ by more than this angle (strictly between 0 and 180), with its end points at their exact coordinates. Default `None` (no feature preservation). | Exact for the edges this definition selects (`feature_edges`). |
+| `preserve_topology` | Keep the connected components, Euler characteristic, boundary loops and closedness. Default `True`. | Exact. `False` permits topological change but does not require it; this kernel always preserves topology. |
+
+Contradictory requests are rejected when they are built (two goals, a ratio of 0 or 1, an angle of 180) or before the kernel runs (`run_mesh_simplification` raises `ValueError` for a `max_error` request with `measure_surface_deviation=False`, and for a volume threshold on a mesh that has no volume).
+
+### Algorithm and why it was chosen
+
+`quadric_edge_collapse` is Garland and Heckbert's quadric error metric (1997): every vertex carries the sum of the squared-distance quadrics of the planes of its faces, weighted by area, edges are collapsed cheapest first, and the surviving vertex moves to the position that minimises the summed quadric. It is the standard choice for general-purpose decimation because it is fast, follows curved surfaces closely, and keeps planar regions planar. The SDK's implementation adds the constraints that make its output safe to pass to the rest of the SDK. Every collapse is checked before it is applied:
+
+- the link condition (Dey et al.), extended to boundaries: no collapse may pinch the surface, join two boundaries through the interior, create a duplicate face or delete the last faces of a component;
+- no face may flip its normal, and no face may become thinner than `2 * area / longest_edge**2 = 1e-3` unless it already was, so no zero-area triangle is created;
+- locked vertices (the boundary with `preserve_boundary`, feature-edge end points with `feature_angle_degrees`) never move and are never removed; vertices where several fans of faces meet take part in no collapse;
+- without `preserve_boundary`, boundary edges carry extra constraint planes, so an open boundary is simplified but followed (a flat sheet stays exactly in its plane, and its corners stay).
+
+Alternatives were measured before this was written, on Windows x64 with Python 3.12 (`fast-simplification` 0.2.0, `pyfqmr` 0.5.0, `manifold3d` 3.5.5):
+
+| Candidate | Finding |
+|---|---|
+| `fast-simplification` (quadric, MIT, the engine Trimesh's `simplify_quadric_decimation` calls) | A median of 27 times faster than the SDK kernel on the benchmark below. On the benchmark below it produced zero-area triangles on every subdivided box (2 to 6 per run), 3 to 19 non-manifold edges on the noisy spheres of 20,000 and 50,000 faces, moved the boundary of open sheets (relative deviation up to 0.099 against 7.7e-17 for the SDK kernel), and reached only 26 to 32 percent reduction on the thin plates when 90 percent was asked for. It offers no boundary, feature or topology control. |
+| `pyfqmr` 0.5.0 (quadric, MIT) | Nearly the same face counts and deviations as `fast-simplification` on the four meshes tried (sphere, sheet, subdivided box, two spheres), plus a `preserve_border` switch that kept the boundary of the open sheets. The same zero-area triangles and non-manifold edge on the subdivided box. |
+| Manifold3D `simplify(tolerance)` | Keeps a manifold result, but takes only a tolerance (no face-count goal), needs a closed input, and at tolerance 1e-3 did not reduce a 5,120-face sphere at all. |
+| Vertex clustering | Not implemented: it changes topology by construction and has no face-count goal. |
+
+The native engines are much faster, but they produced invalid output on ordinary inputs and cannot honour the controls the request already defines, so an adapter around them would have had to reject most requests or return results that the SDK's own checks reject. The SDK kernel was chosen for correctness of its output, the controls, determinism and a zero dependency footprint, at the price of speed. Because it sits behind the existing `MeshSimplificationKernel` protocol, a native kernel can be added later and checked with the same `run_mesh_simplification`.
+
+### What is guaranteed, measured and best effort
+
+- **Guaranteed** by construction, and checked again by `run_mesh_simplification` with SDK code (`output_structure`, `topology_preserved`, `boundary_preserved`, `features_preserved`): no more faces than the input; no zero-area triangle, duplicate face or non-manifold edge is created; consistent orientation is kept, and a closed outward mesh stays closed with positive volume; components, Euler characteristic (so the genus), boundary loops and closedness are kept; with `preserve_boundary` every boundary edge is kept with its exact coordinates; with `feature_angle_degrees` every feature edge is kept with its exact coordinates; vertices where several fans meet are not moved; unmoved vertices, including unreferenced ones, are copied bit for bit; the output uses the input's unit and convention; the input is never changed.
+- **Measured**, and reported in `SimplificationQualityReport`: face and vertex reduction, the target and whether it was reached, bounding-box change, relative volume change, surface deviation, surface area, and on request self-intersection.
+- **Best effort**: closeness to the original shape (the quadric metric minimises it, nothing bounds it), reaching the face-count goal (locked vertices and the constraints can stop the collapses early: a subdivided box with locked features reached 78 percent reduction when 90 percent was asked for), and freedom from self-intersection, which is not prevented. A collapse can make two distant parts of the surface cross; set `check_self_intersection=True` and `require_no_self_crossing=True` to reject such a result.
+
+Without `feature_angle_degrees`, sharp edges are not promised: the quadrics keep planes well, so a subdivided box reduced by 95 percent without feature preservation still kept its shape to rounding error in the tests, but nothing locks the edges, and pushed further it becomes a tetrahedron. Thin structures are not protected either, except through feature preservation (which kept the 1 x 1 x 0.01 plates of the benchmark exact).
+
+### Quality assessment and surface deviation
+
+`assess_simplification` reports, for the input and the output (`MeshMeasurements`): vertex counts (all and referenced), face count, `MeshTopology`, Euler characteristic, boundary loops, zero-area faces, duplicate faces, vertices where several fans meet, bounds of the referenced vertices, surface area and, for a closed and consistently oriented mesh, the signed volume (`mesh_signed_volume`). Between the two it reports the face and vertex reduction ratios, the largest change of a bounding-box coordinate (absolute and over the input's diagonal), the relative volume change, the surface deviation and, when asked, the output's exact self-intersection analysis (`analyze_self_intersections`). All of it is SDK code, independent of the kernel.
+
+`measure_surface_deviation` estimates the two-sided distance between the surfaces:
+
+- **Sampling.** In each direction it takes `surface_samples` points spread over the triangles in proportion to their area (systematic sampling along the cumulative area with one seeded offset, then seeded uniform barycentric coordinates), plus the referenced vertices (all of them up to `surface_samples`, otherwise a seeded subset), because the largest distances of a simplification usually sit at vertices. The default is 4,096 area samples per direction.
+- **Distance.** Each sample's distance to the nearest point of the other surface is computed exactly in floating point (closest point on a triangle, Ericson 2005). A uniform grid with an expanding search finds the nearest triangle; the search stops only when no unseen cell can be closer, and a test compares it with brute force.
+- **Results.** `forward_*` (input samples to the output) and `backward_*` (output samples to the input): the maximum over all samples, and the mean and root mean square over the area samples. `hausdorff_estimate = max(forward_max, backward_max)` and `relative_hausdorff_estimate`, the same divided by the input's bounding-box diagonal.
+- **What it is.** Every sampled distance is exact up to rounding, so the maxima and the Hausdorff estimate are a **lower bound** of the true Hausdorff distance. A deviation narrower than the sample spacing (about `sqrt(area / surface_samples)`), such as a thin spike no sample hits, is a blind spot. A pass is strong evidence, not a proof; a violation is certain.
+- **Cost.** About two queries per sample and direction, each testing the triangles of nearby cells; the total is bounded by `max_point_triangle_tests` (default 50,000,000). Reaching the bound gives `status="indeterminate"`, `reason="work_budget"` and no values, never a pass. On the benchmark it took 0.1 to 1.6 seconds per assessment. The result is deterministic for the same meshes, samples and seed, and it is computed in coordinates scaled by a power of two, so meshes near the float limits work.
+
+`SimplificationQualityPolicy` chooses what to measure and enforce. Its default only measures.
+
+| Field | Default | Meaning |
+|---|---|---|
+| `measure_surface_deviation` | `True` | Run `measure_surface_deviation`. Needed by `max_error` and both deviation thresholds. |
+| `surface_samples`, `sample_seed`, `max_point_triangle_tests` | 4,096, 0, 50,000,000 | Its sampling and work bound. |
+| `check_self_intersection`, `integrity_limits` | `False`, `None` | Run the exact self-intersection analysis on the output, with these limits. |
+| `require_no_self_crossing` | `False` | Fail unless the output is verified free of crossing and overlapping triangles. Needs `check_self_intersection`. |
+| `require_target_reached` | `False` | Fail unless the output has at most the resolved target faces. |
+| `max_surface_deviation`, `max_relative_surface_deviation` | `None` | Fail when the Hausdorff estimate (absolute, or over the input's diagonal) is larger. |
+| `max_relative_volume_change` | `None` | Fail when `|V_out - V_in| / |V_in|` is larger. Needs a closed input with non-zero volume. |
+
+The applicable constraints, in report order: `output_structure` (always), `topology_preserved` (with `preserve_topology`), `boundary_preserved`, `features_preserved`, `max_error`, `target_face_count`, `max_surface_deviation`, `max_relative_surface_deviation`, `max_relative_volume_change` and `no_self_crossing`. Each is `satisfied`, `violated` or `unverified` (its measurement did not finish).
+
+### Errors
+
+`run_mesh_simplification` calls the kernel once through `apply_mesh_simplification`, so the guarded call's failure mapping applies, and adds two outcomes of its own. A result that fails is never returned, and nothing is repaired to make it pass.
+
+| Code | When |
+|---|---|
+| `unsupported_operation` | The kernel does not declare `mesh_simplification`, or it does not implement the requested `algorithm`. |
+| `invalid_geometry_input` | The input does not meet the `mesh_simplification_input` readiness profile: it has a zero-area triangle, a duplicate face, a non-manifold edge or inconsistent winding. Open surfaces, several components and self-intersections are accepted. |
+| `resource_limit_exceeded` | The input exceeds `max_vertices` (default 500,000) or `max_faces` (default 1,000,000), the collapse loop exceeds its work budget, a `max_error` check could not be completed, or a measurement that a constraint needs reached its limit (fixed hint). |
+| `invalid_kernel_result` | The output violates a constraint. The hint names the constraint with a fixed sentence and contains no request data. |
+| `kernel_execution_failed` | The kernel raised an unexpected exception. |
+
+### Determinism and provenance
+
+The kernel has no randomness: candidates are ordered by cost, then edge length, then vertex index, and every float is evaluated in a fixed order. The same request gives the same mesh in every process, which the tests check across hash seeds; scaling a mesh by a power of two scales the result exactly. The surface deviation is seeded and reproducible. `MeshSimplificationResult` records the provenance the existing contracts can hold, without storing anything: the kernel's `KernelInfo` (identifier, version and capabilities; `KERNEL_VERSION` changes whenever the same request could give a different mesh), the request's settings (`SimplificationParameters`), the policy, `mesh_digest` of the input and output (SHA-256 of the serialized mesh, an identity of the stored values and not of the shape), and the quality report. It holds no timestamps or timings, so equal runs give equal results.
+
+### `max_error`
+
+The collapse error of the quadric metric is a proxy, not a bound: on spheres and rough surfaces the sampled Hausdorff distance came out at 1.2 to 2.2 times the proxy. For a `max_error` request the kernel therefore collapses with a proxy bound of half of `max_error`, measures the result with `measure_surface_deviation` (8,192 area samples), and accepts it only when the estimate is at most 0.8 times `max_error`; otherwise it shrinks the proxy and tries again, at most 5 attempts, and returns the input unchanged if none qualifies. `run_mesh_simplification` then measures again with its own samples. This costs several simplifications (3.3 seconds for a 20,000-face sphere), and on a surface whose roughness exceeds the bound almost nothing is removed: a sphere with 8 percent vertex noise lost 0.3 percent of its faces at a bound of 0.5 percent of its diagonal.
+
+### Performance and limits
+
+`QuadricSimplificationKernel(max_vertices=500_000, max_faces=1_000_000, work_budget_per_face=64)` takes positive integers and raises `ValueError` otherwise. The collapse loop is `O(n log n)`; `work_budget_per_face` (default 64) bounds its heap operations at that many per input face (`resource_limit_exceeded`), and the benchmark meshes needed 0.6 to 5.5. Memory is about 1.6 to 1.8 KiB per input face in Python objects, measured with `tracemalloc` (85 MiB for 50,000 faces, 187 MiB for 107,000). The kernel runs in the calling thread and has no time limit of its own.
+
+Reproduce the numbers with the benchmark script, which is not part of the unit tests, generates every mesh from fixed parameters and seeds, and can run `fast-simplification` on the same inputs when that package is installed (it is not an SDK dependency):
+
+```powershell
+.\.venv\Scripts\python.exe packages\shapein3d-sdk\benchmarks\mesh_simplification_benchmark.py --sizes 1000,5000,20000,50000 --memory
+.\.venv\Scripts\python.exe packages\shapein3d-sdk\benchmarks\mesh_simplification_benchmark.py --compare-fast-simplification --goals r0.5,r0.9,r0.95
+.\.venv\Scripts\python.exe packages\shapein3d-sdk\benchmarks\mesh_simplification_benchmark.py --sizes 5000,20000 --goals e0.001,e0.005
+```
+
+Measured on one Windows 11 laptop (Intel64 Family 6 Model 154) with CPython 3.12.10, one run each, so treat the times as indicative; counts and quality numbers are deterministic. "Validation" is the input readiness check plus measuring both meshes, "assessment" the surface deviation with 4,096 samples. The relative deviation is the Hausdorff estimate over the bounding-box diagonal. The boxes and thin plates were run with `feature_angle_degrees=30`.
+
+| Mesh | Faces | Goal | Output faces | Simplify | Validation | Assessment | Relative deviation | Peak memory | `fast-simplification`: time, relative deviation |
+|---|---|---|---|---|---|---|---|---|---|
+| UV sphere | 4,760 | 90 % | 476 | 0.21 s | 0.07 s | 0.23 s | 0.0035 | 8.1 MiB | 0.01 s, 0.0045 |
+| UV sphere | 49,728 | 50 % | 24,864 | 1.92 s | 1.03 s | 0.78 s | 9.1e-5 | 85.4 MiB | 0.29 s, 1.3e-4 |
+| UV sphere | 49,728 | 95 % | 2,486 | 2.72 s | 0.81 s | 0.54 s | 8.4e-4 | 85.3 MiB | 0.07 s, 3.9e-3 |
+| Flat sheet (open) | 49,928 | 90 % | 4,992 | 2.33 s | 0.80 s | 0.36 s | 6.7e-18 | 76.6 MiB | 0.09 s, 5.9e-3 (boundary moved) |
+| Rough height field (open) | 49,928 | 90 % | 4,992 | 3.02 s | 0.82 s | 0.66 s | 0.0049 | 86.3 MiB | 0.10 s, 0.0079 (1 non-manifold edge) |
+| Subdivided box (architectural) | 50,700 | 95 % | 2,536 | 3.45 s | 0.77 s | 0.69 s | 2.6e-14 | 79.1 MiB | 0.07 s, 2.2e-15 (2 zero-area faces) |
+| Subdivided box (architectural) | 4,800 | 95 % | 476 | 0.48 s | 0.08 s | 0.38 s | 1.1e-13 | 7.5 MiB | goal not reached by the SDK kernel: locked features |
+| Thin plate 1 x 1 x 0.01 | 50,700 | 90 % | 5,070 | 2.76 s | 0.83 s | 0.81 s | 2.5e-15 | 78.9 MiB | 1.00 s, 34,402 faces (32 % reduction) |
+| Separate spheres (30 components) | 106,920 | 90 % | 10,692 | 6.12 s | 1.86 s | 1.00 s | 0.0056 | 186.5 MiB | 0.19 s, 0.0049 |
+| Noisy sphere (irregular) | 49,728 | 90 % | 4,972 | 3.16 s | 0.89 s | 0.97 s | 0.024 | 84.2 MiB | 0.09 s, 0.022 (18 non-manifold edges) |
+
+Across the 84 runs of the SDK kernel (7 cases, 4 sizes, reductions of 50, 90 and 95 percent) every result passed every applicable constraint. `fast-simplification`, assessed with the same SDK measurements, failed `output_structure` (and sometimes `topology_preserved`) in 19 of its 84 runs. The SDK kernel is slower: a median of 27 times, and 2 to 50 times on inputs above 15,000 faces (the factor of 2 is on thin plates, which `fast-simplification` barely reduced). It removes 11,000 to 21,000 faces per second on this machine. Where both passed, the SDK kernel's deviation was lower in every run on the open sheets and rough height fields, in 11 of 12 on the spheres and in 5 of 6 on the noisy spheres, and higher in all 12 on the separate spheres; on boxes and plates both stayed at rounding error.
+
+### Limitations
+
+- Pure Python: 50,000 faces take a few seconds, and the default limits (1,000,000 faces) admit inputs that take minutes. There is no native accelerator and no time limit.
+- Self-intersection is not prevented, only detected on request.
+- The surface deviation is sampled, so it is a lower bound of the Hausdorff distance, and `max_error` is enforced against it.
+- Feature preservation locks vertices, which can stop the reduction short of its goal. Its angle test uses face normals, so a smooth surface triangulated coarsely can have feature edges everywhere.
+- Unwelded vertices are not welded: a seam of duplicate vertices is a boundary to the kernel, and non-manifold or inconsistently wound input is rejected rather than repaired.
+- Vertex attributes (normals, texture coordinates, colours) do not exist in `Mesh3D` and are not considered.
+- Only the one algorithm exists. The tests and benchmarks ran on Windows x64 with Python 3.12 only.
+
 ## Installation
 
 From the repository root, inside the project virtual environment:
@@ -1362,7 +1567,7 @@ Image preparation needs Pillow, which is optional and is installed with the `ima
 
 Without the extra, the SDK installs and imports normally: importing `shapein3d` or `shapein3d.intelligence` never imports Pillow. Only the default image preparation is unavailable. `prepare_image()` needs the extra, and so does `detect_image()` when it uses its default preparer, because it calls `prepare_image()`. An application that cannot or does not want to install Pillow can still use `detect_image()` by passing its own `image_preparer`, an object whose `prepare(media, data)` returns a valid `PreparedImage` (see [Image preparation](#image-preparation)). Without the extra and without a custom preparer, `detect_image()` raises `IntelligenceError` with code `image_support_unavailable` before any provider call.
 
-Mesh geometry needs NumPy, Trimesh and Manifold3D, which are optional and are installed with the `geometry-mesh` extra (see [Mesh geometry engine adapter](#mesh-geometry-engine-adapter)). Without it, the SDK installs and imports normally and `TrimeshManifoldKernel()` raises `kernel_unavailable`.
+Mesh geometry needs NumPy, Trimesh and Manifold3D, which are optional and are installed with the `geometry-mesh` extra (see [Mesh geometry engine adapter](#mesh-geometry-engine-adapter)). Without it, the SDK installs and imports normally and `TrimeshManifoldKernel()` raises `kernel_unavailable`. Mesh simplification needs no extra.
 
 ## Module organization
 
@@ -1376,7 +1581,7 @@ The public import namespace is `shapein3d`. Source code lives under `src/shapein
 | `intelligence` | Analysis of inputs and design intent (image preparation, with the optional `images` extra, and media reading and verification, normalization of provider detection output, and single-image detection with `detect_image()` implemented; the resumable detection workflow, review handling and any real provider adapter are not) |
 | `providers` | Provider-neutral request and response types, the provider errors and the `ObjectDetector` protocol. Applications supply the concrete adapters; the SDK contains no vendor adapter (see [Providers](#providers)). |
 | `compiler` | Translating analyzed intent into parametric model definitions |
-| `geometry` | Creating and measuring 3D geometry. `Mesh3D`, mesh validation, topology analysis and the geometry-kernel protocols are implemented; no kernel, so no Boolean, simplification, repair or file format (see [Meshes and geometry kernels](#meshes-and-geometry-kernels)). The 3D value contracts it consumes live in `contracts`. |
+| `geometry` | Creating and measuring 3D geometry. `Mesh3D`, mesh validation, topology and integrity analysis, the geometry-kernel protocols and mesh simplification (`QuadricSimplificationKernel`) are implemented; Booleans need the optional adapter, and there is no repair or file format (see [Meshes and geometry kernels](#meshes-and-geometry-kernels) and [Mesh simplification](#mesh-simplification)). The 3D value contracts it consumes live in `contracts`. |
 | `verification` | Checking generated geometry against requirements |
 | `checkpoints` | Moving a saved workflow state forward (`apply_reviews()` and its errors implemented) |
 | `workflows` | End-to-end pipelines that combine the modules above (`DetectionWorkflow` implemented; see [Detection workflow](#detection-workflow)) |

@@ -103,6 +103,10 @@ Operation readiness
     What a Boolean result must satisfy: no duplicate face, closed surface, edge-manifold,
     consistent orientation, positive volume (and no crossing, when self-intersection is
     checked). An empty result is ready, because an intersection can legitimately be empty.
+``mesh_simplification_input``
+    What the SDK's quadric simplification kernel needs: no zero-area triangle, no duplicate face,
+    edge-manifold and consistent orientation. An open surface, several components and
+    self-intersections are allowed. An empty mesh is ready.
 
 Each requirement is ``satisfied``, ``violated``, ``unverified`` (the analysis behind it did not
 finish) or ``not_evaluated`` (it was not requested). The overall status is ``not_ready`` if any
@@ -532,6 +536,7 @@ class ReadinessProfile(StrEnum):
     MESH_TRANSFORM = "mesh_transform"
     MESH_BOOLEAN_OPERAND = "mesh_boolean_operand"
     MESH_BOOLEAN_RESULT = "mesh_boolean_result"
+    MESH_SIMPLIFICATION_INPUT = "mesh_simplification_input"
 
 
 class ReadinessRequirement(StrEnum):
@@ -583,6 +588,12 @@ PROFILE_REQUIREMENTS = MappingProxyType(
             _R.CONSISTENT_ORIENTATION,
             _R.POSITIVE_VOLUME,
             _R.NO_SELF_CROSSING,
+        ),
+        ReadinessProfile.MESH_SIMPLIFICATION_INPUT: (
+            _R.NO_DEGENERATE_TRIANGLES,
+            _R.NO_DUPLICATE_FACES,
+            _R.EDGE_MANIFOLD,
+            _R.CONSISTENT_ORIENTATION,
         ),
     }
 )
