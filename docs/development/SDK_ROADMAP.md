@@ -22,10 +22,10 @@ Statuses: Not started, In progress, Implemented, Testing, Verified, Blocked.
 | workflows | Implemented | In progress | Testing | Not started | Not started | Detection workflow only; generation workflow not started (see FEAT-006) |
 | assets | Implemented | Implemented | Verified | Verified | Verified | AssetReader, read_verified_asset |
 | versioning | Implemented | Implemented | Verified | Verified | Verified | Versioning contracts |
-| geometry | Implemented | Implemented | Verified | Verified | Verified | Mesh3D, validation, integrity, kernels, repair, simplification, trimesh/manifold adapter. Primitive tessellation, DeterministicTransformKernel and mesh_digest added in FEAT-002. FEAT-003 (commit 7d8d426) added measure_mesh, convert_mesh_unit, merge_meshes and the STL/OBJ/PLY byte readers with MeshReadLimits. Geometry verification planned in FEAT-004 |
+| geometry | Implemented | Implemented | Verified | Verified | Verified | Mesh3D, validation, integrity, kernels, repair, simplification, trimesh/manifold adapter. Primitive tessellation, DeterministicTransformKernel and mesh_digest added in FEAT-002. FEAT-003 (commit 7d8d426) added measure_mesh, convert_mesh_unit, merge_meshes and the STL/OBJ/PLY byte readers with MeshReadLimits. Geometry verification added in FEAT-004 |
 | compiler | Implemented | Implemented | Verified | Verified | Verified | compile_geometry produces ExecutionPlan only; plans are executed by the executor package |
 | executor | Implemented | Implemented | Verified | Verified | Verified | execute_plan with closed operation table, resolver, limits, provenance; Booleans need a supplied mesh_boolean kernel; commit 37abc9b (FEAT-002) |
-| verification | Not started | Not started | Not started | Not started | Not started | Package is an empty __init__.py; FEAT-005 |
+| verification | Implemented | Implemented | Verified | Verified | Verified | check_mesh_integrity, verify_mesh, VerificationSpec with explicit tolerances and units, not_run for undecidable checks; imports core, contracts, geometry only; commit fdd7db1 (FEAT-004) |
 | exporters | Not started | Not started | Not started | Not started | Not started | Package is an empty __init__.py; FEAT-005 |
 
 ## Tasks
@@ -35,7 +35,7 @@ Statuses: Not started, In progress, Implemented, Testing, Verified, Blocked.
 | FEAT-001 | feat/task-sdk-roadmap-baseline | Baseline and this roadmap | Verified |
 | FEAT-002 | feat/task-m009-t02-plan-execution (commit 37abc9b) | Plan executor | Verified |
 | FEAT-003 | feat/task-m008-geometry-engine-completion (commit 7d8d426) | Geometry engine completion | Verified |
-| FEAT-004 | not yet created | Geometry verification | Not started |
+| FEAT-004 | feat/task-m010-verification (commit fdd7db1) | Verification engine (M010) | Verified |
 | FEAT-005 | not yet created | Verification and exporters | Not started |
 | FEAT-006 | not yet created | Generation workflow | Not started |
 | FEAT-007 | not yet created | Packaging and docs | Not started |
