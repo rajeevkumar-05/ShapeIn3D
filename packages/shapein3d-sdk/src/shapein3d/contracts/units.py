@@ -103,6 +103,7 @@ class ExportFormat(StrEnum):
     STL = "STL"
     OBJ = "OBJ"
     GLB = "GLB"
+    PLY = "PLY"
     STEP = "STEP"
 
 

@@ -2202,6 +2202,74 @@ Failed checks (and a `not_run` caused by a missing capability) carry a `FailureC
 
 Joining an execution result to a specification (the generation workflow does this), constraints between parts, tolerances on volume sign or orientation, and non-uniform scaling.
 
+## Exporting meshes
+
+`shapein3d.exporters` writes a `Mesh3D` as STL, OBJ, PLY or GLB. `export_mesh(mesh, format)` returns the bytes with an `ExportResult`, and `export_mesh_to_sink(mesh, format, sink)` gives the bytes to a sink you supply. The SDK opens no file and no network connection: where the bytes go is your decision. The package imports only `core`, `contracts` and `geometry`.
+
+### Usage
+
+```python
+import hashlib
+
+from shapein3d.contracts import ExportFormat, LengthUnit
+from shapein3d.exporters import ExportLimits, ExportOptions, MeshExportError, export_mesh, export_mesh_to_sink
+from shapein3d.geometry import MeshFileFormat, read_mesh, tessellate_sphere
+
+sphere = tessellate_sphere(10, unit=LengthUnit.MM)
+
+# Bytes and a description of them. Output is deterministic: the same mesh and options give the same bytes.
+exported = export_mesh(sphere, ExportFormat.STL)
+result = exported.result
+assert result.byte_size == len(exported.data)
+assert result.sha256 == hashlib.sha256(exported.data).hexdigest()
+assert (result.format, result.verified) == (ExportFormat.STL, True)
+
+# Formats without a unit are read back with the unit you state.
+again = read_mesh(exported.data, format=MeshFileFormat.STL, unit=LengthUnit.MM)
+assert len(again.faces) == len(sphere.faces)
+
+# A sink is any object with write(data). A failing sink gives a fixed error code, never its own message.
+class MemorySink:
+    def __init__(self) -> None:
+        self.parts: list[bytes] = []
+
+    def write(self, data: bytes) -> None:
+        self.parts.append(data)
+
+sink = MemorySink()
+glb = export_mesh_to_sink(sphere, ExportFormat.GLB, sink)
+assert sink.parts[0][:4] == b"glTF" and glb.unit is LengthUnit.M and glb.source_unit is LengthUnit.MM
+
+# Limits are checked before bytes are built or written.
+try:
+    export_mesh(sphere, ExportFormat.OBJ, limits=ExportLimits(max_faces=10))
+except MeshExportError as error:
+    assert error.code.value == "too_many_faces"
+```
+
+### Formats
+
+| Format | Encoding | Precision | Unit |
+|---|---|---|---|
+| `STL` | binary by default, ASCII with `ExportOptions(ascii=True)` | binary: float32 (relative error about 6e-8). ASCII: exact | none in the format; written in the header or solid name |
+| `OBJ` | ASCII | exact | none in the format; written in a leading comment |
+| `PLY` | `binary_little_endian` by default, ASCII with `ExportOptions(ascii=True)` | exact (64-bit floats) | none in the format; written in a header comment |
+| `GLB` | binary glTF 2.0 | float32 positions, uint32 indices | metres, always |
+
+`ExportFormat` in `shapein3d.contracts` gained `PLY`. `STEP` is in the enum but is `unsupported_format` here, because a mesh is not a solid.
+
+### Units and axes
+
+STL, OBJ and PLY store no unit, so the numbers are written in the unit of the mesh and the reader must be told it (`read_stl(data, unit=...)`). To change units, pass `ExportOptions(unit=LengthUnit.M)`: coordinates are then converted with the exact factors of `shapein3d.geometry.units`. Nothing converts implicitly. glTF is defined in metres, so GLB is always converted to metres explicitly, and the original unit is recorded in `asset.extras.shapein3d` (`source_unit`, `unit` and `scale_to_metres` as an exact `[numerator, denominator]`). `ExportResult` carries `source_unit`, `unit` and a fixed `unit_note`. GLB accepts only `None` or metres as the `unit` option. No axis conversion is applied: vertices keep the SDK frame (Z up) and the extras say so (`axes_converted` is false), while glTF viewers usually assume Y up.
+
+### Checks
+
+Before bytes are built, the mesh is checked: a mesh without faces is `empty_mesh` (allow it with `allow_empty=True`), and degenerate or duplicate faces are `invalid_mesh` (allow them with `allow_invalid=True`). `ExportLimits` bounds vertices, faces and output bytes (`too_many_vertices`, `too_many_faces`, `output_too_large`); for binary STL, binary PLY and GLB the size is checked before anything is built. A coordinate that float32 cannot hold is `value_out_of_range`. By default the output is read back (with `read_mesh`, or the strict GLB parser of the package) and every face corner is compared with the mesh: exactly for lossless encodings and within 1e-6 of the largest coordinate for float32 ones. A difference is `verification_failed`, for example when two distinct points collapse in float32. The sink is called only after all checks pass, and any exception it raises becomes `sink_failed` without its message.
+
+### Not supported yet
+
+STEP and other solid formats, colours, normals, texture coordinates and materials in the output, several meshes in one file, streaming output, and glTF axis conversion.
+
 ## Installation
 
 From the repository root, inside the project virtual environment:
@@ -2241,4 +2309,4 @@ The public import namespace is `shapein3d`. Source code lives under `src/shapein
 | `workflows` | End-to-end pipelines that combine the modules above (`DetectionWorkflow` implemented; see [Detection workflow](#detection-workflow)) |
 | `assets` | Asset metadata, content digests and verified reads (contracts and pure functions implemented; no storage) |
 | `versioning` | Append-only revision history with compare-and-swap sequence checks (`append_revisions()` implemented; no storage) |
-| `exporters` | Writing results to standard 3D file formats |
+| `exporters` | Writing a `Mesh3D` to STL, OBJ, PLY and GLB bytes or to your sink, with limits, explicit units and read-back verification (implemented, see [Exporting meshes](#exporting-meshes)) |

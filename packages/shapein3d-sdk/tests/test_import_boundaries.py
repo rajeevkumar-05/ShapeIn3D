@@ -28,7 +28,7 @@ PROVISIONAL rules, to be revisited when the package is implemented
 (``PROVISIONAL_PACKAGES``):
 
 - ``compiler``, ``geometry``, ``assets``, ``versioning``
-  and ``exporters`` are empty scaffolds. They are provisionally allowed
+  are empty scaffolds. They are provisionally allowed
   ``core`` and ``contracts`` only. This is a ceiling, not a requirement.
 - The root package (``<root>``) currently holds only ``__version__``. It is
   provisionally allowed no SDK package. Importing the bare root package
@@ -91,7 +91,8 @@ ALLOWED_IMPORTS: dict[str, frozenset[str]] = {
     "verification": frozenset({"core", "contracts", "geometry"}),
     "assets": frozenset({"core", "contracts"}),
     "versioning": frozenset({"core", "contracts"}),
-    "exporters": frozenset({"core", "contracts"}),
+    # Exporters write geometry meshes, so they may import geometry (never the compiler or the executor).
+    "exporters": frozenset({"core", "contracts", "geometry"}),
     # The executor runs compiled plans: it is the one package that joins the pure compiler to geometry.
     "executor": frozenset({"core", "contracts", "compiler", "geometry", "assets"}),
     # PROVISIONAL: the root package.
@@ -100,7 +101,7 @@ ALLOWED_IMPORTS: dict[str, frozenset[str]] = {
 """For each package, the other SDK packages it may import."""
 
 PROVISIONAL_PACKAGES = frozenset(
-    {"compiler", "geometry", "assets", "versioning", "exporters", ROOT}
+    {"compiler", "geometry", "assets", "versioning", ROOT}
 )
 """Packages whose rules are provisional and may be tightened or changed."""
 
@@ -369,11 +370,15 @@ class AllowedImportTableTests(unittest.TestCase):
         scaffolds = PROVISIONAL_PACKAGES - {ROOT}
         self.assertEqual(
             scaffolds,
-            {"compiler", "geometry", "assets", "versioning", "exporters"},
+            {"compiler", "geometry", "assets", "versioning"},
         )
         for package in scaffolds:
             with self.subTest(package=package):
                 self.assertEqual(set(ALLOWED_IMPORTS[package]), {"core", "contracts"})
+
+    def test_exporters_may_use_geometry_but_never_the_compiler_or_the_executor(self) -> None:
+        self.assertNotIn("exporters", PROVISIONAL_PACKAGES)
+        self.assertEqual(set(ALLOWED_IMPORTS["exporters"]), {"core", "contracts", "geometry"})
 
     def test_verification_may_use_geometry_but_never_the_compiler_or_the_executor(self) -> None:
         self.assertNotIn("verification", PROVISIONAL_PACKAGES)
