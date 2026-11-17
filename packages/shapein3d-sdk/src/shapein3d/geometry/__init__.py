@@ -29,8 +29,13 @@ does not contain an engine.
   ``TessellationSettings``, ``DeterministicTransformKernel`` (pure-Python ``mesh_transform``) and
   ``mesh_digest``, a SHA-256 over a canonical mesh encoding.
 
+- Measurements, units and readers (``measurements``, ``units``, ``merge``, ``formats``): ``measure_mesh`` returns
+  ``MeshMeasurements`` (area, volume, centroid, extents), ``convert_mesh_unit`` is the one explicit unit
+  conversion, ``merge_meshes`` combines components, and ``read_stl``, ``read_obj``, ``read_ply`` and ``read_mesh``
+  parse untrusted bytes under ``MeshReadLimits`` and fail with ``MeshReadError`` and a stable ``MeshReadErrorCode``.
+
 Apart from ``QuadricSimplificationKernel`` and ``DeterministicRepairKernel``, no kernel is part of
-this package, and nothing here computes a Boolean, reads a file or imports a geometry library.
+this package, and nothing here computes a Boolean, opens a file (the readers take bytes) or imports a geometry library.
 Nothing repairs a mesh unless a repair action is explicitly requested. The optional
 adapter in ``shapein3d.geometry.adapters`` implements the protocols with third-party engines; an
 application can supply its own. The integrity analyses, the simplification and the repair are pure Python.
@@ -77,7 +82,26 @@ from shapein3d.geometry.intersections import (
     SelfIntersectionAnalysis,
     analyze_self_intersections,
 )
+from shapein3d.geometry.formats import (
+    MeshFileFormat,
+    MeshReadError,
+    MeshReadErrorCode,
+    MeshReadLimits,
+    read_mesh,
+    read_obj,
+    read_ply,
+    read_stl,
+)
 from shapein3d.geometry.measure import mesh_signed_volume, mesh_volume_sign
+from shapein3d.geometry.measurements import MeshMeasurements, measure_mesh
+from shapein3d.geometry.merge import merge_meshes
+from shapein3d.geometry.units import (
+    MILLIMETRES_PER_UNIT,
+    convert_length,
+    convert_mesh_unit,
+    unit_factor,
+    values_close,
+)
 from shapein3d.geometry.kernel import (
     RESERVED_CAPABILITIES,
     GeometryKernel,
@@ -162,12 +186,18 @@ __all__ = [
     "MAX_CYLINDER_SEGMENTS",
     "MAX_SPHERE_RINGS",
     "MAX_SPHERE_SECTORS",
+    "MILLIMETRES_PER_UNIT",
     "Mesh3D",
     "MeshBooleanKernel",
     "MeshBooleanOperation",
     "MeshBooleanRequest",
+    "MeshFileFormat",
     "MeshIssue",
     "MeshIssueCode",
+    "MeshMeasurements",
+    "MeshReadError",
+    "MeshReadErrorCode",
+    "MeshReadLimits",
     "MeshRepairAction",
     "MeshRepairAssessment",
     "MeshRepairChanges",
@@ -223,18 +253,28 @@ __all__ = [
     "box_size",
     "canonical_mesh_bytes",
     "check_operation_readiness",
+    "convert_length",
+    "convert_mesh_unit",
     "cylinder_size",
+    "measure_mesh",
     "measure_surface_deviation",
+    "merge_meshes",
     "mesh_digest",
     "mesh_signed_volume",
     "mesh_volume_sign",
     "non_manifold_vertices",
+    "read_mesh",
+    "read_obj",
+    "read_ply",
+    "read_stl",
     "run_mesh_repair",
     "run_mesh_simplification",
     "sphere_size",
     "tessellate_box",
     "tessellate_cylinder",
     "tessellate_sphere",
+    "unit_factor",
     "validate_against_metadata",
     "validate_mesh",
+    "values_close",
 ]

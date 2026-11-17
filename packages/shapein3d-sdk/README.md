@@ -21,7 +21,7 @@ Implemented:
 - `shapein3d.checkpoints` provides `apply_reviews()`: it applies a batch of reviews, with their replacement records, to a `WorkflowCheckpoint`, all or nothing, and returns the next checkpoint (described [below](#checkpoints)).
 - `shapein3d.workflows` provides `DetectionWorkflow`: `start()` detects objects in one image and returns the first checkpoint, and `resume()` applies reviews to a checkpoint (described [below](#detection-workflow)).
 - `shapein3d.contracts` also provides the foundational 3D value contracts `Vector3D`, `Transform3D`, `BoundingBox3D`, `GeometryRef` and `GeometryMetadata`, with a documented coordinate convention (right-handed, +Z up, millimetres, radians). They are value contracts only, not a geometry engine (described [below](#3d-geometry-values)).
-- `shapein3d.geometry` provides the SDK-owned in-memory triangle mesh `Mesh3D`, optional mesh validation and topology analysis, and the protocols, capability model, typed requests and guarded calls that geometry kernels implement. It reads no file format (described [below](#meshes-and-geometry-kernels)). The SDK has two kernels: the optional `shapein3d.geometry.adapters.TrimeshManifoldKernel`, described next, and the pure-Python `QuadricSimplificationKernel`.
+- `shapein3d.geometry` provides the SDK-owned in-memory triangle mesh `Mesh3D`, optional mesh validation and topology analysis, and the protocols, capability model, typed requests and guarded calls that geometry kernels implement. It reads STL, OBJ and PLY from bytes ([Reading mesh files](#reading-mesh-files)) and writes no file format (described [below](#meshes-and-geometry-kernels)). The SDK has two kernels: the optional `shapein3d.geometry.adapters.TrimeshManifoldKernel`, described next, and the pure-Python `QuadricSimplificationKernel`.
 - `shapein3d.geometry.adapters` provides `TrimeshManifoldKernel`, which transforms meshes with Trimesh and computes mesh unions, differences and intersections with Manifold3D. It needs the optional `geometry-mesh` extra, and importing the SDK never imports those libraries. It does not simplify or repair meshes (described [below](#mesh-geometry-engine-adapter)).
 - `shapein3d.geometry` also checks meshes itself, in pure Python: `analyze_integrity` reports structural, topological and geometric findings with levels and severities, `analyze_self_intersections` finds triangles that cross, overlap or touch with exact arithmetic, `check_operation_readiness` says whether a mesh meets the requirements of one operation, and `mesh_signed_volume` measures volume without an engine. Nothing is repaired, and there is no single "is valid" flag (described [below](#geometry-integrity)).
 - `shapein3d.geometry` simplifies meshes without any optional dependency: `QuadricSimplificationKernel` reduces the face count by constrained quadric edge collapse while keeping the topology, and optionally the boundary and sharp feature edges, of the input; `run_mesh_simplification` simplifies through any simplification kernel and returns the result only if the SDK's own independent quality assessment (`assess_simplification`, `measure_surface_deviation`) passes (described [below](#mesh-simplification)).
@@ -969,7 +969,7 @@ assert GeometryMetadata.model_validate_json(metadata.model_dump_json()) == metad
 
 ## Meshes and geometry kernels
 
-`shapein3d.geometry` defines how the SDK represents a triangle mesh and how a geometry engine (a *kernel*) plugs in. Apart from the integrity analyses and the pure-Python simplification and repair kernels (see [Mesh simplification](#mesh-simplification) and [Mesh repair](#mesh-repair)), the core of the package contains **no kernel and no geometry algorithm**: it cannot compute a mesh Boolean, read or write STL, OBJ, GLB or STEP, or model solids. It imports no geometry library (no NumPy, Trimesh, Manifold3D or CAD library), and none is a base dependency. The SDK's optional engine kernel is described in [Mesh geometry engine adapter](#mesh-geometry-engine-adapter). The reasons are in `docs/architecture/ADR-001-geometry-technology-selection.md`.
+`shapein3d.geometry` defines how the SDK represents a triangle mesh and how a geometry engine (a *kernel*) plugs in. Apart from the integrity analyses and the pure-Python simplification and repair kernels (see [Mesh simplification](#mesh-simplification) and [Mesh repair](#mesh-repair)), the core of the package contains **no kernel and no geometry algorithm**: it cannot compute a mesh Boolean, write STL, OBJ, GLB or STEP, or model solids. It reads STL, OBJ and PLY bytes (see [Reading mesh files](#reading-mesh-files)). It imports no geometry library (no NumPy, Trimesh, Manifold3D or CAD library), and none is a base dependency. The SDK's optional engine kernel is described in [Mesh geometry engine adapter](#mesh-geometry-engine-adapter). The reasons are in `docs/architecture/ADR-001-geometry-technology-selection.md`.
 
 ### Mesh3D
 
@@ -1738,6 +1738,85 @@ The kernel has no randomness: groups are represented by their lowest index, sets
 - Pure Python: tens of thousands of faces take seconds, and the preview runs about ten repairs.
 - Only the Windows x64 and Python 3.12 combination was tested.
 
+## Measurements
+
+`measure_mesh(mesh)` returns an immutable `MeshMeasurements` computed in pure Python. Every number is in the mesh's own `unit` (areas in `unit**2`, volumes in `unit**3`); nothing is converted. The volume is the one from `mesh_signed_volume` (`exact_volume=True` uses its rational arithmetic), so the SDK has a single volume implementation.
+
+```python
+from shapein3d.geometry import convert_mesh_unit, measure_mesh, merge_meshes, tessellate_box
+
+box = tessellate_box(20.0, 30.0, 50.0)  # millimetres
+measurements = measure_mesh(box)
+assert measurements.volume_is_meaningful
+assert measurements.signed_volume == 30000.0
+assert measurements.surface_area == 2 * (600 + 1000 + 1500)
+assert (measurements.extents.x, measurements.extents.y, measurements.extents.z) == (20.0, 30.0, 50.0)
+
+in_cm = convert_mesh_unit(box, "cm")  # explicit, exact factors
+assert measure_mesh(in_cm).extents.x == 2.0
+
+pair = merge_meshes([box, box])  # separate components, no Boolean union
+assert pair.face_count == 2 * box.face_count
+```
+
+| Field | Meaning |
+|---|---|
+| `surface_area` | Sum of triangle areas, whatever the topology. `None` only if it is too large for a float. |
+| `signed_volume`, `absolute_volume` | Enclosed volume, positive for outward winding. `None` if too large for a float. |
+| `volume_is_meaningful` | True for a closed, edge-manifold, consistently wound mesh. Volume and centroid mean nothing otherwise. |
+| `centroid` | Centre of mass of the enclosed solid. `None` unless the volume is meaningful and not zero. |
+| `surface_centroid` | Area-weighted centre of the triangles. `None` when the area is zero. |
+| `bounding_box`, `extents` | Axis-aligned bounds and the side lengths along X, Y and Z. `None` without vertices. |
+
+Accuracy: for a tessellated primitive the area, volume and centroid match the analytic value of the *tessellated* shape (for example `tessellate_cylinder`) to about `1e-12` relative error; a sphere or cylinder differs from the exact round shape by the tessellation error that `shapein3d.geometry.primitives` documents (an inscribed sphere of 64 by 128 divisions is within `2e-3`). Large meshes cost time proportional to the face count: a mesh of 250,000 faces measures in a few seconds.
+
+### Units and tolerances
+
+Units are never converted unless you ask. `convert_mesh_unit(mesh, target)` scales every coordinate by an exact factor and leaves the faces unchanged; `convert_length(value, source, target)` converts one length and `unit_factor(source, target)` returns the exact `Fraction`. `MILLIMETRES_PER_UNIT` holds the exact sizes (`in` is 25.4 mm and `ft` is 304.8 mm). Each coordinate is rounded once, to the nearest float, so a round trip is within a rounding or two but not guaranteed identical. A result outside the float range raises `ValueError`. `values_close(a, b, relative=1e-9, absolute=0.0)` is a symmetric comparison that rejects NaN and infinity. `merge_meshes` concatenates meshes of one unit with offset indices; it does not weld vertices or compute a union.
+
+## Reading mesh files
+
+`read_stl`, `read_obj`, `read_ply` and `read_mesh(data, format=MeshFileFormat.STL, unit=...)` turn **bytes** into a `Mesh3D`. The SDK opens no file: your application reads the bytes (for example with `read_verified_asset`) and passes them in. These formats carry no unit, so `unit` is a required keyword and nothing is guessed or converted.
+
+```python
+from shapein3d.geometry import MeshFileFormat, MeshReadError, MeshReadLimits, read_mesh, read_obj
+
+obj = b"v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nf 1 2 3 4\n"  # a quad
+mesh = read_obj(obj, unit="mm", limits=MeshReadLimits(max_faces=1000))
+assert (mesh.vertex_count, mesh.face_count) == (4, 2)  # fan triangulation
+
+try:
+    read_mesh(b"not a mesh" * 20, format=MeshFileFormat.PLY, unit="mm")
+except MeshReadError as error:
+    code = error.code  # a stable MeshReadErrorCode value
+    assert code.value == "malformed_data"
+```
+
+| Format | Supported | Notes |
+|---|---|---|
+| STL | binary and ASCII | Vertices with exactly equal coordinates are welded. Normals are ignored. A binary file is recognised by its exact length even if its header starts with `solid`. |
+| OBJ | `v` and `f` | Polygons are fan-triangulated; negative indices count back from the vertices read so far; `v/vt/vn` references and all other directives are ignored. |
+| PLY | `ascii` and `binary_little_endian` | `x`, `y`, `z` vertex properties and the `vertex_indices` (or `vertex_index`) face list. Other properties and elements are skipped. Big-endian is `unsupported_variant`. |
+
+A reader never repairs: a facet or face that repeats a vertex is rejected (`degenerate_face`); a triangle with distinct vertices but zero area, an open surface or a non-manifold edge is read as it is, and `validate_mesh`, `analyze_topology` and `analyze_integrity` report it. Input is untrusted. `MeshReadLimits` (`max_input_bytes` 64 MiB, `max_vertices` 1,000,000, `max_faces` 2,000,000, `max_polygon_vertices` 256 by default) is enforced before the memory it protects is allocated: the byte limit before the input is copied, declared counts before any list is built, and binary section sizes against the bytes that exist. Messages are fixed text and never contain a value from the input.
+
+| `MeshReadErrorCode` | Meaning |
+|---|---|
+| `invalid_unit` | `unit` is not a supported length unit. |
+| `empty_input` | No bytes. |
+| `input_too_large` | More bytes than `max_input_bytes`. |
+| `truncated_data` | The data ends before the declared content, or a required line is missing. |
+| `malformed_data` | The content is not valid for the format. |
+| `unsupported_variant` | A valid variant that is not supported (big-endian PLY, list properties on vertices). |
+| `too_many_vertices` | More vertices than `max_vertices`. |
+| `too_many_faces` | More triangles than `max_faces`. |
+| `polygon_too_large` | A polygon with more than `max_polygon_vertices` vertices. |
+| `non_finite_coordinate` | A coordinate is NaN, infinite or overflows a float. |
+| `invalid_index` | A vertex index is zero, negative where not allowed, or beyond the vertices. |
+| `degenerate_face` | A face repeats a vertex. |
+
+Limitations: OBJ line continuation (`\`), free-form geometry and materials are not read; PLY list properties need integer types; STL attribute bytes are ignored. Parsing is pure Python, so a mesh of a million faces takes seconds.
+
 ## Geometry compiler
 
 `shapein3d.compiler` turns a structured description of geometry into a validated, deterministic execution plan. The description is a `GeometryDocument` in the geometry intermediate representation (IR): typed nodes for primitives, references to stored geometry, transforms and Boolean operations, connected by node ids, with named outputs. `compile_geometry` checks the document, its graph, its types and its parameters, orders the nodes and returns an immutable `ExecutionPlan` identified by a SHA-256 digest.
@@ -2044,7 +2123,7 @@ The same plan, kernels, resolved geometry, settings and limits give an identical
 
 ### Not supported yet
 
-- A resolver that reads files: the SDK has no mesh file format; you load and verify the mesh, for example with `read_verified_asset`.
+- A resolver that reads files: the SDK parses mesh bytes with `read_stl`, `read_obj` and `read_ply` but opens no file; you load and verify the bytes, for example with `read_verified_asset`.
 - Exact solids: every step is a triangle mesh, and `solid` means a closed, valid mesh.
 - Releasing intermediate meshes early, running steps in parallel, and time limits.
 - Self-intersection checks of results (operands can be checked with `check_self_intersection`).
