@@ -38,7 +38,7 @@ Statuses: Not started, In progress, Implemented, Testing, Verified, Blocked.
 | FEAT-004 | feat/task-m010-verification (commit fdd7db1) | Verification engine (M010) | Verified |
 | FEAT-005 | feat/task-m011a-mesh-exporters (commit bc0a577) | Mesh exporters (M011A) | Verified |
 | FEAT-006 | feat/task-sdk-geometry-workflow (commit 7a38f81) | Generation workflow | Verified |
-| FEAT-007 | feat/task-sdk-distribution-docs (commit recorded in the commit log below) | Packaging, documentation, distribution verification | Verified |
+| FEAT-007 | feat/task-sdk-distribution-docs (commit 02cd748) | Packaging, documentation, distribution verification | Verified |
 
 ## Distribution verification (FEAT-007)
 
@@ -100,4 +100,4 @@ Stacked branches, each created from the tip of the previous one. Listed with `gi
 | feat/task-m011a-mesh-exporters | c025400 | docs: record FEAT-005 status in the SDK roadmap |
 | feat/task-sdk-geometry-workflow | 7a38f81 | feat(workflows): add geometry generation workflow |
 | feat/task-sdk-geometry-workflow | a1eb78e | docs: record FEAT-006 status in the SDK roadmap |
-| feat/task-sdk-distribution-docs | COMMIT_SHA | docs(sdk): finalize distribution checks and documentation |
+| feat/task-sdk-distribution-docs | 02cd748 | docs(sdk): finalize distribution checks and documentation |
