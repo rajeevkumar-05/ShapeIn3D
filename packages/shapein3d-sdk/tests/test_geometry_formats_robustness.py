@@ -1,6 +1,7 @@
 """Mutated and hostile input to the readers, and invalid transforms (edge cases for the geometry layer)."""
 
 import random
+import time
 import unittest
 
 from geometry_format_samples import obj_text, ply_ascii, ply_binary, stl_ascii, stl_binary
@@ -61,6 +62,17 @@ class FuzzTests(unittest.TestCase):
                         read_mesh(sample[:cut], format=fmt, unit="mm", limits=SMALL)
                     except MeshReadError:
                         pass
+
+    def test_propertyless_binary_ply_element_is_bounded(self) -> None:
+        sample = ply_binary(cube())
+        marker = b"end_header\n"
+        head, body = sample.split(marker, 1)
+        junk = b"element junk 999999999999999\n"
+        for text in (head + junk + marker + body, head.replace(b"element face", junk + b"element face") + marker + body):
+            start = time.monotonic()
+            mesh = read_mesh(text, format=MeshFileFormat.PLY, unit="mm", limits=MeshReadLimits())
+            self.assertLess(time.monotonic() - start, 2.0)
+            self.assertEqual(mesh.face_count, cube().face_count)
 
     def test_random_bytes_and_wrong_format(self) -> None:
         rng = random.Random(1)
