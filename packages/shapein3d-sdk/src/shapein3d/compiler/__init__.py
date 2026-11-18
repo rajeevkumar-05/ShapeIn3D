@@ -1,7 +1,7 @@
 """The geometry compiler: a typed geometry description in, a validated execution plan out.
 
 - **IR** (``ir``): ``GeometryDocument`` and its nodes describe geometry as data: primitives
-  (``BoxNode``, ``SphereNode``, ``CylinderNode``), references to stored geometry
+  (``BoxNode``, ``SphereNode``, ``CylinderNode``, ``ConeNode``, ``TubeNode``), references to stored geometry
   (``GeometryRefNode``), transforms (``TranslateNode``, ``RotateNode``, ``ScaleNode``), Booleans
   (``BooleanNode``) and named outputs (``OutputSelection``).
 - **Compiler** (``compiler``): ``compile_geometry`` validates a document, its graph, its types and
@@ -33,6 +33,7 @@ from shapein3d.compiler.ir import (
     BooleanNode,
     BooleanOperation,
     BoxNode,
+    ConeNode,
     CylinderNode,
     GeometryDocument,
     GeometryNode,
@@ -43,6 +44,7 @@ from shapein3d.compiler.ir import (
     SourceAnnotation,
     SphereNode,
     TranslateNode,
+    TubeNode,
 )
 from shapein3d.compiler.limits import CompilerLimits
 from shapein3d.compiler.plan import (
@@ -64,6 +66,7 @@ __all__ = [
     "CompilationResult",
     "CompilerDiagnostic",
     "CompilerLimits",
+    "ConeNode",
     "CylinderNode",
     "DiagnosticCategory",
     "DiagnosticCode",
@@ -85,6 +88,7 @@ __all__ = [
     "SourceAnnotation",
     "SphereNode",
     "TranslateNode",
+    "TubeNode",
     "canonical_plan_json",
     "compile_geometry",
 ]

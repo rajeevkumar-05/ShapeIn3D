@@ -41,6 +41,12 @@ Operations (``op``)
 ``cylinder``
     A circular cylinder of ``radius`` whose axis is the Z axis, centred on the origin: it spans
     ``[-height / 2, height / 2]`` on Z.
+``cone``
+    A right circular cone of base ``radius`` along the Z axis, centred on the origin: the base circle
+    is at ``z = -height / 2`` and the apex at ``z = height / 2``.
+``tube``
+    A hollow circular cylinder along the Z axis, centred on the origin, with ``outer_radius``, an
+    ``inner_radius`` (the through hole, less than ``outer_radius``) and ``height``.
 ``geometry_ref``
     Existing geometry held by an asset (``GeometryRef``), with its ``representation`` and ``unit``
     declared. The compiler does not load it; the declaration is what it type-checks.
@@ -77,7 +83,7 @@ version.
 from enum import StrEnum
 from typing import Annotated, Literal, Self
 
-from pydantic import Field, StringConstraints, field_validator
+from pydantic import Field, StringConstraints, field_validator, model_validator
 
 from shapein3d.contracts import ContractModel, GeometryRef, GeometryRepresentation, LengthUnit, Vector3D
 
@@ -145,6 +151,29 @@ class CylinderNode(_Node):
     op: Literal["cylinder"] = "cylinder"
     radius: _Positive = Field(description="Radius, in the document's unit. Positive.")
     height: _Positive = Field(description="Length along Z, in the document's unit. Positive.")
+
+
+class ConeNode(_Node):
+    """A right circular cone along Z, centred on the origin: base at ``-height/2``, apex at ``+height/2``."""
+
+    op: Literal["cone"] = "cone"
+    radius: _Positive = Field(description="Radius of the base, in the document's unit. Positive.")
+    height: _Positive = Field(description="Length along Z from the base to the apex, in the document's unit. Positive.")
+
+
+class TubeNode(_Node):
+    """A hollow circular cylinder (tube) along Z, centred on the origin."""
+
+    op: Literal["tube"] = "tube"
+    outer_radius: _Positive = Field(description="Outer radius, in the document's unit. Positive.")
+    inner_radius: _Positive = Field(description="Radius of the through hole, in the document's unit. Positive and less than outer_radius.")
+    height: _Positive = Field(description="Length along Z, in the document's unit. Positive.")
+
+    @model_validator(mode="after")
+    def _hole_fits(self) -> Self:
+        if not self.inner_radius < self.outer_radius:
+            raise ValueError("inner_radius must be less than outer_radius")
+        return self
 
 
 class GeometryRefNode(_Node):
@@ -229,13 +258,23 @@ class BooleanNode(_Node):
 
 
 GeometryNode = Annotated[
-    BoxNode | SphereNode | CylinderNode | GeometryRefNode | TranslateNode | RotateNode | ScaleNode | BooleanNode,
+    BoxNode
+    | SphereNode
+    | CylinderNode
+    | ConeNode
+    | TubeNode
+    | GeometryRefNode
+    | TranslateNode
+    | RotateNode
+    | ScaleNode
+    | BooleanNode,
     Field(discriminator="op"),
 ]
 """Any IR node, told apart by its ``op``."""
 
-OPERATIONS = ("box", "sphere", "cylinder", "geometry_ref", "translate", "rotate", "scale", "boolean")
-"""Every operation of IR version 1."""
+OPERATIONS = ("box", "sphere", "cylinder", "cone", "tube", "geometry_ref", "translate", "rotate", "scale", "boolean")
+"""Every operation of IR version 1. ``cone`` and ``tube`` were added later, as an additive change: every
+document that was valid before is still valid and compiles to the same plan and digest."""
 
 
 def node_inputs(node: object) -> tuple[str, ...]:

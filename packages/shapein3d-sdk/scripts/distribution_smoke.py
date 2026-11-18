@@ -134,6 +134,21 @@ def pure_python_checks() -> None:
     again = read_mesh(exported.data, format=MeshFileFormat.STL, unit=LengthUnit.MM)
     check(len(again.faces) == 12, "STL read-back")
     export_and_read_back(mesh, "box")
+    instruction_checks()
+
+
+def instruction_checks() -> None:
+    """Local text-to-geometry from the installed wheel: no network, no credentials, no AI service."""
+    from shapein3d.instructions import InstructionErrorCode, parse_instructions
+    from shapein3d.workflows import generate_from_instructions
+
+    text = "a tube with outer diameter 40 mm, wall thickness 3 mm and height 20 mm. move it up 10 mm. a 20 mm cube"
+    generated = generate_from_instructions(text)
+    check(generated.ok, "generation from text instructions")
+    assert generated.generation is not None
+    check(all(o.verification.verified for o in generated.generation.outputs), "text-generated geometry is verified")
+    rejected = parse_instructions("a box with length 10 mm")
+    check(rejected.document is None and rejected.diagnostics[0].code is InstructionErrorCode.MISSING_PARAMETER, "a missing dimension is reported")
 
 
 def boolean_document() -> GeometryDocument:

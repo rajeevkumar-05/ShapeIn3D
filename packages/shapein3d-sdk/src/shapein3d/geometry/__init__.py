@@ -25,7 +25,7 @@ does not contain an engine.
   ``run_mesh_repair``, which audits, validates and compares the output of any repair kernel.
 
 - Primitives and transforms (``shapein3d.geometry.primitives``, ``transform_kernel``, ``digest``):
-  ``tessellate_box``, ``tessellate_sphere`` and ``tessellate_cylinder`` with an explicit
+  ``tessellate_box``, ``tessellate_sphere``, ``tessellate_cylinder``, ``tessellate_cone`` and ``tessellate_tube`` with an explicit
   ``TessellationSettings``, ``DeterministicTransformKernel`` (pure-Python ``mesh_transform``) and
   ``mesh_digest``, a SHA-256 over a canonical mesh encoding.
 
@@ -50,11 +50,15 @@ from shapein3d.geometry.primitives import (
     MAX_SPHERE_SECTORS,
     TessellationSettings,
     box_size,
+    cone_size,
     cylinder_size,
     sphere_size,
     tessellate_box,
+    tessellate_cone,
     tessellate_cylinder,
     tessellate_sphere,
+    tessellate_tube,
+    tube_size,
 )
 from shapein3d.geometry.transform_kernel import DeterministicTransformKernel
 from shapein3d.geometry.errors import GeometryKernelError, GeometryKernelErrorCode
@@ -253,6 +257,7 @@ __all__ = [
     "box_size",
     "canonical_mesh_bytes",
     "check_operation_readiness",
+    "cone_size",
     "convert_length",
     "convert_mesh_unit",
     "cylinder_size",
@@ -271,8 +276,11 @@ __all__ = [
     "run_mesh_simplification",
     "sphere_size",
     "tessellate_box",
+    "tessellate_cone",
     "tessellate_cylinder",
     "tessellate_sphere",
+    "tessellate_tube",
+    "tube_size",
     "unit_factor",
     "validate_against_metadata",
     "validate_mesh",

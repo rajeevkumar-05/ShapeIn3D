@@ -42,7 +42,10 @@ class TypeBaselineTests(unittest.TestCase):
 
     def test_the_committed_baseline_has_no_entries_for_the_m008_to_m011_packages(self) -> None:
         baseline = self.types.read_baseline()
-        new_code = ("compiler/", "executor/", "exporters/", "verification/", "workflows/generation.py", "geometry/formats/")
+        new_code = (
+            "compiler/", "executor/", "exporters/", "verification/", "workflows/generation.py", "geometry/formats/",
+            "instructions/", "workflows/instructions.py", "geometry/primitives.py",
+        )
         self.assertEqual([entry for entry in baseline if any(f"src/shapein3d/{part}" in entry for part in new_code)], [])
         self.assertEqual([entry for entry in baseline if entry.startswith("scripts/")], [])
 

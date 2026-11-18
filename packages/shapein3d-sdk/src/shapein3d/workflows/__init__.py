@@ -7,7 +7,10 @@
 - ``GeometryGenerationWorkflow``: compile a geometry document, execute the plan, verify every output and
   optionally export each one. Failures are returned as structured results and nothing is exported after one.
 
-See ``shapein3d.workflows.detection`` and ``shapein3d.workflows.generation``.
+- ``generate_from_instructions``: parse plain-text instructions with the local, rule-based parser of
+  ``shapein3d.instructions`` and run ``GeometryGenerationWorkflow`` on the result. No AI service is used.
+
+See ``shapein3d.workflows.detection``, ``shapein3d.workflows.generation`` and ``shapein3d.workflows.instructions``.
 """
 
 from shapein3d.workflows.detection import DetectionWorkflow
@@ -19,6 +22,7 @@ from shapein3d.workflows.generation import (
     GenerationStage,
     GeometryGenerationWorkflow,
 )
+from shapein3d.workflows.instructions import InstructionGenerationResult, generate_from_instructions
 
 __all__ = [
     "DetectionWorkflow",
@@ -28,4 +32,6 @@ __all__ = [
     "GenerationResult",
     "GenerationStage",
     "GeometryGenerationWorkflow",
+    "InstructionGenerationResult",
+    "generate_from_instructions",
 ]

@@ -24,6 +24,18 @@ geometry IR defines them (``shapein3d.compiler.ir``).
     ``2 * cylinder_segments + 2`` vertices (two rings and the two cap centres) and ``4 * cylinder_segments``
     triangles. It is inscribed: its volume is ``cylinder_segments / (2 * pi) * sin(2 * pi / cylinder_segments)``
     of the exact cylinder's.
+``tessellate_cone``
+    A right circular cone along Z: a base circle of ``radius`` at ``z = -height/2`` and the apex at
+    ``(0, 0, height/2)``, with ``cylinder_segments`` divisions around the axis. It has
+    ``cylinder_segments + 2`` vertices (the base ring, the base centre and the apex) and
+    ``2 * cylinder_segments`` triangles. It is inscribed, with the same ratio to the exact cone's
+    volume as the cylinder.
+``tessellate_tube``
+    A hollow circular cylinder (a tube) along Z, spanning ``[-height/2, height/2]``, with an outer and an
+    inner radius and ``cylinder_segments`` divisions around the axis. It has ``4 * cylinder_segments``
+    vertices (two rings on each wall) and ``8 * cylinder_segments`` triangles: the outer wall facing
+    out, the inner wall facing the axis, and two flat annular end faces. It is a closed solid with one
+    through hole. Both walls are inscribed polygons.
 
 Determinism
 -----------
@@ -32,8 +44,9 @@ into ``0.0``. The result is identical on one platform and Python build; the last
 differ on a platform with another maths library.
 
 Resolution is bounded: ``TessellationSettings`` rejects values above ``MAX_SPHERE_RINGS``,
-``MAX_SPHERE_SECTORS`` and ``MAX_CYLINDER_SEGMENTS``. ``box_size``, ``sphere_size`` and ``cylinder_size``
-return the vertex and face counts a shape will have, so a caller can check a limit before building it.
+``MAX_SPHERE_SECTORS`` and ``MAX_CYLINDER_SEGMENTS``. ``box_size``, ``sphere_size``, ``cylinder_size``,
+``cone_size`` and ``tube_size`` return the vertex and face counts a shape will have, so a caller can check
+a limit before building it.
 """
 
 import math
@@ -79,6 +92,16 @@ def sphere_size(settings: TessellationSettings) -> tuple[int, int]:
 def cylinder_size(settings: TessellationSettings) -> tuple[int, int]:
     """The vertex and face count of a cylinder tessellated with ``settings``."""
     return 2 * settings.cylinder_segments + 2, 4 * settings.cylinder_segments
+
+
+def cone_size(settings: TessellationSettings) -> tuple[int, int]:
+    """The vertex and face count of a cone tessellated with ``settings``."""
+    return settings.cylinder_segments + 2, 2 * settings.cylinder_segments
+
+
+def tube_size(settings: TessellationSettings) -> tuple[int, int]:
+    """The vertex and face count of a tube tessellated with ``settings``."""
+    return 4 * settings.cylinder_segments, 8 * settings.cylinder_segments
 
 
 def _vertex(x: float, y: float, z: float) -> Vector3D:
@@ -182,6 +205,68 @@ def tessellate_cylinder(
     for i in range(n):
         j = (i + 1) % n
         faces.append((bottom_centre, j, i))
+    return _mesh(vertices, faces, unit)
+
+
+def _ring(radius: float, n: int) -> list[tuple[float, float]]:
+    """The same angles and expressions as ``tessellate_cylinder``, so equal radii give equal coordinates."""
+    return [(radius * math.cos(2 * math.pi * i / n), radius * math.sin(2 * math.pi * i / n)) for i in range(n)]
+
+
+def tessellate_cone(
+    radius: float, height: float, settings: TessellationSettings | None = None, *, unit: LengthUnit = LengthUnit.MM
+) -> Mesh3D:
+    """A closed cone along Z: base of ``radius`` at ``-height/2``, apex at ``+height/2``, inscribed, in ``unit``.
+
+    Raises:
+        ValueError: If ``radius`` or ``height`` is not a positive finite number.
+    """
+    radius, height = _check_positive(radius=radius, height=height)
+    settings = settings or TessellationSettings()
+    n = settings.cylinder_segments
+    half = height / 2
+    vertices = [_vertex(x, y, -half) for x, y in _ring(radius, n)]
+    vertices += [_vertex(0.0, 0.0, -half), _vertex(0.0, 0.0, half)]
+    base_centre, apex = n, n + 1
+    faces: list[tuple[int, int, int]] = []
+    for i in range(n):
+        faces.append((i, (i + 1) % n, apex))
+    for i in range(n):
+        faces.append((base_centre, (i + 1) % n, i))
+    return _mesh(vertices, faces, unit)
+
+
+def tessellate_tube(
+    outer_radius: float,
+    inner_radius: float,
+    height: float,
+    settings: TessellationSettings | None = None,
+    *,
+    unit: LengthUnit = LengthUnit.MM,
+) -> Mesh3D:
+    """A closed hollow cylinder along Z spanning ``[-height/2, height/2]``, in ``unit``.
+
+    Raises:
+        ValueError: If a value is not a positive finite number, or ``inner_radius`` is not less than
+            ``outer_radius``.
+    """
+    outer_radius, inner_radius, height = _check_positive(outer_radius=outer_radius, inner_radius=inner_radius, height=height)
+    if not inner_radius < outer_radius:
+        raise ValueError("inner_radius must be less than outer_radius")
+    settings = settings or TessellationSettings()
+    n = settings.cylinder_segments
+    half = height / 2
+    outer, inner = _ring(outer_radius, n), _ring(inner_radius, n)
+    vertices = [_vertex(x, y, -half) for x, y in outer] + [_vertex(x, y, half) for x, y in outer]
+    vertices += [_vertex(x, y, -half) for x, y in inner] + [_vertex(x, y, half) for x, y in inner]
+    ob, ot, ib, it = 0, n, 2 * n, 3 * n  # first index of: outer bottom, outer top, inner bottom, inner top
+    faces: list[tuple[int, int, int]] = []
+    for i in range(n):
+        j = (i + 1) % n
+        faces += [(ob + i, ob + j, ot + j), (ob + i, ot + j, ot + i)]  # outer wall, facing out
+        faces += [(ib + i, it + j, ib + j), (ib + i, it + i, it + j)]  # inner wall, facing the axis
+        faces += [(ot + i, ot + j, it + j), (ot + i, it + j, it + i)]  # top annulus, facing +Z
+        faces += [(ob + i, ib + j, ob + j), (ob + i, ib + i, ib + j)]  # bottom annulus, facing -Z
     return _mesh(vertices, faces, unit)
 
 

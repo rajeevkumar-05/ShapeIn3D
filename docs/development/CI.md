@@ -129,6 +129,10 @@ The smoke script checks that the SDK is imported from `site-packages`, imports e
 
 On one platform, every group is repeatable: the test runs the report in fresh interpreters with different `PYTHONHASHSEED` values and requires identical output. The determinism job writes a table of every entry (identical or different) to the workflow run's summary. Differences in the libm and engine groups are reported there but do not fail; they are the evidence for whether curved geometry is bit-identical across platforms, which has not been established.
 
+## Local-first checks
+
+`tests/test_local_first.py` runs in every test job. It executes the core workloads (every module, text-to-geometry for every shape with transforms and every export format, the README geometry examples, and the local Boolean engine in the full configuration) in a fresh interpreter whose audit hook blocks network and subprocess events, with credentials removed and proxies pointed at a closed port, and checks statically that no cloud AI SDK is a base dependency and that no SDK module imports a network library. See [ADR-003](../architecture/ADR-003-local-first-zero-paid-api.md).
+
 ## Required checks before merging
 
 Recommended required status checks for `main` (Settings, Branches, branch protection rule for `main`, "Require status checks to pass before merging"):

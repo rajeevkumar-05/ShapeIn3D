@@ -6,7 +6,9 @@ Rather than building isolated 3D functionality into individual applications, Sha
 
 The platform aims to bring together 3D geometry processing, intelligent object detection, image and asset ingestion, provenance tracking, workflow management, validation, verification and export capabilities.
 
-> **Project status: early development (SDK version 0.1.0).** The SDK is implemented and tested for two workflows: image-based object detection with human review, provenance and resumable checkpoints, and parametric geometry generation (geometry document, compiler, plan executor, mesh verification and STL, OBJ, PLY and GLB export). Asset and versioning contracts exist as data and pure functions, with no storage. The two applications, the API and the command-line packages are **planned and not yet implemented**. See [Current implementation status](#current-implementation-status).
+**Local-first: free to create, free to process, free to validate, free to export.** ShapeIn3D's essential functionality needs no paid AI API, API key, cloud account or internet connection. Installing the SDK, creating and transforming geometry, generating it from parameters or from rule-based text instructions, validating, repairing, simplifying and verifying meshes, and reading and writing STL, OBJ, PLY and GLB all run on your machine. AI services are optional integrations that your code chooses explicitly; nothing calls one by default. See [ADR-003](docs/architecture/ADR-003-local-first-zero-paid-api.md).
+
+> **Project status: early development (SDK version 0.1.0).** The SDK is implemented and tested for three workflows: image-based object detection with human review, provenance and resumable checkpoints; parametric geometry generation (geometry document, compiler, plan executor, mesh verification and STL, OBJ, PLY and GLB export); and local generation from plain-text instructions in a fixed, documented vocabulary. Asset and versioning contracts exist as data and pure functions, with no storage. The two applications, the API and the command-line packages are **planned and not yet implemented**. See [Current implementation status](#current-implementation-status).
 
 ## Contents
 
@@ -44,17 +46,24 @@ This section describes what exists in the repository today. Planned architecture
 - **Provider-neutral interfaces and provider boundary.** An `ObjectDetector` protocol, strictly validated request and response types, and safe provider errors. **No real provider adapter exists yet**; the tests use a scripted fake.
 - **Single-image detection pipeline.** `detect_image()` verifies stored media, prepares the image (with the optional Pillow dependency), calls a detector once, normalizes and validates its response, applies a confidence policy and returns a validated `AnalysisResult`. The image preparation and media-verification code live in the `intelligence` package.
 - **Checkpoint and review functionality.** `apply_reviews()` applies batches of human reviews, with replacement records, atomically and idempotently, and keeps the history append-only.
-- **Geometry.** An SDK-owned triangle mesh (`Mesh3D`), tessellation of boxes, spheres and cylinders, a pure-Python transform kernel, mesh digests and measurements, STL, OBJ and PLY readers, integrity and self-intersection analysis, quadric simplification and deterministic repair. Mesh Booleans use the optional `geometry-mesh` extra (Trimesh and Manifold3D) and fail with a structured error without it.
+- **Geometry.** An SDK-owned triangle mesh (`Mesh3D`), tessellation of boxes, spheres, cylinders, cones and tubes, a pure-Python transform kernel, mesh digests and measurements, STL, OBJ and PLY readers, integrity and self-intersection analysis, quadric simplification and deterministic repair. Mesh Booleans use the optional `geometry-mesh` extra (Trimesh and Manifold3D) and fail with a structured error without it.
 - **Compiler.** `compile_geometry()` validates a `GeometryDocument` (primitives, transforms, Booleans, geometry references) and returns a deterministic `ExecutionPlan` with a SHA-256 digest. It never executes anything and never runs generated code.
 - **Executor.** `execute_plan()` runs a plan with a closed operation table, limits, provenance and structured diagnostics, and returns no partial result on failure.
 - **Verification.** `verify_mesh()` checks integrity and dimensions against a `VerificationSpec` with explicit tolerances and units. A check that cannot be decided is reported as `not_run`, never as passed.
 - **Exporters.** `export_mesh()` and `export_mesh_to_sink()` write STL, OBJ, PLY and GLB bytes with limits, explicit units, deterministic output and read-back verification.
 - **Generation workflow.** `GeometryGenerationWorkflow` joins compile, execute, verify and export and returns one structured `GenerationResult`.
+- **Local text-to-geometry.** `parse_instructions()` turns plain-text instructions such as "Create a box with length 100 mm, width 50 mm and height 30 mm. Add a cylinder of diameter 10 mm and height 40 mm called pin. Subtract the pin from the box." into a validated geometry document, and `generate_from_instructions()` generates, verifies and exports it. The parser is rule-based and deterministic: it supports boxes, cubes, cylinders, spheres, cones, tubes and plates, moves, rotations, scaling, Booleans and units, and reports anything else as unsupported. It is not natural-language understanding and uses no AI model or service.
+- **Offline verification.** The test suite proves the core workloads run with no credentials and with every network and subprocess call blocked.
+
+### Two ways to work
+
+1. **Deterministic local generation (the default).** Parameter-driven geometry documents, rule-based text instructions and procedural primitives, processed entirely by the SDK's local code. No account, key or connection.
+2. **Optional AI assistance.** The provider interface lets an application plug in an object-detection service it chooses, explicitly. No provider is bundled, selected or called automatically, and no local AI model is bundled or downloaded.
 
 ### Partially implemented
 
 - **Ingestion.** Upload ingestion is implemented: images, videos and documents are accepted, their type is detected from the bytes, size limits are enforced and a SHA-256 digest is recorded. It does **not** yet fetch media from URLs, decode video or scan for malware. Image preparation is implemented separately, in `intelligence`.
-- **Workflows.** `DetectionWorkflow` (one image per run, `start()` and `resume()`) and `GeometryGenerationWorkflow` are implemented. They are independent; the application combines them. There is no workflow that interprets a design from an image or text (planned, needs an owner decision).
+- **Workflows.** `DetectionWorkflow` (one image per run, `start()` and `resume()`) and `GeometryGenerationWorkflow` are implemented. They are independent; the application combines them. `generate_from_instructions()` covers text in its fixed vocabulary; there is no workflow that interprets a design from an image or from free-form text (planned, needs an owner decision).
 - **Assets and versioning.** Contracts for asset, revision and content identity, an append-only revision history and verified reads are implemented. Nothing stores assets or histories yet.
 - **Geometry limits.** Geometry is triangle meshes only. There are no solids or STEP files (planned, needs an owner decision). Mesh Booleans need the optional `geometry-mesh` extra. Curved primitives are tessellated, so sphere and cylinder coordinates can differ in the last bits between platforms. GLB exports keep the SDK's +Z-up frame and are not converted to the glTF Y-up convention.
 - **Providers.** The provider interface and its validation exist. No real vendor adapter is shipped.
@@ -132,9 +141,9 @@ ShapeIn3D/
 ├── apps/
 │   ├── partscout/            Placeholder
 │   └── spacefit/             Placeholder
-├── docs/                     architecture/ (ADR-001, SDK-ARCHITECTURE), development/ (SDK_ROADMAP),
+├── docs/                     architecture/ (ADR-001, ADR-003, SDK-ARCHITECTURE), development/ (SDK_ROADMAP, CI),
 │                             licence provenance audit; api, sdk and user-guides are placeholders
-├── examples/                 parametric-model-generation/generate_bracket.py (runnable);
+├── examples/                 parametric-model-generation/generate_bracket.py and text-to-geometry/generate_from_text.py (runnable);
 │                             the other example folders are placeholders
 ├── infrastructure/           Placeholders
 ├── scripts/                  Placeholder
@@ -192,6 +201,12 @@ To generate an example part (needs the `geometry-mesh` extra):
 .venv/bin/python examples/parametric-model-generation/generate_bracket.py
 ```
 
+To generate geometry from plain-text instructions (no extra needed; Booleans use the `geometry-mesh` extra when installed):
+
+```bash
+.venv/bin/python examples/text-to-geometry/generate_from_text.py "a 20 mm cube. move it up 10 mm. a cone with radius 5 mm and height 8 mm" -o out
+```
+
 Examples of using the detection workflow, the generation workflow, the checkpoint API and the provider boundary are in the SDK README: [Detection workflow](packages/shapein3d-sdk/README.md#detection-workflow), [Generation workflow](packages/shapein3d-sdk/README.md#generation-workflow), [Checkpoints](packages/shapein3d-sdk/README.md#checkpoints) and [Providers](packages/shapein3d-sdk/README.md#providers).
 
 ## Documentation
@@ -204,6 +219,8 @@ Examples of using the detection workflow, the generation workflow, the checkpoin
 | [docs/development/SDK_ROADMAP.md](docs/development/SDK_ROADMAP.md) | Module status, evidence, test counts and commits |
 | [docs/development/CI.md](docs/development/CI.md) | Continuous integration: jobs, installation configurations, local commands, expected skips, lint, type checking, determinism and required checks |
 | [examples/parametric-model-generation](examples/parametric-model-generation/generate_bracket.py) | Runnable example: a parametric bracket compiled, executed, verified and exported to STL |
+| [examples/text-to-geometry](examples/text-to-geometry/generate_from_text.py) | Runnable example: plain-text instructions to verified STL, OBJ, PLY or GLB files, with no extra installed and no network |
+| [docs/architecture/ADR-003-local-first-zero-paid-api.md](docs/architecture/ADR-003-local-first-zero-paid-api.md) | Why the core needs no paid API, credentials or network, and how that is verified |
 
 ## Development and contributing
 

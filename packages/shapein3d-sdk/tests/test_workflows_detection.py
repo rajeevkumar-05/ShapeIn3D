@@ -541,7 +541,7 @@ class PackageTests(unittest.TestCase):
 
     def test_the_package_holds_only_its_modules(self) -> None:
         directory = Path(workflows_package.__file__ or "").resolve().parent
-        self.assertEqual({path.stem for path in directory.glob("*.py")}, {"__init__", "detection", "generation"})
+        self.assertEqual({path.stem for path in directory.glob("*.py")}, {"__init__", "detection", "generation", "instructions"})
 
     def test_sources_are_synchronous_and_import_only_allowed_packages(self) -> None:
         directory = Path(workflows_package.__file__ or "").resolve().parent

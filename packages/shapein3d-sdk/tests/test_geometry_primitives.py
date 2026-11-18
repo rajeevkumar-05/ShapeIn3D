@@ -25,13 +25,17 @@ from shapein3d.geometry import (
     box_size,
     canonical_mesh_bytes,
     check_operation_readiness,
+    cone_size,
     cylinder_size,
     mesh_digest,
     mesh_signed_volume,
     sphere_size,
     tessellate_box,
+    tessellate_cone,
     tessellate_cylinder,
     tessellate_sphere,
+    tessellate_tube,
+    tube_size,
     validate_mesh,
 )
 
@@ -87,6 +91,51 @@ class PrimitiveTests(unittest.TestCase):
         self.assertEqual(
             (tessellate_cylinder(1, 4).bounds.min_corner.z, tessellate_cylinder(1, 4).bounds.max_corner.z), (-2.0, 2.0)
         )
+
+    def test_cone_volume_and_shape(self) -> None:
+        for n in (3, 8, 32, 256):
+            with self.subTest(segments=n):
+                settings = TessellationSettings(cylinder_segments=n)
+                mesh = tessellate_cone(2.0, 6.0, settings)
+                self.assertSolid(mesh)
+                self.assertEqual((mesh.vertex_count, mesh.face_count), cone_size(settings))
+                expected = n / 2 * math.sin(2 * math.pi / n) * 4.0 * 6.0 / 3
+                self.assertAlmostEqual(mesh_signed_volume(mesh), expected, places=9)
+        mesh = tessellate_cone(1, 4)
+        self.assertEqual((mesh.bounds.min_corner.z, mesh.bounds.max_corner.z), (-2.0, 2.0))  # base down, apex up
+        self.assertEqual([v for v in mesh.vertices if v.z == 2.0], [V(0, 0, 2)])
+        self.assertTrue(all(math.hypot(v.x, v.y) <= 1 + 1e-12 for v in mesh.vertices))
+
+    def test_tube_volume_and_shape(self) -> None:
+        for n in (3, 8, 32, 256):
+            with self.subTest(segments=n):
+                settings = TessellationSettings(cylinder_segments=n)
+                mesh = tessellate_tube(3.0, 2.0, 5.0, settings)
+                self.assertSolid(mesh)
+                self.assertEqual((mesh.vertex_count, mesh.face_count), tube_size(settings))
+                expected = n / 2 * math.sin(2 * math.pi / n) * (9.0 - 4.0) * 5.0
+                self.assertAlmostEqual(mesh_signed_volume(mesh), expected, places=9)
+        mesh = tessellate_tube(3, 2, 4)
+        self.assertEqual((mesh.bounds.min_corner.z, mesh.bounds.max_corner.z), (-2.0, 2.0))
+        radii = sorted({round(math.hypot(v.x, v.y), 9) for v in mesh.vertices})
+        self.assertEqual(radii, [2.0, 3.0])  # no vertex on the axis: the hole goes through
+        thin = tessellate_tube(1.0, 0.999, 1.0)
+        self.assertSolid(thin)
+
+    def test_cone_and_tube_reject_invalid_sizes(self) -> None:
+        for bad in (0, -1, math.inf, math.nan, True, "1"):
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValueError):
+                    tessellate_cone(bad, 1)  # type: ignore[arg-type]
+                with self.assertRaises(ValueError):
+                    tessellate_cone(1, bad)  # type: ignore[arg-type]
+                with self.assertRaises(ValueError):
+                    tessellate_tube(2, bad, 1)  # type: ignore[arg-type]
+                with self.assertRaises(ValueError):
+                    tessellate_tube(2, 1, bad)  # type: ignore[arg-type]
+        for outer, inner in ((2, 2), (2, 3)):
+            with self.subTest(outer=outer, inner=inner), self.assertRaises(ValueError):
+                tessellate_tube(outer, inner, 1)
 
     def test_unit_is_kept_and_default_is_mm(self) -> None:
         self.assertEqual(tessellate_box(1, 1, 1).unit, LengthUnit.MM)

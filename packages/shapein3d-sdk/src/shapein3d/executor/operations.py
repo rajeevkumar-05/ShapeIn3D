@@ -8,7 +8,7 @@ code, nothing is evaluated, imported or looked up dynamically, and a plan operat
 
 Semantics
 ---------
-``box``, ``sphere`` and ``cylinder`` tessellate with the execution settings (``shapein3d.geometry.primitives``).
+``box``, ``sphere``, ``cylinder``, ``cone`` and ``tube`` tessellate with the execution settings (``shapein3d.geometry.primitives``).
 ``translate``, ``rotate`` and ``scale`` build a ``Transform3D`` from the node (the matrix convention of
 ``shapein3d.contracts``) and apply it through a ``mesh_transform`` kernel: the first supplied kernel that
 declares it, otherwise the built-in ``DeterministicTransformKernel``. ``geometry_ref`` calls the
@@ -26,6 +26,7 @@ from pydantic import ValidationError
 from shapein3d.compiler import (
     BooleanNode,
     BoxNode,
+    ConeNode,
     CylinderNode,
     GeometryRefNode,
     PlanStep,
@@ -33,6 +34,7 @@ from shapein3d.compiler import (
     ScaleNode,
     SphereNode,
     TranslateNode,
+    TubeNode,
 )
 from shapein3d.contracts import Transform3D
 from shapein3d.executor._context import Failure, Outcome, Run
@@ -51,12 +53,16 @@ from shapein3d.geometry import (
     apply_mesh_transform,
     box_size,
     check_operation_readiness,
+    cone_size,
     cylinder_size,
     mesh_digest,
     sphere_size,
     tessellate_box,
+    tessellate_cone,
     tessellate_cylinder,
     tessellate_sphere,
+    tessellate_tube,
+    tube_size,
     validate_mesh,
 )
 
@@ -96,6 +102,20 @@ def _cylinder(run: Run, step: PlanStep, inputs: tuple[Mesh3D, ...]) -> Outcome:
     node, tess = step.node, run.settings.tessellation
     assert isinstance(node, CylinderNode)
     return _primitive(run, cylinder_size(tess), lambda: tessellate_cylinder(node.radius, node.height, tess, unit=run.unit))
+
+
+def _cone(run: Run, step: PlanStep, inputs: tuple[Mesh3D, ...]) -> Outcome:
+    node, tess = step.node, run.settings.tessellation
+    assert isinstance(node, ConeNode)
+    return _primitive(run, cone_size(tess), lambda: tessellate_cone(node.radius, node.height, tess, unit=run.unit))
+
+
+def _tube(run: Run, step: PlanStep, inputs: tuple[Mesh3D, ...]) -> Outcome:
+    node, tess = step.node, run.settings.tessellation
+    assert isinstance(node, TubeNode)
+    return _primitive(
+        run, tube_size(tess), lambda: tessellate_tube(node.outer_radius, node.inner_radius, node.height, tess, unit=run.unit)
+    )
 
 
 def _transform(run: Run, step: PlanStep, inputs: tuple[Mesh3D, ...]) -> Outcome:
@@ -182,6 +202,8 @@ OPERATION_TABLE: Mapping[str, Handler] = MappingProxyType(
         "box": _box,
         "sphere": _sphere,
         "cylinder": _cylinder,
+        "cone": _cone,
+        "tube": _tube,
         "geometry_ref": _geometry_ref,
         "translate": _transform,
         "rotate": _transform,
@@ -196,6 +218,8 @@ REQUIRED_CAPABILITY: Mapping[str, KernelCapability | None] = MappingProxyType(
         "box": None,
         "sphere": None,
         "cylinder": None,
+        "cone": None,
+        "tube": None,
         "geometry_ref": None,
         "translate": KernelCapability.MESH_TRANSFORM,
         "rotate": KernelCapability.MESH_TRANSFORM,
