@@ -54,7 +54,8 @@ This section describes what exists in the repository today. Planned architecture
 - **Generation workflow.** `GeometryGenerationWorkflow` joins compile, execute, verify and export and returns one structured `GenerationResult`.
 - **Local text-to-geometry.** `parse_instructions()` turns plain-text instructions such as "Create a box with length 100 mm, width 50 mm and height 30 mm. Add a cylinder of diameter 10 mm and height 40 mm called pin. Subtract the pin from the box." into a validated geometry document, and `generate_from_instructions()` generates, verifies and exports it. The parser is rule-based and deterministic: it supports boxes, cubes, cylinders, spheres, cones, tubes and plates, moves, rotations, scaling, Booleans and units, and reports anything else as unsupported. It is not natural-language understanding and uses no AI model or service.
 - **Spatial composition (M012B-T01).** Named parts can be positioned relative to one another by the bounds of their actual, executed geometry: "Place post on top of base centered", "Place right_part 5 mm to the right of left_part", "Center component on base", "Align lid with the top of box". Each placement is a `PlaceNode` in the geometry IR, so assemblies are compiled, executed, verified and exported like everything else, locally and deterministically. Placement is a bounding-box relation: it does not detect collisions, find surface contact or judge physical feasibility.
-- **Assembly interference (M014-T01).** `verify_assembly()` checks every pair of named components and says, exactly from the stored coordinates and with no tolerance, whether they are separate, touching, intersecting, or one inside the other; a pair it cannot decide is reported as indeterminate, never as clear. The generation workflow can run it before export (`assembly=AssemblySpec()`) and then exports nothing on interference. It does not measure clearance, avoid collisions or simulate physics.
+- **Assembly interference (M014-T01).** `verify_assembly()` checks every pair of named components and says, exactly from the stored coordinates and with no tolerance, whether they are separate, touching, intersecting, or one inside the other; a pair it cannot decide is reported as indeterminate, never as clear. The generation workflow can run it before export (`assembly=AssemblySpec()`) and then exports nothing on interference. It does not avoid collisions or simulate physics.
+- **Assembly clearance (M014-T02, awaiting review).** With `AssemblySpec(clearance=ClearanceRequirement(minimum="0.5", unit="mm"))` every pair also gets the exact minimum distance between its surfaces (`minimum_distance()`, a deterministic exact search) and a separate clearance check: satisfied, violated, or undetermined when a limit stops the search (never a pass). Required values are exact decimals in an explicit unit, with per-pair overrides. The workflow blocks export on a violation with `assembly_clearance_failed`. It measures the stored, tessellated surfaces; it is not swept or motion clearance.
 - **Offline verification.** The test suite proves the core workloads run with no credentials and with every network and subprocess call blocked.
 
 ### Two ways to work
@@ -153,7 +154,7 @@ ShapeIn3D/
 ├── shared/                   Placeholders
 ├── tests/                    Placeholders for end-to-end, integration and performance tests
 └── .kiro/                    Kiro workspace configuration: specifications (an earlier bugfix spec, the M012B-T01
-                              spatial composition spec and the M014-T01 assembly interference spec), steering and hooks
+                              spatial composition spec, the M014-T01 assembly interference spec and the M014-T02 assembly clearance spec), steering and hooks
 ```
 
 The folders `docs/api`, `docs/sdk` and `docs/user-guides` are placeholders. The root `pyproject.toml` and `docker-compose.yml` are currently empty.
@@ -223,6 +224,12 @@ To check an assembly's parts for touching and interference (no extra needed):
 .venv/bin/python examples/assembly-verification/verify_assembly.py
 ```
 
+To check the clearance between an assembly's parts against a required distance (no extra needed):
+
+```bash
+.venv/bin/python examples/assembly-clearance/verify_clearance.py --minimum 2.5
+```
+
 Examples of using the detection workflow, the generation workflow, the checkpoint API and the provider boundary are in the SDK README: [Detection workflow](packages/shapein3d-sdk/README.md#detection-workflow), [Generation workflow](packages/shapein3d-sdk/README.md#generation-workflow), [Checkpoints](packages/shapein3d-sdk/README.md#checkpoints) and [Providers](packages/shapein3d-sdk/README.md#providers).
 
 ## Documentation
@@ -241,6 +248,8 @@ Examples of using the detection workflow, the generation workflow, the checkpoin
 | [docs/architecture/ADR-004-spatial-composition.md](docs/architecture/ADR-004-spatial-composition.md) | Why placement is an IR operation resolved from executed bounds, and what it does not guarantee |
 | [examples/assembly-verification](examples/assembly-verification/verify_assembly.py) | Runnable example: an assembly composed from text and checked pair by pair for touching and interference |
 | [docs/architecture/ADR-005-assembly-interference-verification.md](docs/architecture/ADR-005-assembly-interference-verification.md) | Why interference is exact and tolerance-free, how containment is decided, and what is deferred (clearance) |
+| [examples/assembly-clearance](examples/assembly-clearance/verify_clearance.py) | Runnable example: exact minimum distances between assembly parts checked against a required clearance, with an override and an undetermined result |
+| [docs/architecture/ADR-006-assembly-clearance-verification.md](docs/architecture/ADR-006-assembly-clearance-verification.md) | How clearance is measured exactly (integer search with exact bounds), the decision rules, exact decimal requirements and limits |
 
 ## Development and contributing
 

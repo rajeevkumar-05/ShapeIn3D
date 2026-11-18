@@ -101,6 +101,21 @@ Whether placed (or any) components occupy the same space is decided by `shapein3
 compile -> execute -> verify_mesh (each output) -> verify_assembly (optional) -> export (blocked on failure by default)
 ```
 
+## Assembly clearance
+
+The minimum distance between components ([ADR-006](ADR-006-assembly-clearance-verification.md)) is computed in `geometry` and decided in `verification`; no layer gains a dependency, and everything stays pure Python in the base installation:
+
+- `geometry/_distance.py` (private): integer scaling of a mesh pair, exact contact tests (through `_exact`) and exact squared distances between triangles, segments and points, with a bit-length bound that is checked before any arithmetic.
+- `geometry/distance.py`: `minimum_distance`, `ClearanceSession`, `ClearanceLimits` and `DistanceAnalysis`. A bounding-volume hierarchy per mesh (canonical face order, built once per session) is searched best first on exact integer box bounds with the total key `(bound, node of a, node of b)`. Every limit is checked before its step, so a stopped search keeps exact bounds `L2 <= d2 <= U2`.
+- `verification/clearance.py`: `ClearanceRequirement` and `ClearanceOverride` (exact decimals, explicit unit, conversion with `unit_factor`), `ClearanceMeasurement`, `ClearanceOutcome` and the exact decision rules, in which interference takes precedence.
+- `verification/assembly.py`: with `AssemblySpec.clearance`, each pair gets a `ClearanceMeasurement` and an `assembly_clearance` check next to the unchanged interference check, from one `InterferenceSession` and one `ClearanceSession` per call. Without it, results and serializations are those of M014-T01.
+- `workflows/generation.py`: the existing assembly stage chooses `assembly_interference_failed`, then `assembly_clearance_failed`, then `assembly_verification_incomplete`, before export.
+
+```text
+verify_assembly, for each pair: InterferenceSession.analyze -> ClearanceSession.measure (when the decision needs it)
+                                -> decide (exact, R2 from the requirement) -> assembly_interference + assembly_clearance checks
+```
+
 ## Design rules
 
 - Synchronous only; no `async`, no dynamic import, no `eval` or `exec` in the SDK.
