@@ -50,7 +50,8 @@ def placement_translation(node: PlaceNode, subject: BoundingBox3D, reference: Bo
 
 `node_inputs(place)` is `(input, reference)`, so the compiler's existing ordering (Kahn's algorithm, smallest
 id first), cycle reporting, dependency depth and unused-node analysis apply unchanged. `input == reference`
-is the existing `repeated_input` error. Distances are bounded by `CompilerLimits.max_length`. The result's
+is rejected by IR validation (`invalid_parameter` from the compiler), not reported as the `repeated_input`
+warning, because a node cannot be placed relative to itself. Distances are bounded by `CompilerLimits.max_length`. The result's
 representation is the subject's. `"place"` is appended to `OPERATIONS`; `COMPILER_VERSION`,
 `PLAN_DIGEST_VERSION`, `IR_VERSION` and `EXECUTOR_VERSION` are unchanged because the change is additive.
 
@@ -117,8 +118,8 @@ cannot create a cycle; documents built directly can, and the compiler reports `c
 | Negative gap, non-finite or out-of-range distance | parser | `invalid_dimension` |
 | Relationship word outside the vocabulary | parser | `unsupported_relationship` |
 | Nothing to place against | parser | `missing_parameter` |
-| Duplicate axes, negative gap (document API) | IR validation | `invalid_parameter` |
-| Missing node, cycle, input equal to reference, distance above `max_length` | compiler | `missing_dependency`, `circular_dependency`, `repeated_input`, `invalid_parameter` |
+| Duplicate axes, negative gap, input equal to reference (document API) | IR validation | `invalid_parameter` |
+| Missing node, cycle, distance above `max_length` | compiler | `missing_dependency`, `circular_dependency`, `invalid_parameter` |
 | Non-finite translation | executor | `invalid_parameter` |
 
 ## Correctness properties
