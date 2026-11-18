@@ -1,0 +1,184 @@
+# Quality gates for packages/shapein3d-sdk. What each job checks, how to run the same commands locally
+# and which jobs to require before merging: docs/development/CI.md.
+name: SDK CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sdk-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PYTHON_VERSION: "3.12"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  PIP_NO_INPUT: "1"
+
+defaults:
+  run:
+    shell: bash
+    working-directory: packages/shapein3d-sdk
+
+jobs:
+  quality:
+    name: Lint and type check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: |
+            packages/shapein3d-sdk/pyproject.toml
+            packages/shapein3d-sdk/requirements/*.txt
+      - name: Install the SDK with every extra, and the tools
+        run: python -m pip install -c requirements/constraints.txt -r requirements/lint.txt -e ".[images,geometry-mesh]"
+      - name: Ruff
+        run: python -m ruff check --config pyproject.toml --output-format github . ../../examples
+      - name: Mypy, strict, against mypy-baseline.txt
+        run: python scripts/check_types.py
+      - name: Compile every Python file with warnings as errors
+        run: python -W error -m compileall -q src tests scripts benchmarks ../../examples
+
+  tests:
+    name: Tests (${{ matrix.os-name }}, ${{ matrix.config }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        config: [base, images, full]
+        include:
+          - os: ubuntu-latest
+            os-name: Ubuntu
+          - os: windows-latest
+            os-name: Windows
+          - config: base
+            extras: ""
+          - config: images
+            extras: "[images]"
+          - config: full
+            extras: "[images,geometry-mesh]"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: |
+            packages/shapein3d-sdk/pyproject.toml
+            packages/shapein3d-sdk/requirements/*.txt
+      - name: Install the SDK (${{ matrix.config }}) and the test tools
+        run: python -m pip install -c requirements/constraints.txt -r requirements/test.txt -e ".${{ matrix.extras }}"
+      - name: Check that only the configured optional dependencies are installed
+        run: python scripts/check_test_environment.py ${{ matrix.config }}
+      - name: Determinism report
+        if: matrix.config == 'full'
+        run: python -W error scripts/determinism_report.py --output "$RUNNER_TEMP/determinism-${{ matrix.os }}.json"
+      - name: Upload the determinism report
+        if: always() && matrix.config == 'full'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: determinism-${{ matrix.os }}
+          path: ${{ runner.temp }}/determinism-${{ matrix.os }}.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Run the complete test suite, deprecation warnings as errors
+        run: python -W error::DeprecationWarning -m pytest -q -p no:cacheprovider --junitxml="$RUNNER_TEMP/junit.xml"
+      - name: Check that every skip has a documented reason for this configuration
+        if: ${{ !cancelled() }}
+        run: python scripts/check_test_environment.py ${{ matrix.config }} --junit "$RUNNER_TEMP/junit.xml"
+      - name: Upload the test report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: junit-${{ matrix.os }}-${{ matrix.config }}
+          path: ${{ runner.temp }}/junit.xml
+          if-no-files-found: warn
+          retention-days: 14
+
+  determinism:
+    name: Cross-platform determinism (Ubuntu and Windows)
+    needs: tests
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: determinism-*
+          path: ${{ runner.temp }}/determinism
+          merge-multiple: true
+      - name: Compare the reports (fails if an exact result differs)
+        run: |
+          python scripts/determinism_report.py --compare \
+            "$RUNNER_TEMP/determinism/determinism-ubuntu-latest.json" \
+            "$RUNNER_TEMP/determinism/determinism-windows-latest.json" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  distribution:
+    name: Distribution (${{ matrix.os-name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        include:
+          - os: ubuntu-latest
+            os-name: Ubuntu
+          - os: windows-latest
+            os-name: Windows
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: |
+            packages/shapein3d-sdk/pyproject.toml
+            packages/shapein3d-sdk/requirements/*.txt
+      - name: Install the test tools and the SDK without extras
+        run: python -m pip install -c requirements/constraints.txt -r requirements/test.txt -e .
+      - name: Build the wheel
+        run: python -m build --wheel --outdir "$RUNNER_TEMP/wheel"
+      - name: Upload the wheel
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: shapein3d-sdk-wheel-${{ matrix.os }}
+          path: ${{ runner.temp }}/wheel/*.whl
+          if-no-files-found: error
+          retention-days: 14
+      # tests/test_package_installation.py with SHAPEIN3D_VERIFY_DISTRIBUTION=1 runs
+      # scripts/verify_distribution.py: build the wheel, inspect its contents, install it into a fresh
+      # venv without extras and into a second one with geometry-mesh (from PyPI, without the CI
+      # constraints, as a user would), and run scripts/distribution_smoke.py in each from outside the
+      # source tree with python -I.
+      - name: Verify the distribution
+        env:
+          SHAPEIN3D_VERIFY_DISTRIBUTION: "1"
+        run: python -W error::DeprecationWarning -m pytest -q -p no:cacheprovider tests/test_package_installation.py --junitxml="$RUNNER_TEMP/junit-distribution.xml"
+      - name: Check that the distribution test ran and was not skipped
+        if: ${{ !cancelled() }}
+        run: python scripts/check_test_environment.py base --junit "$RUNNER_TEMP/junit-distribution.xml" --distribution

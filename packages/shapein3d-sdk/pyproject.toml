@@ -68,3 +68,41 @@ geometry-mesh = [
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/shapein3d"]
+
+# Quality gates. CI runs them in .github/workflows/sdk-ci.yml; docs/development/CI.md lists the
+# same commands for local use. Tool versions are pinned in requirements/constraints.txt.
+
+[tool.ruff]
+target-version = "py312"
+line-length = 140
+
+[tool.ruff.lint]
+# E4, E7, E9, F: pycodestyle errors and pyflakes (undefined names, unused imports, syntax).
+# W: pycodestyle warnings. B: bugbear (likely bugs). UP: pyupgrade for Python 3.12.
+# No formatter and no import sorting are enforced yet: both would rewrite most files.
+select = ["E4", "E7", "E9", "F", "W", "B", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests are held to the correctness rules (E4, E7, E9, F, W). Bugbear and pyupgrade report 53
+# known findings in tests (zip without strict, assertRaises(Exception), closures in subTest
+# loops); they are a tracked follow-up, see docs/development/CI.md.
+"tests/**" = ["B", "UP"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["src", "scripts"]
+# Errors that existed before type checking was introduced are listed in mypy-baseline.txt and
+# checked by scripts/check_types.py: any new error fails, and a listed error that is fixed must
+# be removed from the baseline. Do not add entries for new code.
+
+[[tool.mypy.overrides]]
+# manifold3d is a compiled extension without type information.
+module = ["manifold3d", "manifold3d.*"]
+ignore_missing_imports = true
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+warn_required_dynamic_aliases = true

@@ -1,0 +1,5 @@
+# Lint and type-check tools. Versions: requirements/constraints.txt.
+# mypy also needs the SDK installed with the images and geometry-mesh extras, so that it sees the
+# types of Pillow, NumPy and Trimesh.
+mypy
+ruff

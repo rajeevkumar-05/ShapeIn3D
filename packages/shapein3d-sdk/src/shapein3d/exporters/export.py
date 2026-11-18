@@ -79,6 +79,8 @@ def _check_inputs(
         raise TypeError("options must be ExportOptions or None")
     if not isinstance(limits, ExportLimits):
         raise TypeError("limits must be ExportLimits or None")
+    if not isinstance(fmt, str):  # ExportFormat(...) of a non-string raises ValueError too: same code
+        raise fail(MeshExportErrorCode.UNSUPPORTED_FORMAT)
     try:
         chosen = ExportFormat(fmt)
     except ValueError:
@@ -154,9 +156,9 @@ def _verify(data: bytes, mesh: Mesh3D, fmt: ExportFormat, encoding: ExportEncodi
     if len(actual) != len(expected):
         raise fail(MeshExportErrorCode.VERIFICATION_FAILED)
     tolerance = _tolerance(expected, encoding, fmt)
-    for want, got in zip(expected, actual):
-        for want_corner, got_corner in zip(want, got):
-            if any(abs(a - b) > tolerance for a, b in zip(want_corner, got_corner)):
+    for want, got in zip(expected, actual, strict=True):  # lengths compared above
+        for want_corner, got_corner in zip(want, got, strict=True):  # three corners per face
+            if any(abs(a - b) > tolerance for a, b in zip(want_corner, got_corner, strict=True)):  # x, y, z
                 raise fail(MeshExportErrorCode.VERIFICATION_FAILED)
 
 

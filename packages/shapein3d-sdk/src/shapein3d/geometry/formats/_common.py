@@ -18,6 +18,8 @@ def fail(code: MeshReadErrorCode) -> MeshReadError:
 
 
 def check_unit(unit: object) -> LengthUnit:
+    if not isinstance(unit, str):  # LengthUnit(...) of a non-string raises ValueError too: same code
+        raise fail(MeshReadErrorCode.INVALID_UNIT)
     try:
         return LengthUnit(unit)
     except ValueError:

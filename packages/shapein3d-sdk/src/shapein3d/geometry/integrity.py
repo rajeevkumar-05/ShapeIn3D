@@ -336,7 +336,7 @@ def non_manifold_vertices(mesh: Mesh3D) -> list[int]:
         faces = around[vertex]
         parent = {entry[0]: entry[0] for entry in faces}
 
-        def find(item: int) -> int:
+        def find(item: int, parent: dict[int, int] = parent) -> int:  # bind this vertex's forest
             while parent[item] != item:
                 parent[item] = parent[parent[item]]
                 item = parent[item]

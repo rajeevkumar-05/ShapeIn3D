@@ -58,7 +58,7 @@ is never caught.
 """
 
 from collections.abc import Callable
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from shapein3d.contracts import AnalysisResult, AnalysisTask, ConfidencePolicy, ImageInput, ImageSize
 from shapein3d.intelligence.errors import IntelligenceError, IntelligenceErrorCode
@@ -83,7 +83,7 @@ _WORKFLOW_VERSION = 1
 
 
 def _utc_now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def _reading(clock: Callable[[], datetime]) -> datetime:

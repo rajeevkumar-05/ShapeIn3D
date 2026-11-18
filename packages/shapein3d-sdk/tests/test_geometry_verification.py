@@ -62,7 +62,7 @@ def box_volume(box: Box) -> float:
 def overlap(a: Box, b: Box) -> Box | None:
     low = tuple(max(p, q) for p, q in zip(a[0], b[0], strict=True))
     high = tuple(min(p, q) for p, q in zip(a[1], b[1], strict=True))
-    return (low, high) if all(h > l for l, h in zip(low, high, strict=True)) else None  # type: ignore[return-value]
+    return (low, high) if all(h > lo for lo, h in zip(low, high, strict=True)) else None  # type: ignore[return-value]
 
 
 def expected_volumes(a: Box, b: Box) -> dict[str, float]:
@@ -259,7 +259,7 @@ class RandomBoxTests(VerificationCase):
     def random_box(self, rng: random.Random) -> Box:
         low = tuple(rng.randint(-8, 8) / 8 for _ in range(3))
         size = tuple(rng.randint(1, 16) / 8 for _ in range(3))
-        return (low, tuple(l + s for l, s in zip(low, size, strict=True)))  # type: ignore[return-value]
+        return (low, tuple(lo + s for lo, s in zip(low, size, strict=True)))  # type: ignore[return-value]
 
     def test_boolean_results_match_the_box_arithmetic(self) -> None:
         rng = random.Random(20261112)

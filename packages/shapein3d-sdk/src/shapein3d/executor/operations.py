@@ -23,7 +23,17 @@ from types import MappingProxyType
 
 from pydantic import ValidationError
 
-from shapein3d.compiler import PlanStep
+from shapein3d.compiler import (
+    BooleanNode,
+    BoxNode,
+    CylinderNode,
+    GeometryRefNode,
+    PlanStep,
+    RotateNode,
+    ScaleNode,
+    SphereNode,
+    TranslateNode,
+)
 from shapein3d.contracts import Transform3D
 from shapein3d.executor._context import Failure, Outcome, Run
 from shapein3d.executor.diagnostics import ExecutionCode
@@ -72,27 +82,31 @@ def _primitive(run: Run, size: tuple[int, int], build: Callable[[], Mesh3D]) -> 
 
 def _box(run: Run, step: PlanStep, inputs: tuple[Mesh3D, ...]) -> Outcome:
     node = step.node
+    assert isinstance(node, BoxNode)  # OPERATION_TABLE sends each op only to its own handler
     return _primitive(run, box_size(), lambda: tessellate_box(node.size_x, node.size_y, node.size_z, unit=run.unit))
 
 
 def _sphere(run: Run, step: PlanStep, inputs: tuple[Mesh3D, ...]) -> Outcome:
     node, tess = step.node, run.settings.tessellation
+    assert isinstance(node, SphereNode)
     return _primitive(run, sphere_size(tess), lambda: tessellate_sphere(node.radius, tess, unit=run.unit))
 
 
 def _cylinder(run: Run, step: PlanStep, inputs: tuple[Mesh3D, ...]) -> Outcome:
     node, tess = step.node, run.settings.tessellation
+    assert isinstance(node, CylinderNode)
     return _primitive(run, cylinder_size(tess), lambda: tessellate_cylinder(node.radius, node.height, tess, unit=run.unit))
 
 
 def _transform(run: Run, step: PlanStep, inputs: tuple[Mesh3D, ...]) -> Outcome:
     node = step.node
     try:
-        if node.op == "translate":
+        if isinstance(node, TranslateNode):
             transform = Transform3D.from_translation(node.offset)
-        elif node.op == "rotate":
+        elif isinstance(node, RotateNode):
             transform = Transform3D.from_axis_angle(node.axis, node.angle)
         else:
+            assert isinstance(node, ScaleNode)
             transform = Transform3D.from_scale(node.factor_x, node.factor_y, node.factor_z)
     except (ValueError, TypeError, ValidationError):
         raise Failure(ExecutionCode.INVALID_PARAMETER) from None
@@ -110,6 +124,7 @@ def _transform(run: Run, step: PlanStep, inputs: tuple[Mesh3D, ...]) -> Outcome:
 
 def _geometry_ref(run: Run, step: PlanStep, inputs: tuple[Mesh3D, ...]) -> Outcome:
     node = step.node
+    assert isinstance(node, GeometryRefNode)
     if run.resolver is None:
         raise Failure(ExecutionCode.GEOMETRY_RESOLVER_MISSING)
     try:
@@ -140,6 +155,7 @@ def _operand_check(run: Run, mesh: Mesh3D) -> None:
 
 def _boolean(run: Run, step: PlanStep, inputs: tuple[Mesh3D, ...]) -> Outcome:
     node = step.node
+    assert isinstance(node, BooleanNode)
     operation = MeshBooleanOperation(node.operation.value)
     info, kernel = run.require_kernel(KernelCapability.MESH_BOOLEAN)
     accumulated = inputs[0]

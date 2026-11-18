@@ -4,7 +4,11 @@ Usage: python distribution_smoke.py none|mesh [--installed]
 
 ``none``: the geometry-mesh extra is NOT installed. Everything except Booleans must work, and a Boolean
 must fail with the documented structured error (``kernel_unavailable``).
-``mesh``: the geometry-mesh extra is installed. A Boolean must run and give the documented volume.
+``mesh``: the geometry-mesh extra is installed. A Boolean must run and give the documented volume, and its
+result must export to STL, OBJ, PLY and GLB and read back.
+
+In both modes, importing every SDK module must not import numpy, trimesh, manifold3d or Pillow, and a box
+must compile, execute, verify, export to every mesh format and read back.
 
 With --installed the script also requires shapein3d to be imported from site-packages (not from a source tree).
 Run it from outside the source tree.
@@ -13,12 +17,25 @@ Run it from outside the source tree.
 from __future__ import annotations
 
 import importlib
+import math
 import pkgutil
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING, NoReturn
+
+if TYPE_CHECKING:
+    from shapein3d.compiler import GeometryDocument
+    from shapein3d.geometry import Mesh3D
+
+OPTIONAL_MODULES = ("numpy", "trimesh", "manifold3d", "PIL")
+
+# 20 x 20 x 10 block minus a cylinder of radius 3 through its full height. The default tessellation
+# inscribes a 32-sided polygon in the circle, whose area is (32 / 2) * 3**2 * sin(2 * pi / 32).
+BOOLEAN_VOLUME = 20 * 20 * 10 - 10 * 16 * 9 * math.sin(math.pi / 16)
+BOOLEAN_TOLERANCE = 1e-6
 
 
-def fail(message: str) -> None:
+def fail(message: str) -> NoReturn:
     raise SystemExit(f"SMOKE FAILED: {message}")
 
 
@@ -38,14 +55,45 @@ def import_every_module(require_installed: bool) -> int:
         importlib.import_module(info.name)
         count += 1
     # Importing must not load the optional engines or Pillow.
-    for name in ("numpy", "trimesh", "manifold3d", "PIL"):
+    for name in OPTIONAL_MODULES:
         check(name not in sys.modules, f"importing the SDK imported the optional dependency {name}")
     return count
 
 
+def export_and_read_back(mesh: Mesh3D, label: str) -> None:
+    """Export ``mesh`` in every mesh format with read-back verification, and re-read the formats the SDK reads."""
+    from shapein3d.contracts import ExportFormat, LengthUnit
+    from shapein3d.exporters import ExportOptions, MeshExportError, export_mesh
+    from shapein3d.geometry import MeshFileFormat, read_mesh
+
+    readable = {ExportFormat.STL: MeshFileFormat.STL, ExportFormat.OBJ: MeshFileFormat.OBJ, ExportFormat.PLY: MeshFileFormat.PLY}
+    for fmt in (ExportFormat.STL, ExportFormat.OBJ, ExportFormat.PLY, ExportFormat.GLB):
+        exported = export_mesh(mesh, fmt)
+        check(exported.result.verified, f"{label}: {fmt.value} export was not verified")
+        check(len(exported.data) > 0, f"{label}: {fmt.value} export is empty")
+        if fmt in readable:
+            again = read_mesh(exported.data, format=readable[fmt], unit=LengthUnit.MM)
+            check(len(again.faces) == len(mesh.faces), f"{label}: {fmt.value} read-back face count")
+    for fmt in (ExportFormat.STL, ExportFormat.PLY):
+        text = export_mesh(mesh, fmt, options=ExportOptions(ascii=True))
+        check(text.result.verified, f"{label}: ASCII {fmt.value} export was not verified")
+    try:
+        export_mesh(mesh, ExportFormat.STEP)
+    except MeshExportError as error:
+        check(error.code.value == "unsupported_format", f"{label}: STEP must be reported as unsupported")
+    else:
+        fail(f"{label}: STEP export must be refused for meshes")
+
+
 def pure_python_checks() -> None:
-    from shapein3d.compiler import BoxNode, GeometryDocument, OutputSelection, TranslateNode, compile_geometry
-    from shapein3d.contracts import ExportFormat, LengthUnit, Vector3D
+    from shapein3d.compiler import (
+        BoxNode,
+        GeometryDocument,
+        OutputSelection,
+        TranslateNode,
+        compile_geometry,
+    )
+    from shapein3d.contracts import ExportFormat, GeometryRepresentation, LengthUnit, Vector3D
     from shapein3d.executor import execute_plan
     from shapein3d.exporters import export_mesh
     from shapein3d.geometry import (
@@ -62,38 +110,40 @@ def pure_python_checks() -> None:
     check(len(tessellate_box(1, 2, 3).faces) == 12, "box tessellation")
     check(len(tessellate_sphere(5).faces) > 0 and len(tessellate_cylinder(2, 4).faces) > 0, "sphere or cylinder")
     check(DeterministicTransformKernel is not None, "transform kernel")
-
     document = GeometryDocument.create(
         nodes=[
             BoxNode(id="plate", size_x=60, size_y=40, size_z=8),
             TranslateNode(id="placed", input="plate", offset=Vector3D(x=0, y=0, z=4)),
         ],
-        outputs=[OutputSelection(name="part", node="placed", representation="solid")],
+        outputs=[OutputSelection(name="part", node="placed", representation=GeometryRepresentation.SOLID)],
     )
     plan = compile_geometry(document).plan_or_raise()
     result = execute_plan(plan).raise_for_errors()
-    mesh = result.output("part").mesh
-    check(abs(mesh_signed_volume(mesh) - 19200) < 1e-6, "volume of the executed box")
-
+    output = result.output("part")
+    check(output is not None, "the executed plan has the output 'part'")
+    assert output is not None
+    mesh = output.mesh
+    volume = mesh_signed_volume(mesh)
+    check(volume is not None and abs(volume - 19200) < 1e-6, "volume of the executed box")
     spec = VerificationSpec(
         unit=LengthUnit.MM, volume=ScalarConstraint(expected=19200, tolerance=Tolerance(absolute=1e-6, relative=0))
     )
     check(verify_mesh(mesh, spec).verified, "verification of the executed box")
-
     exported = export_mesh(mesh, ExportFormat.STL)
     check(exported.result.verified and len(exported.data) > 84, "STL export")
     again = read_mesh(exported.data, format=MeshFileFormat.STL, unit=LengthUnit.MM)
     check(len(again.faces) == 12, "STL read-back")
+    export_and_read_back(mesh, "box")
 
 
-def boolean_document():
-    from shapein3d.compiler import BooleanNode, BoxNode, CylinderNode, GeometryDocument, OutputSelection
+def boolean_document() -> GeometryDocument:
+    from shapein3d.compiler import BooleanNode, BooleanOperation, BoxNode, CylinderNode, GeometryDocument, OutputSelection
 
     return GeometryDocument.create(
         nodes=[
             BoxNode(id="block", size_x=20, size_y=20, size_z=10),
             CylinderNode(id="bore", radius=3, height=30),
-            BooleanNode(id="part", operation="difference", inputs=("block", "bore")),
+            BooleanNode(id="part", operation=BooleanOperation.DIFFERENCE, inputs=("block", "bore")),
         ],
         outputs=[OutputSelection(name="part", node="part")],
     )
@@ -114,6 +164,8 @@ def boolean_without_extra() -> None:
         check(error.code.value == "kernel_unavailable", "documented kernel error code")
     else:
         fail("TrimeshManifoldKernel() must raise without the geometry-mesh extra")
+    for name in OPTIONAL_MODULES:
+        check(name not in sys.modules, f"the failed Boolean imported the optional dependency {name}")
 
 
 def boolean_with_extra() -> None:
@@ -124,9 +176,17 @@ def boolean_with_extra() -> None:
 
     plan = compile_geometry(boolean_document()).plan_or_raise()
     result = execute_plan(plan, kernels=[TrimeshManifoldKernel()]).raise_for_errors()
-    volume = mesh_signed_volume(result.output("part").mesh)
-    # The 20 x 20 x 10 block minus a polygonal bore of radius 3 through its full height.
-    check(3600 < volume < 4000 - 1e-9, f"unexpected volume after the Boolean: {volume}")
+    output = result.output("part")
+    check(output is not None, "the Boolean plan has the output 'part'")
+    assert output is not None
+    volume = mesh_signed_volume(output.mesh)
+    check(volume is not None, "the Boolean result has a volume")
+    assert volume is not None
+    check(
+        abs(volume - BOOLEAN_VOLUME) <= BOOLEAN_TOLERANCE,
+        f"unexpected volume after the Boolean: {volume!r}, expected {BOOLEAN_VOLUME!r}",
+    )
+    export_and_read_back(output.mesh, "Boolean result")
 
 
 def main(argv: list[str]) -> None:

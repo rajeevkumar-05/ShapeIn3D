@@ -19,7 +19,7 @@ from unittest import mock
 from pydantic import ValidationError
 
 from geometry_samples import F, V, cube, icosphere, mesh, signed_volume, tetrahedron, translated
-from shapein3d.contracts import BoundingBox3D, LengthUnit, Transform3D, Vector3D
+from shapein3d.contracts import LengthUnit, Transform3D, Vector3D
 from shapein3d.geometry import (
     GeometryKernel,
     GeometryKernelError,
@@ -542,7 +542,7 @@ class BooleanTests(EngineCase):
                 # exact for axis-aligned boxes: the intersection is a box
                 lo = tuple(max(p, q) for p, q in zip(a.bounds.min_corner.to_tuple(), b.bounds.min_corner.to_tuple(), strict=True))  # type: ignore[union-attr]
                 hi = tuple(min(p, q) for p, q in zip(a.bounds.max_corner.to_tuple(), b.bounds.max_corner.to_tuple(), strict=True))  # type: ignore[union-attr]
-                expected = math.prod(max(0.0, h - l) for l, h in zip(lo, hi, strict=True))
+                expected = math.prod(max(0.0, h - low) for low, h in zip(lo, hi, strict=True))
                 self.assertAlmostEqual(signed_volume(inter), expected, delta=1e-9)
 
     def test_units_are_never_scaled(self) -> None:

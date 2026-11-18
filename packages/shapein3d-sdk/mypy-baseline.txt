@@ -1,0 +1,35 @@
+# mypy errors that existed before type checking was enforced (M013). Checked by scripts/check_types.py.
+# Format: <file>: [<code>] <message>. Remove entries as they are fixed; never add entries for new code.
+src/shapein3d/checkpoints/reviews.py: [attr-defined] "ContractModel" has no attribute "id"
+src/shapein3d/checkpoints/reviews.py: [call-arg] Missing named argument "id" for "Operation"
+src/shapein3d/checkpoints/reviews.py: [misc] Value expression in dictionary comprehension has incompatible type "ContractModel"; expected type "Candidate | Detection"
+src/shapein3d/contracts/analysis.py: [assignment] Incompatible types in assignment (expression has type "Review | None", variable has type "Review")
+src/shapein3d/contracts/analysis.py: [attr-defined] "ContractModel" has no attribute "id"
+src/shapein3d/contracts/analysis.py: [attr-defined] "ContractModel" has no attribute "target_id"
+src/shapein3d/contracts/analysis.py: [attr-defined] "ContractModel" has no attribute "target_id"
+src/shapein3d/contracts/analysis.py: [attr-defined] "ContractModel" has no attribute "target_id"
+src/shapein3d/contracts/analysis.py: [no-any-return] Returning Any from function declared to return "tuple[Any, ...]"
+src/shapein3d/contracts/analysis.py: [no-any-return] Returning Any from function declared to return "tuple[Any, ...]"
+src/shapein3d/contracts/measurement_set.py: [operator] Unsupported operand types for * ("int" and "None")
+src/shapein3d/core/config.py: [call-overload] No overload variant of "fspath" matches argument type "object"
+src/shapein3d/core/config.py: [unused-ignore] Unused "type: ignore" comment
+src/shapein3d/geometry/_exact.py: [unused-ignore] Unused "type: ignore" comment
+src/shapein3d/geometry/intersections.py: [unused-ignore] Unused "type: ignore" comment
+src/shapein3d/ingestion/uploads.py: [arg-type] Argument "kind" to "DocumentInput" has incompatible type "MediaKind"; expected "Literal[MediaKind.DOCUMENT]"
+src/shapein3d/ingestion/uploads.py: [arg-type] Argument "kind" to "ImageInput" has incompatible type "MediaKind"; expected "Literal[MediaKind.IMAGE]"
+src/shapein3d/ingestion/uploads.py: [arg-type] Argument "kind" to "VideoInput" has incompatible type "MediaKind"; expected "Literal[MediaKind.VIDEO]"
+src/shapein3d/ingestion/uploads.py: [call-arg] Missing named argument "id" for "DocumentInput"
+src/shapein3d/ingestion/uploads.py: [call-arg] Missing named argument "id" for "ImageInput"
+src/shapein3d/ingestion/uploads.py: [call-arg] Missing named argument "id" for "VideoInput"
+src/shapein3d/intelligence/detection.py: [call-arg] Missing named argument "id" for "AnalysisResult"
+src/shapein3d/intelligence/images.py: [arg-type] Argument "policy" to "ImageRendition" has incompatible type "str"; expected "Literal['oriented-png-rgb-white-v1']"
+src/shapein3d/intelligence/images.py: [arg-type] Argument 2 to "hasattr" has incompatible type "str | None"; expected "str"
+src/shapein3d/intelligence/images.py: [arg-type] Argument 6 to "_render" has incompatible type "object"; expected "int | None"
+src/shapein3d/intelligence/images.py: [no-any-return] Returning Any from function declared to return "bool"
+src/shapein3d/intelligence/normalization.py: [call-arg] Missing named argument "id" for "Candidate"
+src/shapein3d/intelligence/normalization.py: [call-arg] Missing named argument "id" for "Detection"
+src/shapein3d/intelligence/normalization.py: [call-arg] Missing named argument "id" for "Operation"
+src/shapein3d/intelligence/normalization.py: [call-arg] Missing named argument "id" for "ReviewRequest"
+src/shapein3d/intelligence/normalization.py: [call-arg] Missing named argument "id" for "ReviewRequest"
+src/shapein3d/intelligence/normalization.py: [call-arg] Missing named argument "id" for "Target"
+src/shapein3d/workflows/detection.py: [call-arg] Missing named argument "id" for "WorkflowCheckpoint"

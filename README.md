@@ -177,7 +177,7 @@ cd packages/shapein3d-sdk
 ../../.venv/bin/python -W error::DeprecationWarning -m pytest -q
 ```
 
-The tests are written with `unittest`, so the standard runner also works: `python -B -W error::DeprecationWarning -m unittest discover -s tests` (on Windows: `..\..\.venv\Scripts\python.exe`).
+The tests are written with `unittest`, so the standard runner also works: `python -B -W error::DeprecationWarning -m unittest discover -s tests` (on Windows: `..\..\.venv\Scripts\python.exe`). To reproduce a CI configuration exactly, with the pinned versions, see [docs/development/CI.md](docs/development/CI.md).
 
 To build the wheel and check it in fresh environments with and without the extra (needs `pip install build` and network access):
 
@@ -202,6 +202,7 @@ Examples of using the detection workflow, the generation workflow, the checkpoin
 | [docs/architecture/SDK-ARCHITECTURE.md](docs/architecture/SDK-ARCHITECTURE.md) | Module layers and the dependency table |
 | [docs/architecture/ADR-001-geometry-technology-selection.md](docs/architecture/ADR-001-geometry-technology-selection.md) | Why Trimesh and Manifold3D were chosen |
 | [docs/development/SDK_ROADMAP.md](docs/development/SDK_ROADMAP.md) | Module status, evidence, test counts and commits |
+| [docs/development/CI.md](docs/development/CI.md) | Continuous integration: jobs, installation configurations, local commands, expected skips, lint, type checking, determinism and required checks |
 | [examples/parametric-model-generation](examples/parametric-model-generation/generate_bracket.py) | Runnable example: a parametric bracket compiled, executed, verified and exported to STL |
 
 ## Development and contributing
@@ -211,8 +212,9 @@ The project does not yet have a contributor guide. The current development pract
 - Changes come with focused tests, and the full SDK test suite (see [Getting started](#getting-started)) is run before a commit.
 - The SDK's import boundaries, its synchronous-only rule and its checks for untrusted input are enforced by the tests and must keep passing.
 - Existing tests are not weakened to make a change pass.
+- Ruff and mypy pass (`python -m ruff check --config pyproject.toml . ../../examples` and `python scripts/check_types.py`, from `packages/shapein3d-sdk`).
 
-There is currently no continuous integration and no configured type checker or linter. Checks are run locally.
+GitHub Actions runs the same checks on every pull request to `main`: lint and strict type checking, the complete test suite on Ubuntu and Windows with no extra, with `images`, and with `images` and `geometry-mesh`, a cross-platform determinism comparison, and wheel verification in fresh environments. [docs/development/CI.md](docs/development/CI.md) describes each job, the local commands, the expected skips and the checks to require before merging.
 
 ## License
 
