@@ -1,8 +1,8 @@
 """Tokenizer and statement splitter of the instruction parser. Internal.
 
 One left-to-right pass over the text, linear in its length, with no regular expressions that could
-backtrack. Words are ASCII letters, digits, ``_`` and inner ``-``, lowercased. Numbers are decimal
-(``12``, ``12.5``, ``.5``): no sign (``-`` is its own symbol), no exponent and no thousands separators.
+backtrack. Words are ASCII letters, digits, ``_`` and inner ``-``, lowercased. Numbers are ASCII
+decimal (``12``, ``12.5``, ``.5``): no sign (``-`` is its own symbol), no exponent and no thousands separators.
 Any other character is a symbol; the parser rejects symbols it does not use.
 
 Statements end at ``.``, ``;``, ``!``, ``?`` and line breaks (a ``.`` inside a number is part of the
@@ -18,6 +18,9 @@ SYMBOL = "symbol"
 
 SEPARATORS = frozenset(".;!?\n")
 SYMBOLS = frozenset(",()=:+-x°\"'%/*")
+DIGITS = frozenset("0123456789")
+"""ASCII digits only: ``str.isdigit`` also accepts superscripts and other scripts' digits, which
+``float`` either rejects (``"5²"`` would raise) or silently reads as a number (``"٣"`` as 3)."""
 
 ACTION_VERBS = frozenset(
     {
@@ -58,14 +61,14 @@ def tokenize(text: str) -> list[list[Token]]:
         if c in " \t\r\f\v":
             i += 1
             continue
-        starts_number = c.isdigit() or (c == "." and i + 1 < n and text[i + 1].isdigit())
+        starts_number = c in DIGITS or (c == "." and i + 1 < n and text[i + 1] in DIGITS)
         if starts_number:
             j = i
-            while j < n and text[j].isdigit():
+            while j < n and text[j] in DIGITS:
                 j += 1
-            if j < n and text[j] == "." and j + 1 < n and text[j + 1].isdigit():
+            if j < n and text[j] == "." and j + 1 < n and text[j + 1] in DIGITS:
                 j += 1
-                while j < n and text[j].isdigit():
+                while j < n and text[j] in DIGITS:
                     j += 1
             raw = text[i:j]
             groups[-1].append(Token(NUMBER, raw, i, j, float("0" + raw if raw.startswith(".") else raw)))
@@ -76,7 +79,7 @@ def tokenize(text: str) -> list[list[Token]]:
             i += 1
             continue
         if c.isascii() and c.isalpha():
-            if c in "xX" and i + 1 < n and (text[i + 1].isdigit() or text[i + 1] == "."):
+            if c in "xX" and i + 1 < n and (text[i + 1] in DIGITS or text[i + 1] == "."):
                 groups[-1].append(Token(SYMBOL, "x", i, i + 1))  # "100x50": the x is a dimension separator
                 i += 1
                 continue

@@ -3,10 +3,13 @@
 import json
 import unittest
 
+from pydantic import ValidationError
+
 from compiler_samples import V, box, branching, bracket, chain, document, mesh_ref, move
 from shapein3d.compiler import (
     BooleanNode,
     CompilerLimits,
+    ConeNode,
     DiagnosticCategory,
     DiagnosticCode,
     DiagnosticSeverity,
@@ -14,6 +17,7 @@ from shapein3d.compiler import (
     RotateNode,
     ScaleNode,
     SphereNode,
+    TubeNode,
     compile_geometry,
 )
 from shapein3d.contracts import GeometryRef
@@ -147,6 +151,26 @@ class StructuralErrorTests(unittest.TestCase):
              ("invalid_parameter", "factor_x", "min_scale_factor"), ("invalid_parameter", "factor_z", "max_scale_factor")],
         )
         self.assertTrue(compile_geometry(doc, limits=CompilerLimits(max_length=1e10, min_scale_factor=1e-13, max_scale_factor=1e13)).succeeded)
+
+    def test_cone_and_tube_lengths_are_bounded(self) -> None:
+        doc = document(
+            [ConeNode(id="c", radius=2e9, height=1), ConeNode(id="d", radius=1, height=2e9),
+             TubeNode(id="t", outer_radius=2e9, inner_radius=1, height=1), TubeNode(id="u", outer_radius=2, inner_radius=1, height=2e9)],
+            [("c", "c"), ("d", "d"), ("t", "t"), ("u", "u")],
+        )  # fmt: skip
+        found = [(d.node_id, d.code.value, d.location[-1], d.limit) for d in compile_geometry(doc).errors]
+        self.assertEqual(found, [
+            ("c", "invalid_parameter", "radius", "max_length"), ("d", "invalid_parameter", "height", "max_length"),
+            ("t", "invalid_parameter", "outer_radius", "max_length"), ("u", "invalid_parameter", "height", "max_length"),
+        ])  # fmt: skip
+        self.assertTrue(compile_geometry(doc, limits=CompilerLimits(max_length=1e10)).succeeded)
+
+    def test_a_tube_hole_must_be_narrower_than_the_tube(self) -> None:
+        for inner in (2.0, 3.0):
+            with self.subTest(inner=inner), self.assertRaises(ValidationError) as caught:
+                TubeNode(id="t", outer_radius=2.0, inner_radius=inner, height=1.0)
+            self.assertIn("inner_radius must be less than outer_radius", str(caught.exception))
+        self.assertEqual(TubeNode(id="t", outer_radius=2.0, inner_radius=1.999, height=1.0).inner_radius, 1.999)
 
 
 class TypeCheckingTests(unittest.TestCase):

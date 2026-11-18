@@ -673,6 +673,10 @@ class _Parser:
                 if after is None and adjective is not None and adjective in ADJECTIVES:
                     word_token = cur.take()
                     after = (ADJECTIVES[adjective], word_token, word_token)
+                if after is None and shape == "cube":
+                    # "a cube of size 5 mm" ("size" is a connector): a cube's one value is its side.
+                    self.assign(cur, shape, "side", group[0], lengths, tokens_of, token, token)
+                    continue
                 if after is None:
                     cur.fail(_E.UNSUPPORTED_INSTRUCTION, "say which dimension a value is, for example 'radius 5 mm'", token)
                 parameter, _, last = after

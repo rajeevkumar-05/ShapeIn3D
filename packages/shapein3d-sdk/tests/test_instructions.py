@@ -68,6 +68,8 @@ class InterpretationTests(unittest.TestCase):
             "a cuboid 80 mm long, 20 mm wide and 5 mm high": (BoxNode, {"size_x": 80.0, "size_y": 20.0, "size_z": 5.0}),
             "a 20 mm cube": (BoxNode, {"size_x": 20.0, "size_y": 20.0, "size_z": 20.0}),
             "a cube with side length 7 cm": (BoxNode, {"size_x": 7.0, "size_y": 7.0, "size_z": 7.0}),
+            "a cube of size 5 mm": (BoxNode, {"size_x": 5.0, "size_y": 5.0, "size_z": 5.0}),
+            "a cube of 6 mm": (BoxNode, {"size_x": 6.0, "size_y": 6.0, "size_z": 6.0}),
             "a cylinder with radius 5 mm and height 40 mm": (CylinderNode, {"radius": 5.0, "height": 40.0}),
             "a cylinder of diameter 10 mm and length 40 mm": (CylinderNode, {"radius": 5.0, "height": 40.0}),
             "a sphere with diameter 25 mm": (SphereNode, {"radius": 12.5}),
@@ -282,6 +284,8 @@ class DiagnosticTests(unittest.TestCase):
         self.assertIn("thickness", plane.detail)
         self.rejected("a sphere with radius 5 mm and diameter 10 mm", Code.CONFLICTING_PARAMETER)
         self.rejected("a cube with side 2 mm and side 3 mm", Code.CONFLICTING_PARAMETER)
+        self.rejected("a 10 mm cube of size 5 mm", Code.CONFLICTING_PARAMETER)
+        self.rejected("a sphere of size 5 mm", Code.UNSUPPORTED_INSTRUCTION)  # only a cube has a single unnamed value
         self.rejected("a 5 mm cube. move it up 1 mm and down 2 mm", Code.CONFLICTING_PARAMETER)
         self.rejected("a 5 mm cube. rotate it 90 degrees", Code.MISSING_PARAMETER)
         self.rejected("a 5 mm cube. rotate it about z", Code.MISSING_PARAMETER)
@@ -301,6 +305,13 @@ class DiagnosticTests(unittest.TestCase):
         ):
             with self.subTest(text=text[:60]):
                 self.assertIs(self.rejected(text, Code.INVALID_DIMENSION).category, InstructionErrorCategory.INVALID)
+
+    def test_only_ascii_digits_are_numbers(self) -> None:
+        # str.isdigit() accepts these: "5²" made float() raise, and "٣" and "５" were read as 3 and 5.
+        self.rejected("a cube with side 5\u00b2 mm", Code.MISSING_UNIT)
+        for text in ("a cube with side \u0663 mm", "a cube with side \uff15 mm", "a \u0661\u0660 mm cube", "a 5 mm cube. move it up \u00b2 mm"):
+            with self.subTest(text=text):
+                self.rejected(text, Code.UNSUPPORTED_INSTRUCTION)
 
     def test_units(self) -> None:
         self.rejected("a cylinder with radius 5 and height 10 mm", Code.MISSING_UNIT)
@@ -404,7 +415,7 @@ class RobustnessTests(unittest.TestCase):
 
     def test_arbitrary_characters_never_raise(self) -> None:
         rng = random.Random(7)
-        alphabet = "abcxyz019.,;:()-+=%°×\"'\n\t éü漢\u202e\x00"
+        alphabet = "abcxyz019.,;:()-+=%°×\"'\n\t éü漢\u202e\x00\u00b2\u0663\uff15"
         for _ in range(1000):
             parse_instructions("".join(rng.choice(alphabet) for _ in range(rng.randint(0, 80))))
 
