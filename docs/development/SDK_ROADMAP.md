@@ -41,7 +41,7 @@ Recorded by the Kiro Web session that wrote FEAT-001 to FEAT-007, in its Linux e
 | FEAT-005 | feat/task-m011a-mesh-exporters (commit bc0a577) | Mesh exporters (M011A) | Verified |
 | FEAT-006 | feat/task-sdk-geometry-workflow (commit 7a38f81) | Generation workflow | Verified |
 | FEAT-007 | feat/task-sdk-distribution-docs (commit 02cd748) | Packaging, documentation, distribution verification | Verified |
-| FEAT-008 | docs/task-integration-verification | Integration of PRs #11 to #17 and independent verification | Testing: verified locally, GitHub merges pending |
+| FEAT-008 | docs/task-integration-verification | Integration of PRs #11 to #17 and independent verification | Verified (merged on GitHub; `main` at b06a886) |
 
 ## Distribution verification (FEAT-007)
 
@@ -75,9 +75,21 @@ Progress of the suite across the stacked branches (with extras): baseline 3668 p
 
 ## Integration verification (PRs #11 to #17)
 
-PRs #11 to #17 form a linear stack: each branch contains the previous one, and #11 is based on `main` at 934cb56. The stack was merged locally, in order, with `git merge --no-ff`, on a scratch branch that was not pushed. The merged tree is identical to the tree of the #17 head, 41e02cc (tree ba93a9d), so the results below hold for `main` after the seven GitHub merges, whatever their merge commit identifiers.
+PRs #11 to #17 form a linear stack: each branch contains the previous one, and #11 is based on `main` at 934cb56. The stack was first merged locally, in order, with `git merge --no-ff`, on a scratch branch that was not pushed, and verified there. The merged tree is identical to the tree of the #17 head, 41e02cc (tree ba93a9d).
 
-GitHub merge status: not merged on GitHub when this was written. Record the seven merge commits here once they exist.
+The seven PRs were then merged on GitHub, in order, with merge commits. The tree of `main` after the last merge is the same tree ba93a9d, so the results below apply to `main` at b06a886 unchanged.
+
+| PR | Branch | Merge commit on `main` |
+|---|---|---|
+| #11 | feat/task-sdk-roadmap-baseline | 1c261d27c98ca73c12ec997fb218aeb5f65720f6 |
+| #12 | feat/task-m009-t02-plan-execution | d3fdfc1c14d8b60f3fbde13751c04b087d81ba93 |
+| #13 | feat/task-m008-geometry-engine-completion | 59ff285f7621895deef8684bd85df205f49b49c2 |
+| #14 | feat/task-m010-verification | e24bcf6dad69b6a3304f18efc2ee28ed69a01d64 |
+| #15 | feat/task-m011a-mesh-exporters | 77580d58c0c6b895303faa13f8bce3856246d479 |
+| #16 | feat/task-sdk-geometry-workflow | b0e6e566da05f5b3dbdc76394d3e775f75e354f8 |
+| #17 | feat/task-sdk-distribution-docs | b06a8863aeb9dc6d4818810528722742e2b7cf3a |
+
+Each merge commit's second parent is the PR head listed in the [commit log](#commit-log).
 
 Environment: Windows x64, Python 3.12.10, fresh `venv` environments installed with pip. Resolved versions: pydantic 2.14.3, idna 3.20, Pillow 13.0.0, numpy 2.5.5, trimesh 5.2.1, manifold3d 3.5.5, pytest 9.2.0, build 1.6.1.
 
