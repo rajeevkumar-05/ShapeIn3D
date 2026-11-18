@@ -2128,6 +2128,80 @@ The same plan, kernels, resolved geometry, settings and limits give an identical
 - Releasing intermediate meshes early, running steps in parallel, and time limits.
 - Self-intersection checks of results (operands can be checked with `check_self_intersection`).
 
+## Verification
+
+`shapein3d.verification` checks a `Mesh3D` and reports the result as plain data. `check_mesh_integrity(mesh)` runs the integrity checks, and `verify_mesh(mesh, spec)` adds dimension checks against a `VerificationSpec`. Both return a `VerificationReport`. The package imports only `core`, `contracts` and `geometry`: it knows nothing about the compiler or the executor, so a mesh from any source can be verified, and an application joins an execution result to `verify_mesh` itself. Nothing is changed, repaired or read from disk, and the same mesh and arguments always give the same serialized report.
+
+### Usage
+
+```python
+from shapein3d.contracts import LengthUnit
+from shapein3d.geometry import tessellate_box
+from shapein3d.verification import (
+    CheckCode,
+    ScalarConstraint,
+    Tolerance,
+    VerificationSpec,
+    verify_mesh,
+)
+
+mesh = tessellate_box(60, 40, 8)
+tolerance = Tolerance(absolute=0.01, relative=0.0)
+spec = VerificationSpec(
+    unit=LengthUnit.MM,
+    extent_x=ScalarConstraint(expected=60, tolerance=tolerance),
+    extent_y=ScalarConstraint(expected=40, tolerance=tolerance),
+    extent_z=ScalarConstraint(expected=8, tolerance=tolerance),
+    volume=ScalarConstraint(expected=19200, tolerance=Tolerance(absolute=0.0, relative=1e-9)),
+)
+report = verify_mesh(mesh, spec)
+assert report.verified
+assert report.get(CheckCode.EXTENT_X).actual == 60.0
+```
+
+### Checks
+
+Every check has a stable code, a status and fixed-text `message` (the code and status only, never a measured value). The integrity checks, in report order:
+
+| Code | Fails when | Advisory |
+|---|---|---|
+| `valid_indices` | a face refers to a missing vertex | no |
+| `non_empty` | the mesh has no faces | no |
+| `watertight` | an edge is used by one face | no |
+| `edge_manifold` | an edge is used by three or more faces | no |
+| `vertex_manifold` | a vertex joins fans of faces that share no edge | no |
+| `consistent_orientation` | two neighbouring faces are wound against each other | no |
+| `no_degenerate_faces` | a face has zero area | no |
+| `no_duplicate_faces` | a face is repeated, also reversed | no |
+| `outward_orientation` | the enclosed volume is negative or zero | no |
+| `no_self_intersection` | faces cross or overlap (touching faces only warn) | no |
+| `single_component` | there is more than one connected piece | yes |
+| `no_unreferenced_vertices` | a vertex is used by no face | yes |
+| `volume_sanity` | the volume is not positive or exceeds its bounding box | no |
+| `surface_area_sanity` | the area is zero or too small to enclose the volume | no |
+
+The dimension checks `extent_x`, `extent_y`, `extent_z`, `volume`, `surface_area`, `vertex_count` and `face_count` exist for each constraint the specification sets. `specification_consistency` is added when the constraints can contradict each other.
+
+### Statuses and "not run"
+
+`passed`, `failed`, `warning` and `not_run`. A check that cannot answer is `not_run` with a `NotRunReason`, and is never reported as passed: the self-intersection check is `not_run` when disabled (`check_self_intersection=False`) or when it reached an `IntegrityLimits` bound without finding a crossing; orientation and volume checks are `not_run` for a mesh that is not a closed, consistently wound solid; a number beyond the float range is `not_run`.
+
+### Tolerances and units
+
+A constraint has no default tolerance. A measured value `a` meets the expected value `e` when `abs(a - e) <= max(absolute, relative * abs(e))`, compared exactly, so the boundary passes. Lengths, areas and volumes are converted exactly from the mesh unit to `spec.unit` before comparing; counts are never scaled. Extents are those of the vertices that faces use.
+
+### What "verified" means
+
+`report.outcome` is `verified` only if some check ran, none failed and none was `not_run`; it is `failed` if any check failed and `incomplete` otherwise. Warnings do not prevent it. It is computed from the measured mesh and the specification only. No review decision, approval or measurement status can make a report verified, and `verify_mesh` has no parameter for one. A report without a specification verifies the integrity of the mesh and nothing about its size.
+
+### Failure classes
+
+Failed checks (and a `not_run` caused by a missing capability) carry a `FailureClass`: `specification_error` (the specification contradicts itself, for example a volume larger than its largest allowed box), `execution_error` (the mesh is wrong or misses the specification) and `kernel_limit` (an analysis limit or numeric range was reached, so nothing is concluded).
+
+### Not supported yet
+
+Joining an execution result to a specification (the generation workflow does this), constraints between parts, tolerances on volume sign or orientation, and non-uniform scaling.
+
 ## Installation
 
 From the repository root, inside the project virtual environment:
@@ -2162,7 +2236,7 @@ The public import namespace is `shapein3d`. Source code lives under `src/shapein
 | `compiler` | The geometry compiler: the geometry IR (`GeometryDocument`), graph, type and parameter validation, and deterministic `ExecutionPlan`s (implemented; plans are run by `executor`, see [Geometry compiler](#geometry-compiler)) |
 | `executor` | Running compiled plans: `execute_plan()` with a closed operation table, kernels and a geometry resolver supplied by the application, limits, provenance and structured diagnostics (implemented, see [Executing plans](#executing-plans)) |
 | `geometry` | Creating and measuring 3D geometry. `Mesh3D`, mesh validation, topology and integrity analysis, the geometry-kernel protocols, mesh simplification (`QuadricSimplificationKernel`) and mesh repair (`DeterministicRepairKernel`) are implemented; Booleans need the optional adapter, and there is no file format (see [Meshes and geometry kernels](#meshes-and-geometry-kernels) and [Mesh simplification](#mesh-simplification)). The 3D value contracts it consumes live in `contracts`. |
-| `verification` | Checking generated geometry against requirements |
+| `verification` | Checking meshes: integrity checks and dimension checks against a `VerificationSpec`, with `not_run` for anything that cannot be decided (implemented, see [Verification](#verification)) |
 | `checkpoints` | Moving a saved workflow state forward (`apply_reviews()` and its errors implemented) |
 | `workflows` | End-to-end pipelines that combine the modules above (`DetectionWorkflow` implemented; see [Detection workflow](#detection-workflow)) |
 | `assets` | Asset metadata, content digests and verified reads (contracts and pure functions implemented; no storage) |
