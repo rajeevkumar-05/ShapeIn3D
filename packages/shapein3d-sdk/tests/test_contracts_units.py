@@ -36,7 +36,7 @@ EXPECTED_VALUES: dict[type[StrEnum], list[str]] = {
         "thickness",
         "depth",
     ],
-    ExportFormat: ["STL", "OBJ", "GLB", "STEP"],
+    ExportFormat: ["STL", "OBJ", "GLB", "PLY", "STEP"],
     ReferenceKind: ["rectangle", "fiducial_marker"],
     ReferenceSizeStatus: ["nominal", "user_provided", "verified"],
     MarkerDictionary: [
