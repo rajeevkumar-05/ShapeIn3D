@@ -10,7 +10,7 @@ Each entry is the SHA-256 of bytes the SDK produces, or the ``repr`` of measured
     Results that use only IEEE 754 basic operations (+, -, *, /, sqrt), exact rational arithmetic,
     ``math.fsum``, ``repr`` of floats and ``struct``: box tessellation, translation and scaling, unit
     conversion, the canonical mesh encoding and digest, plan compilation and its digest, every exporter,
-    the readers and the measurements. They must be bit-identical on every platform. The tests pin them
+    the readers, the measurements, and parsing and placing an assembly of boxes (spatial composition). They must be bit-identical on every platform. The tests pin them
     (``tests/test_cross_platform_determinism.py``), and ``--compare`` fails if two platforms disagree.
 ``libm``
     Results that call ``math.sin`` or ``math.cos`` (sphere and cylinder tessellation, rotations). CPython
@@ -80,6 +80,20 @@ def curved_document() -> GeometryDocument:
     )
 
 
+ASSEMBLY_TEXT = (
+    "a 100 x 60 x 10 mm plate named base. a 12.5 x 7.25 x 3 mm box named part. a 1 in cube named block_1. "
+    "move part by (3.3, -1.1, 0.7) mm. place part on top of base centered. place block_1 2.5 mm to the right of part. "
+    "align block_1 with the top and back of part."
+)
+"""Spatial composition from text: boxes, an inch conversion and placements, all exact arithmetic."""
+
+
+def assembly_document() -> GeometryDocument:
+    from shapein3d.instructions import parse_instructions
+
+    return parse_instructions(ASSEMBLY_TEXT).document_or_raise()
+
+
 def _plan(document: GeometryDocument) -> ExecutionPlan:
     from shapein3d.compiler import compile_geometry
 
@@ -138,6 +152,29 @@ def exact_entries() -> dict[str, Callable[[], str]]:
         ).value,
     }
     _exports("exact_plan.part", part, entries)
+    entries.update(assembly_entries())
+    return entries
+
+
+def assembly_entries() -> dict[str, Callable[[], str]]:
+    from shapein3d.executor import execute_plan
+    from shapein3d.geometry import mesh_digest
+
+    document = assembly_document()
+    plan = _plan(document)
+    executed = execute_plan(plan).raise_for_errors()
+    provenance = executed.provenance
+    if provenance is None:
+        raise RuntimeError("a successful execution has provenance")
+    entries: dict[str, Callable[[], str]] = {
+        "assembly.document": lambda: _sha(document.model_dump_json().encode("utf-8")),
+        "assembly.plan.digest": lambda: plan.digest.value,
+        "assembly.offsets": lambda: " ".join(
+            _numbers(s.offset.x, s.offset.y, s.offset.z) for s in provenance.steps if s.offset is not None
+        ),
+    }
+    for output in executed.outputs:
+        entries[f"assembly.{output.name}.mesh_digest"] = lambda output=output: mesh_digest(output.mesh).value  # type: ignore[misc]
     return entries
 
 

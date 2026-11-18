@@ -53,6 +53,7 @@ This section describes what exists in the repository today. Planned architecture
 - **Exporters.** `export_mesh()` and `export_mesh_to_sink()` write STL, OBJ, PLY and GLB bytes with limits, explicit units, deterministic output and read-back verification.
 - **Generation workflow.** `GeometryGenerationWorkflow` joins compile, execute, verify and export and returns one structured `GenerationResult`.
 - **Local text-to-geometry.** `parse_instructions()` turns plain-text instructions such as "Create a box with length 100 mm, width 50 mm and height 30 mm. Add a cylinder of diameter 10 mm and height 40 mm called pin. Subtract the pin from the box." into a validated geometry document, and `generate_from_instructions()` generates, verifies and exports it. The parser is rule-based and deterministic: it supports boxes, cubes, cylinders, spheres, cones, tubes and plates, moves, rotations, scaling, Booleans and units, and reports anything else as unsupported. It is not natural-language understanding and uses no AI model or service.
+- **Spatial composition (M012B-T01).** Named parts can be positioned relative to one another by the bounds of their actual, executed geometry: "Place post on top of base centered", "Place right_part 5 mm to the right of left_part", "Center component on base", "Align lid with the top of box". Each placement is a `PlaceNode` in the geometry IR, so assemblies are compiled, executed, verified and exported like everything else, locally and deterministically. Placement is a bounding-box relation: it does not detect collisions, find surface contact or judge physical feasibility.
 - **Offline verification.** The test suite proves the core workloads run with no credentials and with every network and subprocess call blocked.
 
 ### Two ways to work
@@ -63,7 +64,7 @@ This section describes what exists in the repository today. Planned architecture
 ### Partially implemented
 
 - **Ingestion.** Upload ingestion is implemented: images, videos and documents are accepted, their type is detected from the bytes, size limits are enforced and a SHA-256 digest is recorded. It does **not** yet fetch media from URLs, decode video or scan for malware. Image preparation is implemented separately, in `intelligence`.
-- **Workflows.** `DetectionWorkflow` (one image per run, `start()` and `resume()`) and `GeometryGenerationWorkflow` are implemented. They are independent; the application combines them. `generate_from_instructions()` covers text in its fixed vocabulary; there is no workflow that interprets a design from an image or from free-form text (planned, needs an owner decision).
+- **Workflows.** `DetectionWorkflow` (one image per run, `start()` and `resume()`) and `GeometryGenerationWorkflow` are implemented. They are independent; the application combines them. `generate_from_instructions()` covers text in its fixed vocabulary, including spatial composition; there is no workflow that interprets a design from an image or from free-form text (M012B, planned, needs an owner decision).
 - **Assets and versioning.** Contracts for asset, revision and content identity, an append-only revision history and verified reads are implemented. Nothing stores assets or histories yet.
 - **Geometry limits.** Geometry is triangle meshes only. There are no solids or STEP files (planned, needs an owner decision). Mesh Booleans need the optional `geometry-mesh` extra. Curved primitives are tessellated, so sphere and cylinder coordinates can differ in the last bits between platforms. GLB exports keep the SDK's +Z-up frame and are not converted to the glTF Y-up convention.
 - **Providers.** The provider interface and its validation exist. No real vendor adapter is shipped.
@@ -141,15 +142,16 @@ ShapeIn3D/
 ├── apps/
 │   ├── partscout/            Placeholder
 │   └── spacefit/             Placeholder
-├── docs/                     architecture/ (ADR-001, ADR-003, SDK-ARCHITECTURE), development/ (SDK_ROADMAP, CI),
+├── docs/                     architecture/ (ADR-001, ADR-003, ADR-004, SDK-ARCHITECTURE), development/ (SDK_ROADMAP, CI),
 │                             licence provenance audit; api, sdk and user-guides are placeholders
-├── examples/                 parametric-model-generation/generate_bracket.py and text-to-geometry/generate_from_text.py (runnable);
-│                             the other example folders are placeholders
+├── examples/                 parametric-model-generation/generate_bracket.py, text-to-geometry/generate_from_text.py and
+│                             spatial-composition/compose_assembly.py (runnable); the other example folders are placeholders
 ├── infrastructure/           Placeholders
 ├── scripts/                  Placeholder
 ├── shared/                   Placeholders
 ├── tests/                    Placeholders for end-to-end, integration and performance tests
-└── .kiro/                    Kiro workspace configuration and one earlier specification
+└── .kiro/                    Kiro workspace configuration: specifications (an earlier bugfix spec and the M012B-T01
+                              spatial composition spec), steering and hooks
 ```
 
 The folders `docs/api`, `docs/sdk` and `docs/user-guides` are placeholders. The root `pyproject.toml` and `docker-compose.yml` are currently empty.
@@ -207,6 +209,12 @@ To generate geometry from plain-text instructions (no extra needed; Booleans use
 .venv/bin/python examples/text-to-geometry/generate_from_text.py "a 20 mm cube. move it up 10 mm. a cone with radius 5 mm and height 8 mm" -o out
 ```
 
+To compose an assembly of parts positioned relative to one another (no extra needed):
+
+```bash
+.venv/bin/python examples/spatial-composition/compose_assembly.py "a 100 x 60 x 10 mm plate named base. a cylinder with radius 5 mm and height 30 mm named post. place post on top of base centered." -o out
+```
+
 Examples of using the detection workflow, the generation workflow, the checkpoint API and the provider boundary are in the SDK README: [Detection workflow](packages/shapein3d-sdk/README.md#detection-workflow), [Generation workflow](packages/shapein3d-sdk/README.md#generation-workflow), [Checkpoints](packages/shapein3d-sdk/README.md#checkpoints) and [Providers](packages/shapein3d-sdk/README.md#providers).
 
 ## Documentation
@@ -221,6 +229,8 @@ Examples of using the detection workflow, the generation workflow, the checkpoin
 | [examples/parametric-model-generation](examples/parametric-model-generation/generate_bracket.py) | Runnable example: a parametric bracket compiled, executed, verified and exported to STL |
 | [examples/text-to-geometry](examples/text-to-geometry/generate_from_text.py) | Runnable example: plain-text instructions to verified STL, OBJ, PLY or GLB files, with no extra installed and no network |
 | [docs/architecture/ADR-003-local-first-zero-paid-api.md](docs/architecture/ADR-003-local-first-zero-paid-api.md) | Why the core needs no paid API, credentials or network, and how that is verified |
+| [examples/spatial-composition](examples/spatial-composition/compose_assembly.py) | Runnable example: an assembly of named parts placed relative to one another, each verified and exported, plus a combined file |
+| [docs/architecture/ADR-004-spatial-composition.md](docs/architecture/ADR-004-spatial-composition.md) | Why placement is an IR operation resolved from executed bounds, and what it does not guarantee |
 
 ## Development and contributing
 

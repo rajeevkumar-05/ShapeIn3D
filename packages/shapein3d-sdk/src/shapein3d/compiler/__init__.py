@@ -3,7 +3,8 @@
 - **IR** (``ir``): ``GeometryDocument`` and its nodes describe geometry as data: primitives
   (``BoxNode``, ``SphereNode``, ``CylinderNode``, ``ConeNode``, ``TubeNode``), references to stored geometry
   (``GeometryRefNode``), transforms (``TranslateNode``, ``RotateNode``, ``ScaleNode``), Booleans
-  (``BooleanNode``) and named outputs (``OutputSelection``).
+  (``BooleanNode``), placement relative to another node's bounds (``PlaceNode`` with ``AxisPlacement``
+  rules) and named outputs (``OutputSelection``).
 - **Compiler** (``compiler``): ``compile_geometry`` validates a document, its graph, its types and
   its parameters, orders it deterministically and returns a ``CompilationResult``.
 - **Plan** (``plan``): ``ExecutionPlan`` is the immutable, ordered, digest-identified result.
@@ -30,6 +31,7 @@ from shapein3d.compiler.ir import (
     IR_VERSION,
     OPERATIONS,
     SUPPORTED_IR_VERSIONS,
+    AxisPlacement,
     BooleanNode,
     BooleanOperation,
     BoxNode,
@@ -39,6 +41,8 @@ from shapein3d.compiler.ir import (
     GeometryNode,
     GeometryRefNode,
     OutputSelection,
+    PlaceNode,
+    PlacementMode,
     RotateNode,
     ScaleNode,
     SourceAnnotation,
@@ -57,6 +61,7 @@ from shapein3d.compiler.plan import (
 )
 
 __all__ = [
+    "AxisPlacement",
     "BooleanNode",
     "BooleanOperation",
     "BoxNode",
@@ -80,6 +85,8 @@ __all__ = [
     "OPERATIONS",
     "OutputSelection",
     "PLAN_DIGEST_VERSION",
+    "PlaceNode",
+    "PlacementMode",
     "PlanOutput",
     "PlanStep",
     "RotateNode",

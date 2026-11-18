@@ -9,7 +9,8 @@ Provenance
 ``ExecutionProvenance`` records what produced the outputs: the plan's digest, ``compiler_version``,
 ``ir_version``, the unit, the settings, the ``KernelInfo`` (id and version) of every kernel that ran, and one
 ``StepRecord`` per step with its operation, input step indices, the kernel it used, its vertex and face
-counts and, for a resolved reference, the reference and the digest of the mesh the resolver returned. Each
+counts, for a placement the translation it computed (``offset``) and, for a resolved reference, the
+reference and the digest of the mesh the resolver returned. Each
 output carries the digest of its mesh (``shapein3d.geometry.mesh_digest``). The same plan, kernels,
 resolved geometry and settings give an identical result, so identical digests. Nothing in the result
 depends on time, a path or a process.
@@ -19,7 +20,7 @@ from typing import Self
 
 from pydantic import Field, model_validator
 
-from shapein3d.contracts import ContentDigest, ContractModel, GeometryRef, GeometryRepresentation, LengthUnit
+from shapein3d.contracts import ContentDigest, ContractModel, GeometryRef, GeometryRepresentation, LengthUnit, Vector3D
 from shapein3d.executor.diagnostics import ExecutionDiagnostic, PlanExecutionError
 from shapein3d.executor.limits import ExecutionSettings
 from shapein3d.geometry import KernelInfo, Mesh3D
@@ -41,6 +42,7 @@ class StepRecord(ContractModel):
     face_count: int = Field(strict=True, ge=0, description="Faces of the step's result.")
     geometry: GeometryRef | None = Field(default=None, description="For a geometry_ref step, the reference that was resolved.")
     resolved_digest: ContentDigest | None = Field(default=None, description="For a geometry_ref step, the digest of the resolved mesh.")
+    offset: Vector3D | None = Field(default=None, description="For a place step, the translation it applied, in the plan's unit.")
 
 
 class ExecutionProvenance(ContractModel):

@@ -82,6 +82,17 @@ GeometryDocument (code, JSON or parser)   --GeometryGenerationWorkflow-->  verif
 
 `tests/test_local_first.py` runs these paths in an interpreter whose audit hook blocks every network and subprocess event.
 
+## Spatial composition
+
+Assemblies of named parts use the same pipeline; no separate assembly system exists ([ADR-004](ADR-004-spatial-composition.md)). A placement ("place post on top of base centered") is a `place` node of the IR (`PlaceNode`: input, reference and per-axis `AxisPlacement` rules). The compiler treats the reference as a second input, so ordering, cycle detection, depth limits and the plan digest apply unchanged; it computes no geometry. The executor reads the bounding boxes of the two executed input meshes, computes the translation exactly and applies it through the `mesh_transform` kernel path, recording it in `StepRecord.offset`.
+
+```text
+"... place post on top of base centered"  --parse_instructions-->  GeometryDocument with PlaceNode
+PlaceNode --compile_geometry--> PlanStep(inputs = post, base) --execute_plan--> bounds of both meshes -> translation -> moved post
+```
+
+This is deterministic composition from a fixed vocabulary, not design interpretation (M012B): it relates axis-aligned bounding boxes and does not infer layouts, detect collisions or find surface contact.
+
 ## Design rules
 
 - Synchronous only; no `async`, no dynamic import, no `eval` or `exec` in the SDK.
@@ -93,7 +104,7 @@ GeometryDocument (code, JSON or parser)   --GeometryGenerationWorkflow-->  verif
 
 ## Determinism across platforms
 
-Results that use only IEEE 754 basic operations, exact rational arithmetic, `math.fsum`, float `repr` and `struct` are designed to be bit-identical on every platform: box tessellation, translation and scaling, unit conversion, the canonical mesh digest, compilation and plan digests, the exporters, the readers and the measurements. Sphere and cylinder tessellation and rotations call `math.sin` and `math.cos`, which come from the platform's C library, so their last bit may differ between platforms; they are tested against a library-independent reference within a stated ulp bound. Manifold3D Boolean results are tested by measurement within a tolerance. `tests/test_cross_platform_determinism.py` pins the first group; CI compares all three groups between Ubuntu and Windows ([CI.md](../development/CI.md#cross-platform-determinism)).
+Results that use only IEEE 754 basic operations, exact rational arithmetic, `math.fsum`, float `repr` and `struct` are designed to be bit-identical on every platform: box tessellation, translation and scaling, unit conversion, the canonical mesh digest, compilation and plan digests, the exporters, the readers, the measurements and placement translations (exact rational arithmetic, rounded once). Sphere and cylinder tessellation and rotations call `math.sin` and `math.cos`, which come from the platform's C library, so their last bit may differ between platforms; they are tested against a library-independent reference within a stated ulp bound. Manifold3D Boolean results are tested by measurement within a tolerance. `tests/test_cross_platform_determinism.py` pins the first group; CI compares all three groups between Ubuntu and Windows ([CI.md](../development/CI.md#cross-platform-determinism)).
 
 ## Quality gates
 

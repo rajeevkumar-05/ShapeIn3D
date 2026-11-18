@@ -154,6 +154,7 @@ def _run(plan: ExecutionPlan, run: Run) -> ExecutionResult:
                 face_count=outcome.mesh.face_count,
                 geometry=outcome.geometry,
                 resolved_digest=outcome.resolved_digest,
+                offset=outcome.offset,
             )
         )
     outputs = tuple(

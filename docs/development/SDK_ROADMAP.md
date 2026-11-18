@@ -25,11 +25,11 @@ Recorded by the Kiro Web session that wrote FEAT-001 to FEAT-007, in its Linux e
 | assets | Implemented | Implemented | Verified | Verified | Verified | AssetReader, read_verified_asset |
 | versioning | Implemented | Implemented | Verified | Verified | Verified | Versioning contracts |
 | geometry | Implemented | Implemented | Verified | Verified | Verified | Mesh3D, validation, integrity, kernels, repair, simplification, trimesh/manifold adapter. Primitive tessellation, DeterministicTransformKernel and mesh_digest added in FEAT-002. FEAT-003 (commit 7d8d426) added measure_mesh, convert_mesh_unit, merge_meshes and the STL/OBJ/PLY byte readers with MeshReadLimits. Geometry verification added in FEAT-004 |
-| compiler | Implemented | Implemented | Verified | Verified | Verified | compile_geometry produces ExecutionPlan only; plans are executed by the executor package |
-| executor | Implemented | Implemented | Verified | Verified | Verified | execute_plan with closed operation table, resolver, limits, provenance; Booleans need a supplied mesh_boolean kernel; commit 37abc9b (FEAT-002) |
+| compiler | Implemented | Implemented | Verified | Verified | Verified | compile_geometry produces ExecutionPlan only; plans are executed by the executor package. `PlaceNode` (M012B-T01, Testing) adds the additive `place` operation |
+| executor | Implemented | Implemented | Verified | Verified | Verified | execute_plan with closed operation table, resolver, limits, provenance; Booleans need a supplied mesh_boolean kernel; commit 37abc9b (FEAT-002). `place` resolves placements from executed bounds and records `StepRecord.offset` (M012B-T01, Testing) |
 | verification | Implemented | Implemented | Verified | Verified | Verified | check_mesh_integrity, verify_mesh, VerificationSpec with explicit tolerances and units, not_run for undecidable checks; imports core, contracts, geometry only; commit fdd7db1 (FEAT-004) |
 | exporters | Implemented | Implemented | Verified | Verified | Verified | export_mesh and export_mesh_to_sink for STL, OBJ, PLY and GLB with ExportLimits, explicit units, deterministic bytes and read-back verification; ExportFormat gained PLY; imports core, contracts, geometry only; commit bc0a577 (FEAT-005) |
-| instructions | Implemented | Implemented | Testing | Testing | Testing | Rule-based, local text-to-geometry: `parse_instructions` (fixed vocabulary, structured unsupported/invalid diagnostics, no AI, no network) and `workflows.generate_from_instructions`; imports core, contracts, compiler, geometry; local-first milestone (below) |
+| instructions | Implemented | Implemented | Verified | Verified | Verified | Rule-based, local text-to-geometry: `parse_instructions` (fixed vocabulary, structured unsupported/invalid diagnostics, no AI, no network) and `workflows.generate_from_instructions`; imports core, contracts, compiler, geometry; LF-001, merged in PR #20 (fb2ada8). Placement statements (place, center, align) added by M012B-T01 (Testing, below) |
 
 ## Tasks
 
@@ -45,7 +45,8 @@ Recorded by the Kiro Web session that wrote FEAT-001 to FEAT-007, in its Linux e
 | FEAT-008 | docs/task-integration-verification | Integration of PRs #11 to #17 and independent verification | Verified (merged on GitHub; `main` at b06a886) |
 | M013 | feat/m013-cross-platform-ci-quality-gates | Cross-platform CI and quality gates | Merged (PR #18, merge commit e3940f1) |
 | M012A | feat/m012a-amazon-bedrock-adapter (local commit 70a8db5, not pushed) | Optional Amazon Bedrock detection adapter | Implemented and tested offline with stubbed clients; not pushed, no PR; no live AWS call. Optional and isolated as ADR-003 requires |
-| LF-001 | feat/local-first-geometry | Local-first, zero paid API architecture; cone and tube primitives; rule-based text-to-geometry | Testing: verified locally on Windows; CI pending |
+| LF-001 | feat/local-first-geometry | Local-first, zero paid API architecture; cone and tube primitives; rule-based text-to-geometry | Merged (PR #20, merge commit fb2ada8; all 10 CI jobs passed on 37b2b21 and on fb2ada8) |
+| M012B-T01 | feat/m012b-spatial-composition | Deterministic spatial composition: `PlaceNode`, placement statements, assemblies through the existing workflow. A foundational subtask of M012B, not design interpretation | Testing: verified locally on Windows; CI pending |
 
 ## Distribution verification (FEAT-007)
 
@@ -145,7 +146,7 @@ None were needed. The seven PRs merged without conflicts, and no code or test wa
 ## Known limitations and blocked items
 
 - Real provider adapter (M012A): the owner chose Amazon Bedrock. Implemented on its own branch (local commit 70a8db5), not pushed or reviewed. It is an optional extra and is never required: the core must work without any provider (ADR-003).
-- Design interpretation workflow (M012B), including multi-view reconstruction (M012B-T02): Blocked, needs owner decision. Text in the fixed vocabulary of `shapein3d.instructions` is supported locally (LF-001); free-form text and images are not.
+- Design interpretation workflow (M012B), including multi-view reconstruction (M012B-T02): Blocked, needs owner decision. Text in the fixed vocabulary of `shapein3d.instructions` is supported locally (LF-001), and so is positioning parts relative to one another in that vocabulary (M012B-T01, a foundational subtask); free-form text, images, multi-view reconstruction and provider-backed design intelligence are not.
 - STEP export (M011B): Blocked, needs owner decision.
 - Ingestion does not fetch URLs.
 - The SDK ships no storage implementation; applications own storage. The API, command-line packages and the two applications are outside the SDK scope.
@@ -178,7 +179,7 @@ Local verification (Windows x64, Python 3.12.10, fresh venvs installed with the 
 
 ## LF-001: Local-first and zero paid API dependency
 
-Branch `feat/local-first-geometry`, based on `main` at e3940f1. Decision: [ADR-003](../architecture/ADR-003-local-first-zero-paid-api.md). Status: **Testing** (verified locally on Windows x64; the GitHub Actions run is pending).
+Branch `feat/local-first-geometry`, based on `main` at e3940f1. Decision: [ADR-003](../architecture/ADR-003-local-first-zero-paid-api.md). Status: **Merged** (PR #20, merge commit fb2ada8; GitHub Actions run 44312738990 on 37b2b21 and run 44320806847 on fb2ada8 passed all 10 jobs).
 
 | Area | Implementation | Status |
 |---|---|---|
@@ -189,7 +190,25 @@ Branch `feat/local-first-geometry`, based on `main` at e3940f1. Decision: [ADR-0
 | Distribution | The wheel smoke check generates geometry from text in a fresh base install | Tested locally |
 | Example | `examples/text-to-geometry/generate_from_text.py` | Runs with no extra; Booleans with `geometry-mesh` |
 
-Limitations: the parser understands its vocabulary only (not natural language); no absolute or relative placement, hollow boxes, fillets or features; Booleans need a kernel (the local one needs the `geometry-mesh` extra); no local AI model.
+Limitations: the parser understands its vocabulary only (not natural language); no absolute or relative placement (relative placement was added later by M012B-T01), hollow boxes, fillets or features; Booleans need a kernel (the local one needs the `geometry-mesh` extra); no local AI model.
+
+## M012B-T01: Deterministic spatial composition
+
+Branch `feat/m012b-spatial-composition`, based on `main` at fb2ada8 (PR #20 merged). Decision: [ADR-004](../architecture/ADR-004-spatial-composition.md). Kiro specification: `.kiro/specs/m012b-t01-spatial-composition/` (requirements, design, tasks). Status: **Testing** (verified locally on Windows x64; the GitHub Actions run is pending).
+
+This is a foundational subtask of M012B. It does not deliver general natural-language design interpretation, image-to-geometry interpretation, multi-view reconstruction (M012B-T02) or provider-backed design intelligence, which stay blocked on their own requirements and owner decisions.
+
+| Area | Implementation | Status |
+|---|---|---|
+| IR | `PlaceNode` (`input`, `reference`, one to three `AxisPlacement` rules: `after`, `before`, `center`, `min`, `max`), additive `place` operation; existing documents keep their digests | Tested |
+| Compiler | Reference as a second input: ordering, cycles, depth, missing references located at `reference`; distances bounded by `max_length` | Tested |
+| Executor | `_place`: exact translation from the bounds of both executed meshes, rounded once, applied with the transform kernel; `StepRecord.offset` | Tested, including rotated, scaled, curved and chained placements |
+| Text | place / put / position with right of, left of, in front of, behind, above, below, on top of, under (and synonyms), gaps in any unit, centered; center ... on / in; align ... along / with the side of; `unsupported_relationship`; `another`; existing texts unchanged | Tested, including diagnostics, determinism and fuzzing |
+| Offline proof | `tests/test_local_first.py` composes four assemblies under the network and subprocess guard with no engine | Tested |
+| Determinism | An exact assembly case in `scripts/determinism_report.py`, pinned in `tests/test_cross_platform_determinism.py` | Verified on Windows; Linux pending (CI) |
+| Example | `examples/spatial-composition/compose_assembly.py` | Runs with no extra |
+
+Limitations: bounding-box relations only (no oriented boxes, surface contact, collision detection or avoidance, physics, load or manufacturability analysis); one reference object per statement; no absolute positioning or automatic layout; curved shapes are measured on their tessellated meshes.
 
 ## Commit log
 

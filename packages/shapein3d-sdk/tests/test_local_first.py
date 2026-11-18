@@ -3,7 +3,8 @@
 These tests prove behaviour instead of checking that a key is absent:
 
 - ``OfflineExecutionTests`` runs real workloads (importing every module, text-to-geometry generation of every
-  shape, transforms, verification, export and read-back, and every geometry example of the README: integrity,
+  shape, transforms, spatial composition of assemblies (placement by the bounds of executed geometry, with no
+  optional engine), verification, export and read-back, and every geometry example of the README: integrity,
   simplification, repair, measurements, readers, compiler, executor, verification, exporters, the generation
   workflow and, when installed, the local Boolean engine) in a fresh interpreter whose Python audit hook
   rejects every network, subprocess and browser event (``socket.*``, ``urllib.Request``, ``http.client``,
@@ -61,7 +62,7 @@ ALLOWED_EXTRAS_WITH_CLOUD_SDKS = frozenset({"bedrock"})
 
 README_SECTIONS = (
     "Geometry integrity", "Mesh simplification", "Mesh repair", "Measurements", "Reading mesh files", "Geometry compiler",
-    "Executing plans", "Verification", "Exporting meshes", "Generation workflow", "Text instructions",
+    "Executing plans", "Verification", "Exporting meshes", "Generation workflow", "Text instructions", "Spatial composition",
 )  # fmt: skip
 
 GUARD = r"""
@@ -114,6 +115,21 @@ for text in texts:
 boolean = generate_from_instructions("a 20 mm cube. a sphere of radius 12 mm. subtract the sphere from the cube.")
 assert boolean.generation.execution.diagnostics[0].code.value == "kernel_unavailable"
 
+assemblies = []
+for text in (
+    "Create a box with length 100 mm, width 60 mm and height 10 mm named base. Create a cylinder with radius 5 mm and height 30 mm named post. Place post on top of base centered.",
+    "Create a box with length 100 mm, width 50 mm and height 20 mm named base. Create a cylinder with radius 5 mm and height 30 mm named support. Place support above base with a gap of 10 mm.",
+    "Create a 20 mm cube named left_part. Create another 10 mm cube named right_part. Place right_part 5 mm to the right of left_part.",
+    "Create a 100 x 60 x 10 mm plate named base. Create a 10 mm cube named component. rotate component 30 degrees about z. Center component on base.",
+):
+    result = generate_from_instructions(text, workflow=GeometryGenerationWorkflow(export_format=ExportFormat.STL))
+    assert result.ok, (text, result.interpretation.diagnostics, result.generation and result.generation.failure)
+    assert all(o.verification.verified and o.export.result.verified for o in result.generation.outputs)
+    places = [s for s in result.interpretation.statements if s.action.value == "place"]
+    steps = [s for s in result.generation.execution.provenance.steps if s.op == "place"]
+    assert len(places) == len(steps) == 1 and steps[0].offset is not None and steps[0].kernel_id == "builtin-transform"
+    assemblies.append(len(result.generation.outputs))
+
 text = open(README_PATH, encoding="utf-8").read().replace("\r\n", "\n")
 examples = 0
 for title in SECTIONS:
@@ -134,7 +150,8 @@ if WITH_ENGINES:
     engine = True
 
 cloud = sorted(m for m in sys.modules if m.split(".")[0] in CLOUD)
-print(json.dumps({"modules": len(modules), "generated": generated, "examples": examples, "engine": engine, "cloud_modules": cloud, "blocked": BLOCKED}))
+print(json.dumps({"modules": len(modules), "generated": generated, "examples": examples, "engine": engine, "cloud_modules": cloud, "blocked": BLOCKED,
+                  "assemblies": assemblies}))
 """
 
 
@@ -167,7 +184,8 @@ class OfflineExecutionTests(unittest.TestCase):
         self.assertEqual(report["cloud_modules"], [])
         self.assertGreater(report["modules"], 100)  # type: ignore[operator]
         self.assertEqual(report["generated"], 28)
-        self.assertGreaterEqual(report["examples"], 11)  # type: ignore[operator]
+        self.assertEqual(report["assemblies"], [2, 2, 2, 2])  # spatial composition: every component verified and exported
+        self.assertGreaterEqual(report["examples"], 12)  # type: ignore[operator]
         self.assertEqual(report["engine"], ENGINES)
         return report
 

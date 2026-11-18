@@ -18,7 +18,7 @@ The pipeline
    smallest id: each member is an input of the next, and the last of the first. Self-references
    are cycles of one node.
 5. **Type-check** in that order: each node's result is ``solid`` (primitives), the declared
-   representation (references) or its input's (transforms); a Boolean needs inputs of one
+   representation (references) or its input's (transforms and placements); a Boolean needs inputs of one
    representation; an output's expected representation must match; a reference must use the
    document's unit. The dependency depth is checked against ``max_depth``.
 6. **Select** the nodes the outputs depend on, build the steps and outputs, and compute the digest.
@@ -57,6 +57,7 @@ from shapein3d.compiler.ir import (
     CylinderNode,
     GeometryDocument,
     GeometryRefNode,
+    PlaceNode,
     RotateNode,
     ScaleNode,
     SphereNode,
@@ -251,6 +252,10 @@ def _parameters(document: GeometryDocument, position: int, node: object, session
     elif isinstance(node, TranslateNode):
         for axis in ("x", "y", "z"):
             too_large(f"offset.{axis}", getattr(node.offset, axis))
+    elif isinstance(node, PlaceNode):
+        for k, rule in enumerate(node.axes):
+            if abs(rule.distance) > limits.max_length:
+                session.add(_D.INVALID_PARAMETER, node_id=node.id, location=where + ("axes", k, "distance"), limit="max_length", detail=f"magnitude above {limits.max_length:g}")
     elif isinstance(node, ScaleNode):
         for field in ("factor_x", "factor_y", "factor_z"):
             value = abs(getattr(node, field))
@@ -293,7 +298,10 @@ def _structure(document: GeometryDocument, session: _Session) -> dict[str, int] 
         for k, target in enumerate(inputs):
             session.spend()
             if target not in positions:
-                location = ("nodes", position, field, k) if field == "inputs" else ("nodes", position, field)
+                if field == "inputs":
+                    location: tuple[str | int, ...] = ("nodes", position, field, k)
+                else:
+                    location = ("nodes", position, "reference" if k == 1 else field)  # a place node's second input
                 session.add(_D.MISSING_DEPENDENCY, node_id=node.id, location=location, related_nodes=(target,))
         if len(set(inputs)) < len(inputs):
             session.add(_D.REPEATED_INPUT, node_id=node.id, location=("nodes", position, field))
@@ -388,8 +396,8 @@ def _types(document: GeometryDocument, order: list[str], positions: dict[str, in
             kind[node_id] = _REP.SOLID
         elif isinstance(node, GeometryRefNode):
             kind[node_id] = node.representation
-        elif isinstance(node, (TranslateNode, RotateNode, ScaleNode)):
-            kind[node_id] = kind[node.input]
+        elif isinstance(node, (TranslateNode, RotateNode, ScaleNode, PlaceNode)):
+            kind[node_id] = kind[node.input]  # a placement only reads the reference's bounds
         else:
             assert isinstance(node, BooleanNode)
             found = [kind[i] for i in inputs]
