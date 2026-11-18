@@ -7,8 +7,10 @@ repeats a vertex after welding is rejected as ``degenerate_face``.
 
 Detection: an input whose length is exactly ``84 + 50 * n`` for the facet count ``n`` in its header
 is binary, even if it starts with ``solid`` (some binary files do). Otherwise an input that starts
-with ``solid`` is ASCII. A binary header that promises more facets than the data holds is
-``truncated_data``; one that promises fewer is ``malformed_data``.
+with ``solid`` is ASCII. A binary file that starts with ``solid`` and has the wrong length is
+therefore reported by the ASCII parser as ``malformed_data``. For any other binary input, a header
+that promises more facets than the data holds is ``truncated_data`` and one that promises fewer is
+``malformed_data``.
 """
 
 import io

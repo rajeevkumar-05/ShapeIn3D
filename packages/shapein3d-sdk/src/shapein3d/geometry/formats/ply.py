@@ -243,6 +243,8 @@ def read_ply(data: bytes, *, unit: LengthUnit, limits: MeshReadLimits | None = N
                 raise fail(MeshReadErrorCode.TOO_MANY_FACES)
         if binary and element.count * element.min_row_bytes() > len(raw) - offset:
             raise fail(MeshReadErrorCode.TRUNCATED_DATA)
+        if binary and element.min_row_bytes() == 0 and not is_vertex and not is_face:
+            continue  # rows without properties occupy no bytes, so there is nothing to read or loop over
         if binary and is_vertex:
             layout = struct.Struct("<" + "".join(p.code for p in element.properties))
             block = memoryview(raw)[offset : offset + layout.size * element.count]
