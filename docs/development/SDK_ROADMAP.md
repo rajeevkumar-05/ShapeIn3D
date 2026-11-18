@@ -22,9 +22,9 @@ Statuses: Not started, In progress, Implemented, Testing, Verified, Blocked.
 | workflows | Implemented | In progress | Testing | Not started | Not started | Detection workflow only; generation workflow not started (see FEAT-006) |
 | assets | Implemented | Implemented | Verified | Verified | Verified | AssetReader, read_verified_asset |
 | versioning | Implemented | Implemented | Verified | Verified | Verified | Versioning contracts |
-| geometry | Implemented | Implemented | Verified | Verified | Verified | Mesh3D, validation, integrity, kernels, repair, simplification, trimesh/manifold adapter. Completion planned in FEAT-003/FEAT-004 |
-| compiler | Implemented | In progress | Verified | Verified | Verified | compile_geometry produces ExecutionPlan only; no execution |
-| executor | In progress | Not started | Not started | Not started | Not started | Plan execution; FEAT-002 |
+| geometry | Implemented | Implemented | Verified | Verified | Verified | Mesh3D, validation, integrity, kernels, repair, simplification, trimesh/manifold adapter. Primitive tessellation, DeterministicTransformKernel and mesh_digest added in FEAT-002. Completion planned in FEAT-003/FEAT-004 |
+| compiler | Implemented | Implemented | Verified | Verified | Verified | compile_geometry produces ExecutionPlan only; plans are executed by the executor package |
+| executor | Implemented | Implemented | Verified | Verified | Verified | execute_plan with closed operation table, resolver, limits, provenance; Booleans need a supplied mesh_boolean kernel; commit 37abc9b (FEAT-002) |
 | verification | Not started | Not started | Not started | Not started | Not started | Package is an empty __init__.py; FEAT-005 |
 | exporters | Not started | Not started | Not started | Not started | Not started | Package is an empty __init__.py; FEAT-005 |
 
@@ -33,7 +33,7 @@ Statuses: Not started, In progress, Implemented, Testing, Verified, Blocked.
 | ID | Branch | Scope | Status |
 |---|---|---|---|
 | FEAT-001 | feat/task-sdk-roadmap-baseline | Baseline and this roadmap | Verified |
-| FEAT-002 | not yet created | Plan executor | Not started |
+| FEAT-002 | feat/task-m009-t02-plan-execution (commit 37abc9b) | Plan executor | Verified |
 | FEAT-003 | not yet created | Geometry engine completion | Not started |
 | FEAT-004 | not yet created | Geometry verification | Not started |
 | FEAT-005 | not yet created | Verification and exporters | Not started |

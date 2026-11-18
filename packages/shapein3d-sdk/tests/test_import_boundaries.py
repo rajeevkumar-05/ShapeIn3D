@@ -89,6 +89,8 @@ ALLOWED_IMPORTS: dict[str, frozenset[str]] = {
     "assets": frozenset({"core", "contracts"}),
     "versioning": frozenset({"core", "contracts"}),
     "exporters": frozenset({"core", "contracts"}),
+    # The executor runs compiled plans: it is the one package that joins the pure compiler to geometry.
+    "executor": frozenset({"core", "contracts", "compiler", "geometry", "assets"}),
     # PROVISIONAL: the root package.
     ROOT: frozenset(),
 }
@@ -369,6 +371,13 @@ class AllowedImportTableTests(unittest.TestCase):
         for package in scaffolds:
             with self.subTest(package=package):
                 self.assertEqual(set(ALLOWED_IMPORTS[package]), {"core", "contracts"})
+
+    def test_the_executor_is_the_one_package_joining_the_compiler_to_geometry(self) -> None:
+        self.assertEqual(set(ALLOWED_IMPORTS["executor"]), {"core", "contracts", "compiler", "geometry", "assets"})
+        self.assertEqual(set(ALLOWED_IMPORTS["compiler"]), {"core", "contracts"})
+        for package, allowed in ALLOWED_IMPORTS.items():
+            with self.subTest(package=package):
+                self.assertNotIn("executor", allowed)
 
     def test_root_package_is_provisionally_allowed_nothing(self) -> None:
         self.assertIn(ROOT, PROVISIONAL_PACKAGES)

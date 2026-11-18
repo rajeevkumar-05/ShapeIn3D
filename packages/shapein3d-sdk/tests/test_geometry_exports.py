@@ -119,6 +119,23 @@ REPAIR_EXPORTS = {
 }
 """Names added by M008-T04 (mesh repair). They are additions only."""
 
+PRIMITIVE_EXPORTS = {
+    "DeterministicTransformKernel",
+    "MAX_CYLINDER_SEGMENTS",
+    "MAX_SPHERE_RINGS",
+    "MAX_SPHERE_SECTORS",
+    "TessellationSettings",
+    "box_size",
+    "canonical_mesh_bytes",
+    "cylinder_size",
+    "mesh_digest",
+    "sphere_size",
+    "tessellate_box",
+    "tessellate_cylinder",
+    "tessellate_sphere",
+}
+"""Names added by M009-T02 (primitive tessellation, built-in transform kernel, mesh digest). Additions only."""
+
 BANNED = "{'numpy', 'scipy', 'trimesh', 'manifold3d', 'OCP', 'cadquery', 'build123d', 'pythonocc', 'PIL', 'networkx'}"
 
 
@@ -128,10 +145,11 @@ def run(script: str) -> subprocess.CompletedProcess[str]:
 
 class ExportTests(unittest.TestCase):
     def test_exact_public_api(self) -> None:
-        self.assertEqual(set(geometry.__all__), EXPECTED_EXPORTS | INTEGRITY_EXPORTS | SIMPLIFICATION_EXPORTS | REPAIR_EXPORTS)
+        self.assertEqual(set(geometry.__all__), EXPECTED_EXPORTS | INTEGRITY_EXPORTS | SIMPLIFICATION_EXPORTS | REPAIR_EXPORTS | PRIMITIVE_EXPORTS)
         self.assertEqual(EXPECTED_EXPORTS & INTEGRITY_EXPORTS, set())
         self.assertEqual((EXPECTED_EXPORTS | INTEGRITY_EXPORTS) & SIMPLIFICATION_EXPORTS, set())
         self.assertEqual((EXPECTED_EXPORTS | INTEGRITY_EXPORTS | SIMPLIFICATION_EXPORTS) & REPAIR_EXPORTS, set())
+        self.assertEqual((EXPECTED_EXPORTS | INTEGRITY_EXPORTS | SIMPLIFICATION_EXPORTS | REPAIR_EXPORTS) & PRIMITIVE_EXPORTS, set())
 
     def test_all_is_sorted_without_duplicates(self) -> None:
         self.assertEqual(geometry.__all__, sorted(geometry.__all__))
@@ -141,7 +159,7 @@ class ExportTests(unittest.TestCase):
         namespace: dict[str, object] = {}
         exec("from shapein3d.geometry import *", namespace)
         namespace.pop("__builtins__")
-        self.assertEqual(set(namespace), EXPECTED_EXPORTS | INTEGRITY_EXPORTS | SIMPLIFICATION_EXPORTS | REPAIR_EXPORTS)
+        self.assertEqual(set(namespace), EXPECTED_EXPORTS | INTEGRITY_EXPORTS | SIMPLIFICATION_EXPORTS | REPAIR_EXPORTS | PRIMITIVE_EXPORTS)
 
     def test_no_private_names_are_exported(self) -> None:
         for name in geometry.__all__:

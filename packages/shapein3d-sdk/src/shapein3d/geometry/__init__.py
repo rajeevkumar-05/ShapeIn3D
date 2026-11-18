@@ -24,6 +24,11 @@ does not contain an engine.
   coordinate-preserving repair kernel, ``assess_mesh_repair``, a preview that changes nothing, and
   ``run_mesh_repair``, which audits, validates and compares the output of any repair kernel.
 
+- Primitives and transforms (``shapein3d.geometry.primitives``, ``transform_kernel``, ``digest``):
+  ``tessellate_box``, ``tessellate_sphere`` and ``tessellate_cylinder`` with an explicit
+  ``TessellationSettings``, ``DeterministicTransformKernel`` (pure-Python ``mesh_transform``) and
+  ``mesh_digest``, a SHA-256 over a canonical mesh encoding.
+
 Apart from ``QuadricSimplificationKernel`` and ``DeterministicRepairKernel``, no kernel is part of
 this package, and nothing here computes a Boolean, reads a file or imports a geometry library.
 Nothing repairs a mesh unless a repair action is explicitly requested. The optional
@@ -33,6 +38,20 @@ The package depends only on ``shapein3d.core``, ``shapein3d.contracts`` and the 
 (plus Pydantic through the contracts), and it is synchronous. See each module for the rules.
 """
 
+from shapein3d.geometry.digest import canonical_mesh_bytes, mesh_digest
+from shapein3d.geometry.primitives import (
+    MAX_CYLINDER_SEGMENTS,
+    MAX_SPHERE_RINGS,
+    MAX_SPHERE_SECTORS,
+    TessellationSettings,
+    box_size,
+    cylinder_size,
+    sphere_size,
+    tessellate_box,
+    tessellate_cylinder,
+    tessellate_sphere,
+)
+from shapein3d.geometry.transform_kernel import DeterministicTransformKernel
 from shapein3d.geometry.errors import GeometryKernelError, GeometryKernelErrorCode
 from shapein3d.geometry.integrity import (
     IntegrityCode,
@@ -127,6 +146,7 @@ __all__ = [
     "AnalysisStatus",
     "COORDINATE_CONVENTION",
     "DeterministicRepairKernel",
+    "DeterministicTransformKernel",
     "GeometryKernel",
     "GeometryKernelError",
     "GeometryKernelErrorCode",
@@ -139,6 +159,9 @@ __all__ = [
     "IntegritySeverity",
     "KernelCapability",
     "KernelInfo",
+    "MAX_CYLINDER_SEGMENTS",
+    "MAX_SPHERE_RINGS",
+    "MAX_SPHERE_SECTORS",
     "Mesh3D",
     "MeshBooleanKernel",
     "MeshBooleanOperation",
@@ -185,6 +208,7 @@ __all__ = [
     "SimplificationQualityPolicy",
     "SimplificationQualityReport",
     "SurfaceDeviation",
+    "TessellationSettings",
     "TolerancePolicy",
     "TriangleFace",
     "analyze_integrity",
@@ -196,13 +220,21 @@ __all__ = [
     "apply_mesh_transform",
     "assess_mesh_repair",
     "assess_simplification",
+    "box_size",
+    "canonical_mesh_bytes",
     "check_operation_readiness",
+    "cylinder_size",
     "measure_surface_deviation",
+    "mesh_digest",
     "mesh_signed_volume",
     "mesh_volume_sign",
     "non_manifold_vertices",
     "run_mesh_repair",
     "run_mesh_simplification",
+    "sphere_size",
+    "tessellate_box",
+    "tessellate_cylinder",
+    "tessellate_sphere",
     "validate_against_metadata",
     "validate_mesh",
 ]

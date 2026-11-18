@@ -27,6 +27,8 @@ Implemented:
 - `shapein3d.geometry` simplifies meshes without any optional dependency: `QuadricSimplificationKernel` reduces the face count by constrained quadric edge collapse while keeping the topology, and optionally the boundary and sharp feature edges, of the input; `run_mesh_simplification` simplifies through any simplification kernel and returns the result only if the SDK's own independent quality assessment (`assess_simplification`, `measure_surface_deviation`) passes (described [below](#mesh-simplification)).
 - `shapein3d.geometry` repairs a defined set of mesh defects without any optional dependency: `DeterministicRepairKernel` applies exactly the requested `MeshRepairAction` values (welding, duplicate and degenerate removal, vertex splitting, winding and orientation fixes, bounded hole filling) without moving any coordinate, and refuses what the input cannot justify; `assess_mesh_repair` previews each action without changing anything, and `run_mesh_repair` returns a result only after auditing and validating it with SDK code (described [below](#mesh-repair)).
 - `shapein3d.compiler` provides the geometry compiler foundation: `GeometryDocument`, a typed intermediate representation of primitives, geometry references, transforms and Boolean operations, and `compile_geometry`, which validates its graph, types and parameters and returns an immutable, deterministically ordered `ExecutionPlan` with a SHA-256 digest. It plans geometry and does not execute it (described [below](#geometry-compiler)).
+- `shapein3d.executor` provides `execute_plan()`: it runs a compiled `ExecutionPlan` step by step and returns output meshes with SHA-256 digests and provenance, or structured diagnostics and no partial result. Boxes, spheres, cylinders and transforms run in pure Python; Booleans need a `mesh_boolean` kernel you supply, such as the optional `TrimeshManifoldKernel` (described [below](#executing-plans)).
+- `shapein3d.geometry` also tessellates boxes, spheres and cylinders (`tessellate_box`, `tessellate_sphere`, `tessellate_cylinder`, with an explicit `TessellationSettings`), transforms meshes without any engine (`DeterministicTransformKernel`) and computes a canonical mesh digest (`mesh_digest`) (described [below](#executing-plans)).
 - `shapein3d.assets` and `shapein3d.versioning` provide asset and revision contracts only: asset, revision and content identity, metadata, append-only revision history, `compute_content_digest()`, `read_verified_asset()` and `append_revisions()` (described [below](#assets-and-versioning)). They store nothing.
 
 Not yet implemented:
@@ -1740,7 +1742,7 @@ The kernel has no randomness: groups are represented by their lowest index, sets
 
 `shapein3d.compiler` turns a structured description of geometry into a validated, deterministic execution plan. The description is a `GeometryDocument` in the geometry intermediate representation (IR): typed nodes for primitives, references to stored geometry, transforms and Boolean operations, connected by node ids, with named outputs. `compile_geometry` checks the document, its graph, its types and its parameters, orders the nodes and returns an immutable `ExecutionPlan` identified by a SHA-256 digest.
 
-The compiler produces a plan; it does not execute it. Nothing here builds a mesh or a solid, tessellates a primitive, renders anything or calls a geometry engine, and the compiler cannot produce a finished 3D model yet. Executing a plan belongs to a later geometry backend. The package depends only on `shapein3d.core`, `shapein3d.contracts` and the standard library (plus Pydantic), imports no NumPy, Trimesh, Manifold3D or Pillow, evaluates no expression and reads no file or network resource.
+The compiler produces a plan; it does not execute it. Nothing here builds a mesh or a solid, tessellates a primitive, renders anything or calls a geometry engine, and the compiler cannot produce a finished 3D model yet. The plan is executed by [`shapein3d.executor`](#executing-plans). The package depends only on `shapein3d.core`, `shapein3d.contracts` and the standard library (plus Pydantic), imports no NumPy, Trimesh, Manifold3D or Pillow, evaluates no expression and reads no file or network resource.
 
 ### Usage
 
@@ -1874,12 +1876,178 @@ A plan can be validated, compared, cached by digest, reviewed and stored without
 
 ### Not supported yet
 
-- Executing plans: no meshes, solids or files are produced, and primitives are not tessellated.
+- Executing plans inside the compiler: it only plans. `shapein3d.executor` runs plans (see [Executing plans](#executing-plans)).
 - Other primitives (cones, tori, extrusions, sketches), fillets, chamfers, patterns and arbitrary matrix transforms.
 - Expressions, parameters shared between nodes, and loops; every value is a literal.
 - Loading or checking referenced geometry: a `geometry_ref` is type-checked from its declaration only.
 - Mesh and solid conversion: inputs of different representations cannot be combined.
 - Semantic equivalence: graphs that mean the same thing with different ids have different digests.
+
+## Executing plans
+
+`shapein3d.executor` runs an `ExecutionPlan` from [`shapein3d.compiler`](#geometry-compiler). `execute_plan(plan, kernels=..., geometry_resolver=..., settings=..., limits=...)` executes the steps in plan order and returns an `ExecutionResult`. On success it holds one `ExecutionOutput` per plan output (the `Mesh3D`, its representation and the SHA-256 digest of a canonical encoding of the mesh) and `ExecutionProvenance`. On failure it holds `ExecutionDiagnostic` values and nothing else: no mesh of an earlier step is returned. `result.raise_for_errors()` raises `PlanExecutionError` with the diagnostics. The executor reads no file or network, imports no engine and evaluates no expression. The compiler is unchanged and still imports no geometry.
+
+### Usage
+
+```python
+from uuid import UUID
+
+from shapein3d.compiler import (
+    BooleanNode,
+    BoxNode,
+    CylinderNode,
+    GeometryDocument,
+    GeometryRefNode,
+    OutputSelection,
+    RotateNode,
+    TranslateNode,
+    compile_geometry,
+)
+from shapein3d.contracts import GeometryRef, Vector3D
+from shapein3d.executor import ExecutionCode, ExecutionSettings, execute_plan
+from shapein3d.geometry import TessellationSettings, mesh_digest, mesh_signed_volume, tessellate_box
+
+# A box, tilted and moved onto the floor. Primitives and transforms need no optional dependency.
+document = GeometryDocument.create(
+    nodes=[
+        BoxNode(id="plate", size_x=60, size_y=40, size_z=8),
+        RotateNode(id="tilted", input="plate", axis=Vector3D(x=0, y=0, z=1), angle=0.5),
+        TranslateNode(id="placed", input="tilted", offset=Vector3D(x=0, y=0, z=4)),
+    ],
+    outputs=[OutputSelection(name="part", node="placed", representation="solid")],
+)
+plan = compile_geometry(document).plan_or_raise()
+result = execute_plan(plan).raise_for_errors()
+
+part = result.output("part")
+assert abs(mesh_signed_volume(part.mesh) - 60 * 40 * 8) < 1e-6
+assert part.digest == mesh_digest(part.mesh)
+assert result.provenance.plan_digest == plan.digest
+assert [step.op for step in result.provenance.steps] == ["box", "rotate", "translate"]
+assert [kernel.kernel_id for kernel in result.provenance.kernels] == ["builtin-transform"]
+
+# The same plan, kernels and settings always give the same meshes and digests.
+assert execute_plan(plan) == result
+
+# Curved shapes are tessellated at a resolution you choose.
+ball = compile_geometry(
+    GeometryDocument.create(
+        nodes=[CylinderNode(id="pin", radius=2, height=10)], outputs=[OutputSelection(name="pin", node="pin")]
+    )
+).plan_or_raise()
+coarse = execute_plan(ball, settings=ExecutionSettings(tessellation=TessellationSettings(cylinder_segments=8)))
+assert coarse.output("pin").mesh.vertex_count == 2 * 8 + 2
+
+# A Boolean needs a kernel with the mesh_boolean capability, such as TrimeshManifoldKernel
+# (the geometry-mesh extra). Without one it fails with a structured error, never an approximation.
+cut = compile_geometry(
+    GeometryDocument.create(
+        nodes=[
+            BoxNode(id="block", size_x=20, size_y=20, size_z=10),
+            CylinderNode(id="bore", radius=3, height=30),
+            BooleanNode(id="part", operation="difference", inputs=("block", "bore")),
+        ],
+        outputs=[OutputSelection(name="part", node="part")],
+    )
+).plan_or_raise()
+failed = execute_plan(cut)
+assert not failed.ok and failed.outputs == () and failed.provenance is None
+(error,) = failed.diagnostics
+assert error.code is ExecutionCode.KERNEL_UNAVAILABLE and (error.step, error.node_id) == (2, "part")
+
+# Stored geometry is supplied by your resolver; the executor reads nothing itself.
+asset = GeometryRef(asset_id=UUID(int=1), revision_id=UUID(int=2))
+
+
+class Resolver:
+    def resolve(self, geometry):
+        return tessellate_box(10, 10, 10)
+
+
+stored = compile_geometry(
+    GeometryDocument.create(
+        nodes=[GeometryRefNode(id="stored", geometry=asset, representation="solid", unit="mm")],
+        outputs=[OutputSelection(name="stored", node="stored")],
+    )
+).plan_or_raise()
+assert execute_plan(stored, geometry_resolver=Resolver()).ok
+assert execute_plan(stored).diagnostics[0].code is ExecutionCode.GEOMETRY_RESOLVER_MISSING
+```
+
+### What runs and which kernel runs it
+
+| Operation | Function | What it does |
+|---|---|---|
+| `box` | `_box` | Eight vertices and twelve triangles: exact. |
+| `sphere` | `_sphere` | Latitude and longitude tessellation, inscribed. |
+| `cylinder` | `_cylinder` | Two rings and two cap centres, inscribed. |
+| `geometry_ref` | `_geometry_ref` | Calls your `GeometryResolver`, then checks unit and representation. |
+| `translate` | `_transform` | `Transform3D.from_translation`, in the document's unit. |
+| `rotate` | `_transform` | `Transform3D.from_axis_angle`, radians. |
+| `scale` | `_transform` | `Transform3D.from_scale`; a negative factor mirrors and flips the winding. |
+| `boolean` | `_boolean` | Left to right: `((a op b) op c)`; a difference is the first input minus all the others. |
+
+The table `OPERATION_TABLE` is closed: exactly the operations of `shapein3d.compiler.OPERATIONS`, each mapped to one fixed function. A test asserts the keys are equal. Transforms use the first kernel you supply that declares `mesh_transform` and otherwise the built-in `DeterministicTransformKernel`. Booleans use the first kernel you supply that declares `mesh_boolean`. Nothing else computes a Boolean.
+
+### Tessellation
+
+`TessellationSettings` sets `sphere_rings` (2 to 256, default 16), `sphere_sectors` (3 to 512, default 32) and `cylinder_segments` (3 to 1024, default 32). Spheres and cylinders are inscribed polyhedra, so their volume is a little below the exact shape's; the box is exact. `tessellate_box`, `tessellate_sphere` and `tessellate_cylinder` return closed, edge-manifold, outward-wound meshes (positive volume) in the unit you pass. Coordinates come from `math.sin` and `math.cos`, so the last bit of a coordinate can differ on a platform with another maths library; on one platform results are identical.
+
+### Checks on every step
+
+After each step the result must not be empty. A step that produces a `solid` must also have no zero-area triangle and be a closed, edge-manifold, consistently wound mesh of positive volume. Before each Boolean fold both operands are checked with `check_operation_readiness` (`check_self_intersection` in `ExecutionSettings` adds the exact crossing analysis and is off by default). A resolved reference must be in the unit the node declares: nothing is converted. A reference declared as a `solid` must be a solid. A failed check is a diagnostic, not a repair.
+
+### Diagnostics
+
+Every diagnostic has a stable `code` and fixed `message` (`CATALOG`), the `step`, `node_id` and `op` where known, `cause` (the geometry-kernel error code of a kernel failure) and `limit` (the limit that was reached). Resolver and kernel messages are never copied into a diagnostic. Kernel failures keep the code of `GeometryKernelErrorCode` of the same name.
+
+| Code | Meaning |
+|---|---|
+| `unknown_operation` | The plan has an operation not in the table. |
+| `kernel_unavailable` | No supplied kernel provides the capability, or a kernel cannot run. |
+| `unsupported_operation` | The kernel does not support the operation. |
+| `invalid_geometry_input` | The kernel rejected its input. |
+| `kernel_execution_failed` | The kernel failed unexpectedly. |
+| `invalid_kernel_result` | The kernel returned an invalid result. |
+| `ambiguous_operation` | The kernel cannot tell how to carry out the operation. |
+| `resource_limit_exceeded` | A limit or a kernel limit was reached. |
+| `geometry_resolver_missing` | The plan has a `geometry_ref` and no resolver was supplied. |
+| `geometry_resolution_failed` | The resolver raised an exception. |
+| `invalid_resolved_geometry` | The resolver returned something that is not a `Mesh3D`. |
+| `unit_mismatch` | The resolved mesh is in another unit. |
+| `representation_mismatch` | A reference declared a solid and the mesh is not one. |
+| `invalid_parameter` | A transform cannot be built from the node. |
+| `operand_not_ready` | A Boolean operand is not a valid closed solid. |
+| `operand_unverified` | A Boolean operand could not be fully verified. |
+| `empty_result` | A step produced no geometry. |
+| `degenerate_result` | A step produced zero-area triangles. |
+| `not_a_solid` | A solid step produced an open, non-manifold, inconsistently wound or inside-out mesh. |
+| `execution_failure` | An unexpected defect; the message is never exposed. |
+
+Kernels, the resolver and tessellation caps are checked before any geometry is built: a missing Boolean kernel, a missing resolver, an unknown operation and a plan or tessellation above a limit are all reported without running a step.
+
+### Limits
+
+`ExecutionLimits` bounds every count; none is a time. Primitive and transform sizes are checked before they are built; the size of a resolved mesh or a Boolean result is checked as soon as it is known. *Work* is the number of vertices and faces a step reads and writes, summed over steps.
+
+| Limit | Default |
+|---|---|
+| `max_steps` | 10,000 |
+| `max_vertices_per_step`, `max_faces_per_step` | 2,000,000, 4,000,000 |
+| `max_total_vertices`, `max_total_faces` | 20,000,000, 40,000,000 |
+| `max_total_work` | 200,000,000 |
+| `max_sphere_rings`, `max_sphere_sectors`, `max_cylinder_segments` | 256, 512, 1024 |
+
+### Determinism and provenance
+
+The same plan, kernels, resolved geometry, settings and limits give an identical `ExecutionResult`, including every output digest. `ExecutionProvenance` records the plan digest, `compiler_version`, `ir_version`, the unit, the settings, the id and version of every kernel that ran and one `StepRecord` per step (operation, input step indices, kernel, mesh size and, for a reference, the reference and the digest of the resolved mesh). The mesh digest (`mesh_digest`) is the SHA-256 of a fixed binary encoding of the unit, convention, vertices and faces in stored order; the same surface with another vertex or face order has another digest.
+
+### Not supported yet
+
+- A resolver that reads files: the SDK has no mesh file format; you load and verify the mesh, for example with `read_verified_asset`.
+- Exact solids: every step is a triangle mesh, and `solid` means a closed, valid mesh.
+- Releasing intermediate meshes early, running steps in parallel, and time limits.
+- Self-intersection checks of results (operands can be checked with `check_self_intersection`).
 
 ## Installation
 
@@ -1912,7 +2080,8 @@ The public import namespace is `shapein3d`. Source code lives under `src/shapein
 | `ingestion` | Turning uploaded media into media input contracts (upload ingestion implemented; URL fetching, image decoding and video probing are not) |
 | `intelligence` | Analysis of inputs and design intent (image preparation, with the optional `images` extra, and media reading and verification, normalization of provider detection output, and single-image detection with `detect_image()` implemented; the resumable detection workflow, review handling and any real provider adapter are not) |
 | `providers` | Provider-neutral request and response types, the provider errors and the `ObjectDetector` protocol. Applications supply the concrete adapters; the SDK contains no vendor adapter (see [Providers](#providers)). |
-| `compiler` | The geometry compiler: the geometry IR (`GeometryDocument`), graph, type and parameter validation, and deterministic `ExecutionPlan`s (implemented; executing plans is not, see [Geometry compiler](#geometry-compiler)) |
+| `compiler` | The geometry compiler: the geometry IR (`GeometryDocument`), graph, type and parameter validation, and deterministic `ExecutionPlan`s (implemented; plans are run by `executor`, see [Geometry compiler](#geometry-compiler)) |
+| `executor` | Running compiled plans: `execute_plan()` with a closed operation table, kernels and a geometry resolver supplied by the application, limits, provenance and structured diagnostics (implemented, see [Executing plans](#executing-plans)) |
 | `geometry` | Creating and measuring 3D geometry. `Mesh3D`, mesh validation, topology and integrity analysis, the geometry-kernel protocols, mesh simplification (`QuadricSimplificationKernel`) and mesh repair (`DeterministicRepairKernel`) are implemented; Booleans need the optional adapter, and there is no file format (see [Meshes and geometry kernels](#meshes-and-geometry-kernels) and [Mesh simplification](#mesh-simplification)). The 3D value contracts it consumes live in `contracts`. |
 | `verification` | Checking generated geometry against requirements |
 | `checkpoints` | Moving a saved workflow state forward (`apply_reviews()` and its errors implemented) |
