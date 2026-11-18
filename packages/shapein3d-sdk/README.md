@@ -58,7 +58,7 @@ Modules that produce contract data: upload ingestion (media inputs), image prepa
 - `GenerationResult.model_dump_json()` fails when an export contains bytes that are not valid UTF-8 (binary STL, binary PLY and GLB). Use `model_dump()` and store the bytes separately.
 - Mesh Booleans need the optional `geometry-mesh` extra. Without it they fail with the structured code `kernel_unavailable`.
 - The SDK is synchronous and reads no file or network except through application-supplied readers and sinks.
-- There is no continuous integration, linter or type checker; checks run locally. The `images` and `geometry-mesh` extras were checked on the platforms listed in `pyproject.toml` and ADR-001.
+- GitHub Actions tests Python 3.12 on Ubuntu and Windows x64 only (see [docs/development/CI.md](../../docs/development/CI.md)); macOS, ARM and other Python versions are not tested. Strict mypy runs against a baseline of 33 known errors in older modules, and Ruff checks tests with the correctness rules only.
 
 ## Contracts
 
@@ -2377,11 +2377,15 @@ On Linux and macOS, use the interpreter of your virtual environment, for example
 
 ### Building and checking the wheel
 
-`scripts/verify_distribution.py` (run from `packages/shapein3d-sdk`, needs `pip install build` and network access) builds the wheel, checks that it contains every subpackage and `py.typed` and no tests or caches, installs it into a fresh virtual environment without extras and runs `scripts/distribution_smoke.py none` (imports every module, then primitives, transform, compile, execute, verify and STL export, and confirms that a Boolean fails with `kernel_unavailable`), then installs it into a second fresh environment with the `geometry-mesh` extra and runs the same smoke with a real Boolean. `tests/test_package_installation.py` runs the smoke and the wheel inspection offline, and runs the whole procedure when `SHAPEIN3D_VERIFY_DISTRIBUTION=1` is set.
+`scripts/verify_distribution.py` (run from `packages/shapein3d-sdk`, needs `pip install build` and network access) builds the wheel, checks that it contains every subpackage and `py.typed` and no tests or caches, installs it into a fresh virtual environment without extras and runs `scripts/distribution_smoke.py none` (imports every module without loading NumPy, Trimesh, Manifold3D or Pillow, then primitives, transform, compile, execute, verify, and export to STL, OBJ, PLY and GLB with read-back, and confirms that a Boolean fails with `kernel_unavailable`), then installs it into a second fresh environment with the `geometry-mesh` extra and runs the same smoke with a real Boolean, whose volume must equal the analytic value within `1e-6` and whose result must export and read back in every format. `tests/test_package_installation.py` runs the smoke and the wheel inspection offline, and runs the whole procedure when `SHAPEIN3D_VERIFY_DISTRIBUTION=1` is set.
 
 ### Running the tests
 
-The tests need `pytest` (`pip install pytest`). From `packages/shapein3d-sdk`: `python -W error::DeprecationWarning -m pytest -q`. Tests that need the `geometry-mesh` extra skip when it is missing. The example `examples/parametric-model-generation/generate_bracket.py` needs the extra and is exercised by `tests/test_package_installation.py`.
+The tests need `pytest` (`pip install pytest`). From `packages/shapein3d-sdk`: `python -W error::DeprecationWarning -m pytest -q`. Tests that need the `images` or `geometry-mesh` extra skip when it is missing, each with a fixed reason. The example `examples/parametric-model-generation/generate_bracket.py` needs the extra and is exercised by `tests/test_package_installation.py`.
+
+### Development checks
+
+CI (`.github/workflows/sdk-ci.yml`) runs the suite in three configurations (no extra, `images`, and `images` with `geometry-mesh`) on Ubuntu and Windows, plus Ruff, strict mypy against `mypy-baseline.txt`, a cross-platform determinism comparison and the distribution check. The pinned tool and dependency versions are in `requirements/constraints.txt`. [docs/development/CI.md](../../docs/development/CI.md) lists the local commands for each, the skip reasons each configuration allows, and what the determinism tests guarantee.
 
 ## Module organization
 

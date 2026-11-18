@@ -151,9 +151,13 @@ def _check_list_item(value: float | int, code: str) -> None:
             raise fail(MeshReadErrorCode.MALFORMED_DATA)
 
 
-def _read_ascii_row(element: _Element, rows: _AsciiRows, limits: MeshReadLimits) -> list[object]:
+_Value = float | int | list[float | int]
+"""One property value of a row: a number, or the items of a list property."""
+
+
+def _read_ascii_row(element: _Element, rows: _AsciiRows, limits: MeshReadLimits) -> list[_Value]:
     tokens = rows.row()
-    values: list[object] = []
+    values: list[_Value] = []
     position = 0
     try:
         for prop in element.properties:
@@ -182,8 +186,8 @@ def _read_ascii_row(element: _Element, rows: _AsciiRows, limits: MeshReadLimits)
     return values
 
 
-def _read_binary_row(element: _Element, raw: bytes, offset: int, limits: MeshReadLimits) -> tuple[list[object], int]:
-    values: list[object] = []
+def _read_binary_row(element: _Element, raw: bytes, offset: int, limits: MeshReadLimits) -> tuple[list[_Value], int]:
+    values: list[_Value] = []
     try:
         for prop in element.properties:
             if prop.count_code is None:
@@ -259,9 +263,12 @@ def read_ply(data: bytes, *, unit: LengthUnit, limits: MeshReadLimits | None = N
                 assert rows is not None
                 values = _read_ascii_row(element, rows, limits)
             if is_vertex:
-                points.append(tuple(_finite(float(values[s])) for s in slots))  # type: ignore[arg-type,misc]
+                points.append(_point(values, slots))
             elif is_face:
-                indices = [int(i) for i in values[slot]]  # type: ignore[union-attr,call-overload]
+                listed = values[slot]
+                if not isinstance(listed, list):  # pragma: no cover - the header check makes this slot a list
+                    raise fail(MeshReadErrorCode.MALFORMED_DATA)
+                indices = [int(i) for i in listed]
                 if len(indices) < 3:
                     raise fail(MeshReadErrorCode.MALFORMED_DATA)
                 if len(triangles) + len(indices) - 2 > limits.max_faces:
@@ -277,6 +284,13 @@ def read_ply(data: bytes, *, unit: LengthUnit, limits: MeshReadLimits | None = N
         if max(triangle) >= len(points):
             raise fail(MeshReadErrorCode.INVALID_INDEX)
     return build_mesh(points, triangles, unit)
+
+
+def _point(values: list[_Value], slots: list[int]) -> tuple[float, float, float]:
+    x, y, z = (values[s] for s in slots)
+    if isinstance(x, list) or isinstance(y, list) or isinstance(z, list):  # pragma: no cover - header check: no lists
+        raise fail(MeshReadErrorCode.UNSUPPORTED_VARIANT)
+    return _finite(float(x)), _finite(float(y)), _finite(float(z))
 
 
 def _finite(value: float) -> float:

@@ -151,8 +151,26 @@ None were needed. The seven PRs merged without conflicts, and no code or test wa
 - When one of several export sinks fails, the earlier sinks have already received their bytes. The result reports which outputs were written; delivery is not atomic.
 - `shapein3d.geometry` and `shapein3d.geometry.simplification` both export `mesh_digest`, `measure_mesh` and `MeshMeasurements`, and these are different objects with different results (see the README section "Mesh simplification").
 - The `geometry-mesh` and `images` extras were verified on Windows x64 (ADR-001) and Linux x86_64 (this document), Python 3.12 only.
-- No continuous integration, linter or type checker.
+- CI, Ruff and strict mypy were added by M013 (below). Their GitHub Actions results are not recorded yet, and mypy runs against a baseline of 33 errors in older modules.
 - The SDK is synchronous and performs no file or network access except through application-supplied readers and sinks.
+
+## M013: Cross-platform CI and quality gates
+
+Branch `feat/m013-cross-platform-ci-quality-gates`, based on `main` at b06a886 (PRs #11 to #17 merged). Status: **Testing**. Verified locally on Windows x64; the GitHub Actions run on Ubuntu and Windows has not been observed yet.
+
+| Area | Implementation | Status |
+|---|---|---|
+| Workflow | `.github/workflows/sdk-ci.yml`: lint and type check; tests on Ubuntu and Windows in the base, images and full configurations; cross-platform determinism comparison; distribution on Ubuntu and Windows. See [CI.md](CI.md) | Local replay passed on Windows; GitHub run pending |
+| Configuration check | `scripts/check_test_environment.py`: the installed optional modules match the configuration, and every skip has a documented reason the configuration allows | Verified locally |
+| Lint | Ruff 0.17.5, rules E4, E7, E9, F, W, B, UP; tests with E4, E7, E9, F, W | Passes; 53 bugbear and pyupgrade findings in tests not yet enforced |
+| Type check | mypy 2.4.1, strict, Pydantic plugin, `src` and `scripts`; `scripts/check_types.py` with `mypy-baseline.txt` | Passes; 103 of the 136 errors on b06a886 fixed with type-only or behaviour-preserving changes, 33 baselined in older modules |
+| Determinism | `scripts/determinism_report.py` and `tests/test_cross_platform_determinism.py`: exact results pinned, libm results within an ulp bound of a `decimal` reference, engine results by measurement | Verified on Windows; Linux pending |
+| Distribution | Smoke script now checks the exact Boolean volume and STL, OBJ, PLY and GLB read-back in both modes | Verified locally |
+| Dependency pins | `requirements/constraints.txt`, `requirements/test.txt`, `requirements/lint.txt` | Used by the local replay |
+
+Source changes outside the new files are type-only or behaviour-preserving: `assert isinstance` narrowing in `executor/operations.py`, a precise value type in the PLY reader, explicit `isinstance(..., str)` checks before enum conversion in `exporters/export.py` and `geometry/formats/_common.py` (same error code as before), `Final` on `COORDINATE_CONVENTION` (value unchanged), `zip(strict=True)` where lengths are already equal, a bound loop variable in `geometry/integrity.py`, `datetime.UTC` and a PEP 695 type parameter. Unused imports and three ambiguous names were removed from tests.
+
+Local verification (Windows x64, Python 3.12.10, fresh venvs installed with the constraints): see [CI.md](CI.md) for the commands and the M013 pull request for the results.
 
 ## Commit log
 

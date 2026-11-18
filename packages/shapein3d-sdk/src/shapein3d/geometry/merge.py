@@ -2,6 +2,7 @@
 
 from collections.abc import Sequence
 
+from shapein3d.contracts import Vector3D
 from shapein3d.geometry.mesh import Mesh3D, TriangleFace
 
 
@@ -26,8 +27,8 @@ def merge_meshes(meshes: Sequence[Mesh3D]) -> Mesh3D:
     unit = meshes[0].unit
     if any(item.unit != unit for item in meshes):
         raise ValueError("all meshes must have the same unit")
-    vertices = []
-    faces = []
+    vertices: list[Vector3D] = []
+    faces: list[TriangleFace] = []
     for item in meshes:
         offset = len(vertices)
         vertices.extend(item.vertices)

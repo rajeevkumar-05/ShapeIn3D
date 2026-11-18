@@ -76,7 +76,7 @@ reference. No identity, path, URL or revision is part of the mesh, and nothing
 here creates a revision.
 """
 
-from typing import Literal, Self
+from typing import Final, Literal, Self
 
 from pydantic import Field, model_validator
 
@@ -90,7 +90,7 @@ from shapein3d.contracts import (
     Vector3D,
 )
 
-COORDINATE_CONVENTION = "shapein3d_rh_z_up_v1"
+COORDINATE_CONVENTION: Final = "shapein3d_rh_z_up_v1"
 """The only coordinate convention identifier, the same as ``GeometryMetadata`` uses."""
 
 MeshVertex = Vector3D

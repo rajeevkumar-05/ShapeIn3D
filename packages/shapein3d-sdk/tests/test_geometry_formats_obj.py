@@ -3,7 +3,7 @@
 import unittest
 
 from geometry_format_samples import obj_text
-from geometry_samples import cube, mesh, tetrahedron
+from geometry_samples import cube, tetrahedron
 from shapein3d.contracts import LengthUnit
 from shapein3d.geometry import (
     MeshReadError,

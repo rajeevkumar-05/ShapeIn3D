@@ -32,7 +32,6 @@ from unittest import mock
 import shapein3d.intelligence.images as images_module
 from shapein3d.contracts import ImageInput
 from shapein3d.intelligence import (
-    ImageLimits,
     IntelligenceError,
     IntelligenceErrorCode,
     PreparedImage,

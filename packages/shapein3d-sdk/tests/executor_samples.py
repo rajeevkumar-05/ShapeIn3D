@@ -5,12 +5,8 @@ from uuid import UUID
 
 from compiler_samples import PINNED, V, bracket, document, move  # noqa: F401
 from shapein3d.compiler import (
-    BooleanNode,
-    BoxNode,
-    CylinderNode,
     GeometryRefNode,
     OutputSelection,
-    SphereNode,
     compile_geometry,
 )
 from shapein3d.geometry import (
@@ -19,7 +15,6 @@ from shapein3d.geometry import (
     KernelCapability,
     KernelInfo,
     Mesh3D,
-    tessellate_box,
 )
 
 HAS_ENGINES = importlib.util.find_spec("manifold3d") is not None and importlib.util.find_spec("trimesh") is not None

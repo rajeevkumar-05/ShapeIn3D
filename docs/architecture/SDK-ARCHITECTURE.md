@@ -75,6 +75,14 @@ Every stage returns a structured failure instead of raising for expected problem
 - Contracts are immutable and reject unknown fields, NaN and infinity.
 - Output is deterministic for the same inputs, kernels, settings and platform.
 
+## Determinism across platforms
+
+Results that use only IEEE 754 basic operations, exact rational arithmetic, `math.fsum`, float `repr` and `struct` are designed to be bit-identical on every platform: box tessellation, translation and scaling, unit conversion, the canonical mesh digest, compilation and plan digests, the exporters, the readers and the measurements. Sphere and cylinder tessellation and rotations call `math.sin` and `math.cos`, which come from the platform's C library, so their last bit may differ between platforms; they are tested against a library-independent reference within a stated ulp bound. Manifold3D Boolean results are tested by measurement within a tolerance. `tests/test_cross_platform_determinism.py` pins the first group; CI compares all three groups between Ubuntu and Windows ([CI.md](../development/CI.md#cross-platform-determinism)).
+
+## Quality gates
+
+`.github/workflows/sdk-ci.yml` enforces the import rules and the rest of the test suite in three installation configurations on Ubuntu and Windows, Ruff, strict mypy with a shrinking baseline, and wheel verification in fresh environments. See [CI.md](../development/CI.md).
+
 ## Known limitations
 
 See the "Known limitations" section of the [SDK README](../../packages/shapein3d-sdk/README.md) and [SDK_ROADMAP.md](../development/SDK_ROADMAP.md).

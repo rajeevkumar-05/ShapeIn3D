@@ -40,7 +40,7 @@ operations. It never reads or changes a measurement, and it never uses
 """
 
 from collections.abc import Hashable, Mapping, Sequence
-from typing import TYPE_CHECKING, Self, TypeVar
+from typing import TYPE_CHECKING, Self
 from uuid import UUID
 
 from pydantic import Field, model_validator
@@ -53,16 +53,14 @@ from shapein3d.contracts.units import IdentityStatus, RecordOrigin, ReviewDecisi
 if TYPE_CHECKING:
     from shapein3d.contracts.analysis import AnalysisResult
 
-_Node = TypeVar("_Node", bound=Hashable)
-
 _UNVISITED = 0
 _ON_PATH = 1
 _DONE = 2
 
 
-def _find_cycles(
-    dependencies: Mapping[_Node, Sequence[_Node]], order: Sequence[_Node]
-) -> list[tuple[_Node, ...]]:
+def _find_cycles[Node: Hashable](
+    dependencies: Mapping[Node, Sequence[Node]], order: Sequence[Node]
+) -> list[tuple[Node, ...]]:
     """Find the cycles of a directed graph, without recursion.
 
     ``dependencies`` maps each node to the nodes it depends on. ``order``
@@ -80,14 +78,14 @@ def _find_cycles(
     can have more cycles than there are back edges, and only one cycle per
     back edge is reported.
     """
-    state: dict[_Node, int] = {}
-    cycles: list[tuple[_Node, ...]] = []
+    state: dict[Node, int] = {}
+    cycles: list[tuple[Node, ...]] = []
     for start in order:
         if state.get(start, _UNVISITED) != _UNVISITED:
             continue
         state[start] = _ON_PATH
-        path: list[_Node] = [start]
-        position: dict[_Node, int] = {start: 0}
+        path: list[Node] = [start]
+        position: dict[Node, int] = {start: 0}
         stack = [iter(dependencies.get(start, ()))]
         while stack:
             for successor in stack[-1]:
