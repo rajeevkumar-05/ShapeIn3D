@@ -1,0 +1,272 @@
+"""Local-first guarantees: the core SDK needs no paid AI service, no credentials and no network.
+
+These tests prove behaviour instead of checking that a key is absent:
+
+- ``OfflineExecutionTests`` runs real workloads (importing every module, text-to-geometry generation of every
+  shape, transforms, verification, export and read-back, and every geometry example of the README: integrity,
+  simplification, repair, measurements, readers, compiler, executor, verification, exporters, the generation
+  workflow and, when installed, the local Boolean engine) in a fresh interpreter whose Python audit hook
+  rejects every network, subprocess and browser event (``socket.*``, ``urllib.Request``, ``http.client``,
+  ``subprocess.Popen``, ``os.system``, ``webbrowser.open`` ...). Credentials and API keys are removed from
+  the environment, and proxies point at a closed port. A control test shows that the hook does stop a
+  connection attempt, so a passing run is evidence.
+- The same workload passes with deliberately broken AWS settings (a missing profile, invalid keys).
+- ``DependencyTests`` and ``SourceTests`` check statically that no cloud AI SDK is a base dependency and that
+  no SDK module imports a network or cloud AI library outside an explicitly allowed optional adapter.
+- ``ExplicitProviderTests`` checks that the detection pipeline never picks a provider by itself.
+"""
+
+import ast
+import importlib.util
+import inspect
+import json
+import os
+import re
+import subprocess
+import sys
+import tomllib
+import unittest
+from pathlib import Path
+
+import shapein3d
+from shapein3d.intelligence import detect_image
+from shapein3d.workflows import DetectionWorkflow
+
+PACKAGE_DIR = Path(__file__).resolve().parent.parent
+SOURCE_ROOT = Path(shapein3d.__file__).resolve().parent
+README = PACKAGE_DIR / "README.md"
+ENGINES = all(importlib.util.find_spec(m) is not None for m in ("numpy", "trimesh", "manifold3d"))
+
+CLOUD_AI_PACKAGES = frozenset(
+    {
+        "openai", "anthropic", "groq", "cohere", "mistralai", "google-generativeai", "google-genai", "google-cloud-aiplatform",
+        "vertexai", "boto3", "botocore", "aiobotocore", "replicate", "together", "huggingface-hub", "azure-ai-inference",
+        "azure-openai", "litellm", "langchain", "ollama", "fireworks-ai", "voyageai", "ai21", "deepseek",
+    }
+)  # fmt: skip
+"""Distribution names of cloud AI SDKs (and clients of AI services). None may be a base dependency."""
+
+CLOUD_AI_MODULES = frozenset(
+    {"openai", "anthropic", "groq", "cohere", "mistralai", "vertexai", "boto3", "botocore", "aiobotocore", "replicate",
+     "together", "huggingface_hub", "litellm", "langchain", "ollama", "ai21", "voyageai"}
+)  # fmt: skip
+NETWORK_MODULES = frozenset({"socket", "ssl", "http", "urllib", "urllib3", "requests", "httpx", "aiohttp", "ftplib", "smtplib", "websocket", "websockets", "grpc"})
+
+OPTIONAL_ADAPTER_IMPORTS = {"providers/bedrock/_aws.py": frozenset({"boto3", "botocore"})}
+"""Optional, explicitly constructed provider adapters may import their vendor SDK in one module, lazily, behind
+their own extra (see ADR-003). Nothing else may import a network or cloud AI library."""
+
+ALLOWED_EXTRAS_WITH_CLOUD_SDKS = frozenset({"bedrock"})
+"""Extras that may install a cloud AI SDK. The base installation and the other extras may not."""
+
+README_SECTIONS = (
+    "Geometry integrity", "Mesh simplification", "Mesh repair", "Measurements", "Reading mesh files", "Geometry compiler",
+    "Executing plans", "Verification", "Exporting meshes", "Generation workflow", "Text instructions",
+)  # fmt: skip
+
+GUARD = r"""
+import sys
+BLOCKED_PREFIXES = ("socket.", "urllib.Request", "http.client", "subprocess.", "os.system", "os.exec", "os.spawn",
+                    "os.posix_spawn", "os.startfile", "webbrowser.", "ftplib.", "smtplib.", "imaplib.", "poplib.",
+                    "nntplib.", "telnetlib.")
+BLOCKED = []
+# socket.gethostname reads this machine's own name and sends nothing; platform.system() on Windows calls it
+# (Trimesh does at import). Every other socket event (create, connect, bind, DNS lookups, send) is blocked.
+ALLOWED = ("socket.gethostname",)
+def _guard(event, args):
+    if event.startswith(BLOCKED_PREFIXES) and event not in ALLOWED:
+        BLOCKED.append(event)
+        raise RuntimeError(f"blocked by the offline guard: {event}")
+sys.addaudithook(_guard)
+"""
+
+WORKLOAD = r"""
+import importlib, json, math, pkgutil, re, sys
+import shapein3d
+from shapein3d.contracts import ExportFormat, LengthUnit
+from shapein3d.geometry import MeshFileFormat, read_mesh
+from shapein3d.workflows import GeometryGenerationWorkflow, generate_from_instructions
+
+modules = [info.name for info in pkgutil.walk_packages(shapein3d.__path__, "shapein3d.")]
+for name in modules:
+    importlib.import_module(name)
+
+texts = [
+    "Create a rectangular box with length 100 mm, width 50 mm and height 30 mm.",
+    "a 20 mm cube. move it up 10 mm. rotate it 30 degrees about the z axis. scale it by x 2.",
+    "a cylinder of diameter 10 mm and height 40 mm",
+    "a sphere with radius 12.5 mm",
+    "a cone with radius 6 mm and height 9 mm",
+    "a tube with outer diameter 40 mm, wall thickness 3 mm and height 20 mm",
+    "a plate of 200 x 100 x 4 mm",
+]
+generated = 0
+for text in texts:
+    for fmt in (ExportFormat.STL, ExportFormat.OBJ, ExportFormat.PLY, ExportFormat.GLB):
+        result = generate_from_instructions(text, workflow=GeometryGenerationWorkflow(export_format=fmt))
+        assert result.ok, (text, result.generation and result.generation.failure)
+        for output in result.generation.outputs:
+            assert output.verification.verified and output.export.result.verified
+            if fmt is not ExportFormat.GLB:
+                back = read_mesh(output.export.data, format=MeshFileFormat[fmt.name], unit=LengthUnit.MM)
+                assert back.face_count == result.generation.execution.outputs[0].mesh.face_count
+        generated += 1
+boolean = generate_from_instructions("a 20 mm cube. a sphere of radius 12 mm. subtract the sphere from the cube.")
+assert boolean.generation.execution.diagnostics[0].code.value == "kernel_unavailable"
+
+text = open(README_PATH, encoding="utf-8").read().replace("\r\n", "\n")
+examples = 0
+for title in SECTIONS:
+    start = text.index("\n## " + title + "\n")
+    end = text.index("\n## ", start + 1)
+    for block in re.findall(r"```python\n(.*?)```", text[start:end], flags=re.DOTALL):
+        exec(compile(block, f"README {title}", "exec"), {"__name__": "readme_offline"})
+        examples += 1
+
+engine = False
+if WITH_ENGINES:
+    from shapein3d.geometry.adapters import TrimeshManifoldKernel
+    run = generate_from_instructions(
+        "a 20 x 20 x 10 mm box named body. a cylinder with radius 3 mm and height 30 mm called bore. subtract the bore from body.",
+        workflow=GeometryGenerationWorkflow(kernels=[TrimeshManifoldKernel()]),
+    )
+    assert run.ok, run.generation.failure
+    engine = True
+
+cloud = sorted(m for m in sys.modules if m.split(".")[0] in CLOUD)
+print(json.dumps({"modules": len(modules), "generated": generated, "examples": examples, "engine": engine, "cloud_modules": cloud, "blocked": BLOCKED}))
+"""
+
+
+def offline_environment(**overrides: str) -> dict[str, str]:
+    """The current environment without credentials, API keys or proxies, with proxies pointed at a closed port."""
+    secret = re.compile(r"(^AWS_|^AZURE_|^GOOGLE_|^GCLOUD|^OPENAI|^ANTHROPIC|^GROQ|^COHERE|^MISTRAL|^HF_|^HUGGING|API_KEY|TOKEN|SECRET|PASSWORD)", re.I)
+    env = {k: v for k, v in os.environ.items() if not secret.search(k) and "PROXY" not in k.upper()}
+    env.update(HTTP_PROXY="http://127.0.0.1:9", HTTPS_PROXY="http://127.0.0.1:9", ALL_PROXY="http://127.0.0.1:9", NO_PROXY="")
+    env.update(overrides)
+    return env
+
+
+def run_guarded(body: str, env: dict[str, str]) -> subprocess.CompletedProcess[str]:
+    prelude = (
+        f"README_PATH = {str(README)!r}\nSECTIONS = {README_SECTIONS!r}\nWITH_ENGINES = {ENGINES!r}\n"
+        f"CLOUD = {sorted(CLOUD_AI_MODULES)!r}\n"
+    )
+    return subprocess.run(
+        [sys.executable, "-I", "-W", "error::DeprecationWarning", "-c", GUARD + prelude + body],
+        capture_output=True, text=True, timeout=900, env=env, cwd=str(PACKAGE_DIR.parent), check=False,
+    )  # fmt: skip
+
+
+class OfflineExecutionTests(unittest.TestCase):
+    def check_workload(self, env: dict[str, str]) -> dict[str, object]:
+        completed = run_guarded(WORKLOAD, env)
+        self.assertEqual(completed.returncode, 0, completed.stdout[-3000:] + completed.stderr[-3000:])
+        report: dict[str, object] = json.loads(completed.stdout.strip().splitlines()[-1])
+        self.assertEqual(report["blocked"], [])
+        self.assertEqual(report["cloud_modules"], [])
+        self.assertGreater(report["modules"], 100)  # type: ignore[operator]
+        self.assertEqual(report["generated"], 28)
+        self.assertGreaterEqual(report["examples"], 11)  # type: ignore[operator]
+        self.assertEqual(report["engine"], ENGINES)
+        return report
+
+    def test_the_core_runs_with_no_credentials_and_no_network(self) -> None:
+        self.check_workload(offline_environment())
+
+    def test_broken_aws_settings_do_not_affect_the_core(self) -> None:
+        self.check_workload(
+            offline_environment(
+                AWS_PROFILE="profile-that-does-not-exist",
+                AWS_ACCESS_KEY_ID="invalid",
+                AWS_SECRET_ACCESS_KEY="invalid",
+                AWS_REGION="nowhere-1",
+                OPENAI_API_KEY="invalid",
+            )
+        )
+
+    def test_the_guard_stops_a_connection_attempt(self) -> None:
+        # Control: without this, a passing workload would prove nothing.
+        body = (
+            "import socket\n"
+            "try:\n    socket.create_connection(('127.0.0.1', 9), timeout=1)\n"
+            "except RuntimeError as error:\n    print('stopped:', error)\n"
+            "import urllib.request\n"
+            "try:\n    urllib.request.urlopen('http://example.invalid/', timeout=1)\n"
+            "except RuntimeError as error:\n    print('stopped:', error)\n"
+            "print(BLOCKED)\n"
+        )
+        completed = run_guarded(body, offline_environment())
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertEqual(completed.stdout.count("stopped: blocked by the offline guard"), 2)
+        self.assertIn("socket.", completed.stdout)
+
+
+class DependencyTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.project = tomllib.loads((PACKAGE_DIR / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+
+    @staticmethod
+    def name_of(requirement: str) -> str:
+        return re.split(r"[\s\[<>=!~;@]", requirement, maxsplit=1)[0].lower().replace("_", "-")
+
+    def test_the_base_installation_has_no_cloud_ai_sdk(self) -> None:
+        names = {self.name_of(r) for r in self.project["dependencies"]}
+        self.assertEqual(names, {"pydantic", "idna"})
+        self.assertFalse(names & CLOUD_AI_PACKAGES)
+
+    def test_only_an_explicit_provider_extra_may_install_a_cloud_sdk(self) -> None:
+        for extra, requirements in self.project.get("optional-dependencies", {}).items():
+            cloud = {self.name_of(r) for r in requirements} & CLOUD_AI_PACKAGES
+            with self.subTest(extra=extra):
+                if extra not in ALLOWED_EXTRAS_WITH_CLOUD_SDKS:
+                    self.assertEqual(cloud, set(), f"extra {extra!r} must not install a cloud AI SDK")
+        for local in ("images", "geometry-mesh"):
+            self.assertIn(local, self.project["optional-dependencies"])
+
+
+class SourceTests(unittest.TestCase):
+    def test_no_module_imports_a_network_or_cloud_ai_library(self) -> None:
+        found: list[str] = []
+        for path in sorted(SOURCE_ROOT.rglob("*.py")):
+            relative = path.relative_to(SOURCE_ROOT).as_posix()
+            allowed = OPTIONAL_ADAPTER_IMPORTS.get(relative, frozenset())
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+                names: list[str] = []
+                if isinstance(node, ast.Import):
+                    names = [alias.name for alias in node.names]
+                elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+                    names = [node.module]
+                for name in names:
+                    top = name.split(".")[0]
+                    if (top in NETWORK_MODULES or top in CLOUD_AI_MODULES or name.startswith("google.genai")) and top not in allowed:
+                        found.append(f"{relative}:{node.lineno}: {name}")
+        self.assertEqual(found, [])
+
+    def test_no_module_reads_credentials_from_the_environment(self) -> None:
+        for path in sorted(SOURCE_ROOT.rglob("*.py")):
+            text = path.read_text(encoding="utf-8")
+            with self.subTest(file=path.relative_to(SOURCE_ROOT).as_posix()):
+                for needle in ("os.environ", "os.getenv", "getenv(", "API_KEY", "AWS_ACCESS_KEY"):
+                    self.assertNotIn(needle, text)
+
+
+class ExplicitProviderTests(unittest.TestCase):
+    def test_a_detector_must_always_be_passed_explicitly(self) -> None:
+        for function in (detect_image, DetectionWorkflow.__init__):
+            with self.subTest(function=function.__qualname__):
+                parameter = inspect.signature(function).parameters["detector"]
+                self.assertIs(parameter.kind, inspect.Parameter.KEYWORD_ONLY)
+                self.assertIs(parameter.default, inspect.Parameter.empty)
+
+    def test_geometry_workflows_take_no_provider(self) -> None:
+        from shapein3d.workflows import GeometryGenerationWorkflow, generate_from_instructions
+
+        for function in (GeometryGenerationWorkflow.__init__, generate_from_instructions):
+            with self.subTest(function=function.__qualname__):
+                names = set(inspect.signature(function).parameters)
+                self.assertFalse({n for n in names if "provider" in n or "detector" in n or "model" in n})
+
+
+if __name__ == "__main__":
+    unittest.main()

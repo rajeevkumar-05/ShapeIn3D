@@ -8,6 +8,8 @@ The SDK does not depend on any application. Applications depend on the SDK.
 
 Early development (version 0.1.0).
 
+**Local-first.** Everything listed below as implemented runs on your machine with no paid AI service, no API key, no cloud account and no network connection: installing and importing the SDK, creating, transforming, validating, repairing, simplifying, verifying, importing and exporting geometry, generating geometry from parameters or from rule-based text instructions, and the test suite. The base installation depends on Pydantic and idna only. The optional extras add local libraries (Pillow; NumPy, Trimesh, Manifold3D); none of them contacts a service. AI object detection through the provider boundary is optional and explicit: nothing selects or calls a provider unless your code passes one in. See [ADR-003](../../docs/architecture/ADR-003-local-first-zero-paid-api.md). `tests/test_local_first.py` runs the core workloads in an interpreter that blocks every network and subprocess event.
+
 Implemented:
 
 - The SDK is an installable Python package.
@@ -43,7 +45,7 @@ Not yet implemented:
 - Storage of assets and revision histories.
 - All detection, calibration and image-measurement algorithms.
 - Solids and STEP export, and the repair of non-manifold edges or self-intersections.
-- A real provider adapter (the vendor needs an owner decision) and the interpretation of a design from an image or text into a geometry document.
+- A real provider adapter (the vendor needs an owner decision) and the interpretation of a design from an image or from free-form text into a geometry document. Text in the fixed vocabulary of `shapein3d.instructions` is supported.
 
 Modules that produce contract data: upload ingestion (media inputs), image preparation and `detect_image()` (renditions and an `AnalysisResult`), `apply_reviews()` and `DetectionWorkflow` (checkpoints), and the compiler, executor, verification, exporters and `GeometryGenerationWorkflow` (plans, meshes, reports and exports). `providers` defines the provider boundary only; it contains no provider (see [Providers](#providers)). Every module listed under [Module organization](#module-organization) is implemented to the extent stated in its row.
 
@@ -1905,6 +1907,8 @@ The conventions are the SDK's: right-handed, +X right, +Y forward, +Z up; every 
 | `box` | `BoxNode` | `size_x`, `size_y`, `size_z`: positive extents. Axis-aligned and centred on the origin. |
 | `sphere` | `SphereNode` | `radius`: positive. Centred on the origin. |
 | `cylinder` | `CylinderNode` | `radius`, `height`: positive. Axis along Z, centred on the origin. |
+| `cone` | `ConeNode` | `radius` (of the base), `height`: positive. Axis along Z, base at `-height/2`, apex at `+height/2`. |
+| `tube` | `TubeNode` | `outer_radius`, `inner_radius`, `height`: positive, `inner_radius` less than `outer_radius`. A hollow cylinder along Z, centred on the origin. |
 | `geometry_ref` | `GeometryRefNode` | `geometry` (a `GeometryRef`), `representation` (`mesh` or `solid`) and `unit` of stored geometry. Declared, not loaded. |
 | `translate` | `TranslateNode` | `input`, `offset` (`Vector3D`, in the document's unit). |
 | `rotate` | `RotateNode` | `input`, `axis` (`Vector3D`, not zero, need not be unit length), `angle` in radians. About the origin. |
@@ -2080,6 +2084,8 @@ assert execute_plan(stored).diagnostics[0].code is ExecutionCode.GEOMETRY_RESOLV
 | `box` | `_box` | Eight vertices and twelve triangles: exact. |
 | `sphere` | `_sphere` | Latitude and longitude tessellation, inscribed. |
 | `cylinder` | `_cylinder` | Two rings and two cap centres, inscribed. |
+| `cone` | `_cone` | One base ring, the base centre and the apex, inscribed. |
+| `tube` | `_tube` | Two rings on each wall and two annular end faces, inscribed. A closed solid with one through hole. |
 | `geometry_ref` | `_geometry_ref` | Calls your `GeometryResolver`, then checks unit and representation. |
 | `translate` | `_transform` | `Transform3D.from_translation`, in the document's unit. |
 | `rotate` | `_transform` | `Transform3D.from_axis_angle`, radians. |
@@ -2351,7 +2357,94 @@ Every output of the plan is verified; an output named in `specs` is also checked
 
 ### Not supported yet
 
-No provider adapter exists: the SDK defines the detector interface and does not ship a vendor integration, which needs an owner decision. Interpreting a design (image or text to a geometry document) is not implemented; the workflow starts from a geometry document. `DetectionWorkflow` and `GeometryGenerationWorkflow` are independent and are combined by the application.
+No provider adapter exists: the SDK defines the detector interface and does not ship a vendor integration, which needs an owner decision. Interpreting a design from an image is not implemented. Plain-text instructions in a fixed vocabulary can be turned into a geometry document locally (see [Text instructions](#text-instructions)); free-form natural language cannot. `DetectionWorkflow` and `GeometryGenerationWorkflow` are independent and are combined by the application.
+
+## Text instructions
+
+`shapein3d.instructions.parse_instructions(text)` turns plain-text geometry instructions into a validated `GeometryDocument`, and `shapein3d.workflows.generate_from_instructions(text, workflow=...)` runs the result through `GeometryGenerationWorkflow`. The parser is rule-based and deterministic: it recognises the fixed vocabulary below and rejects everything else with a structured diagnostic. It is not natural-language understanding, never guesses a missing dimension, runs entirely in your process, makes no network request, uses no AI model or service, needs no API key and never executes the text.
+
+### Usage
+
+```python
+from shapein3d.contracts import ExportFormat, LengthUnit
+from shapein3d.instructions import InstructionErrorCategory, InstructionErrorCode, parse_instructions
+from shapein3d.workflows import GeometryGenerationWorkflow, generate_from_instructions
+
+result = parse_instructions("Create a rectangular box with length 100 mm, width 50 mm and height 30 mm.")
+(statement,) = result.statements
+assert (statement.action.value, statement.shape, statement.object) == ("create", "box", "box_1")
+assert [(v.name, v.value, v.given) for v in statement.values] == [
+    ("length", 100.0, "100 mm"), ("width", 50.0, "50 mm"), ("height", 30.0, "30 mm"),
+]
+document = result.document_or_raise()  # a GeometryDocument, already validated by compile_geometry
+assert document.unit is LengthUnit.MM and document.coordinate_convention == "shapein3d_rh_z_up_v1"
+
+# Several statements: create, transform and name objects, then generate and export locally.
+text = (
+    "a tube with outer diameter 40 mm, wall thickness 3 mm and height 60 mm named sleeve. "
+    "move it up 30 mm. rotate it 90 degrees about the x axis. "
+    "a cone with radius 10 mm and height 15 mm. move the cone right 50 mm."
+)
+generated = generate_from_instructions(text, workflow=GeometryGenerationWorkflow(export_format=ExportFormat.STL))
+assert generated.ok
+assert [o.name for o in generated.generation.outputs] == ["cone_1", "sleeve"]
+assert all(o.verification.verified and o.export.result.verified for o in generated.generation.outputs)
+
+# Problems are reported, never guessed at or raised.
+missing = parse_instructions("a box with length 10 mm and width 5 mm")
+assert missing.document is None
+assert missing.diagnostics[0].code is InstructionErrorCode.MISSING_PARAMETER
+assert missing.diagnostics[0].category is InstructionErrorCategory.INVALID
+unsupported = parse_instructions("make a gear with 20 teeth")
+assert unsupported.diagnostics[0].category is InstructionErrorCategory.UNSUPPORTED
+```
+
+### Vocabulary
+
+One statement does one thing. Statements end at `.`, `;`, `!`, `?`, a line break or `then`, and a new statement starts at an action verb after `and` or a comma ("create a cube and move it up 5 mm").
+
+| Shape | Words | Parameters (one from each group) | Generated as |
+|---|---|---|---|
+| `box` | box, cuboid, block, rectangular box, rectangular prism | length; width; height, or `L x W x H` | `BoxNode`: length along X, width along Y, height along Z |
+| `cube` | cube | side (side length, edge, size), or one value: `a 20 mm cube` | `BoxNode` with three equal sides |
+| `cylinder` | cylinder | radius or diameter; height (or length) | `CylinderNode` along Z |
+| `sphere` | sphere, ball | radius or diameter | `SphereNode` |
+| `cone` | cone | radius or diameter (of the base); height | `ConeNode` along Z, apex up |
+| `tube` | tube, pipe, hollow cylinder | outer radius or outer diameter; inner radius, inner diameter or wall thickness; height | `TubeNode` along Z |
+| `plate` | plate, plane, slab, sheet | length; width; thickness, or `L x W x T` | `BoxNode`: a plane is generated as a thin plate and needs a thickness |
+
+Values follow the parameter (`radius 5 mm`, `radius of 5 mm`, `radius = 5 mm`) or precede an adjective (`100 mm long`, `50 mm wide`, `30 mm high`, `2 mm thick`). Every shape is centred on the origin in the SDK's right-handed, Z-up convention.
+
+| Action | Examples |
+|---|---|
+| create (`create`, `make`, `add`, `build`, `generate`, `draw`, `model`, `place`, `insert`, or no verb) | `a 100 x 50 x 30 mm box named base`, `add a cylinder of diameter 10 mm and height 40 mm called pin` |
+| move (`move`, `translate`, `shift`) | `move it up 10 mm`, `move the pin by x 20 mm, y -5 mm`, `translate base by (0, 0, 15) mm`, `move the cone 5 mm along x`. Relative only. right/left = +X/-X, forward/back = +Y/-Y, up/down = +Z/-Z |
+| rotate (`rotate`, `turn`) | `rotate it 90 degrees about the z axis`, `rotate the plate by 0.5 rad around x clockwise`, `turn it 30° about y`. Positive is counterclockwise looking from the positive end of the axis |
+| scale (`scale`, `resize`) | `scale it by 2`, `scale it by 150%`, `scale the box by x 2, z 0.5` (an axis not mentioned keeps factor 1) |
+| subtract (`subtract`, `cut`, `remove`) | `subtract the pin from the base`: the result keeps the name `base` |
+| union (`union`, `combine`, `join`, `unite`, `fuse`) | `combine base and pin`, `join a and b named part` |
+| intersect | `intersect the box with the sphere` |
+| default unit | `units: mm`, `use inches`, `all dimensions in cm`: later values without a unit use it |
+
+Objects are named with `named <name>` or `called <name>` (letters, digits, `_` and `-`, case-insensitive), or get the shape and a number (`box_1`). A later statement refers to an object by name, by `the <shape>` (or just the shape word) when exactly one live object has that shape, or by `it`, the object of the previous statement. The operands of a Boolean other than the one whose name the result keeps are consumed. Every object that is not consumed is an output.
+
+### Units
+
+Lengths need a unit: `mm`, `cm`, `m`, `in`, `ft` and their spellings (`millimetres`, `inches`, ...). `in` right after a number means inches. A value without a unit is `missing_unit` unless the caller passes `default_unit` or the text sets one. The document unit is `default_unit` when given, otherwise the first unit the text uses; other units are converted with the exact factors of `shapein3d.geometry.units` and rounded once. Angles need `degrees` (`deg`, `°`) or `radians` (`rad`) and are stored in radians.
+
+### Diagnostics
+
+Every problem is an `InstructionDiagnostic` with a `code`, a `category`, a fixed `message`, the `statement` index, the character range (`start`, `end`, `found`) and a short `detail`. All problems are reported together; a statement that refers to an object whose creation already failed is skipped without a second error. `document` is `None` whenever there is a diagnostic.
+
+| Category | Codes | Meaning |
+|---|---|---|
+| `unsupported` | `unsupported_instruction`, `unsupported_shape`, `unsupported_parameter` | The text is outside the vocabulary. Rephrase it with the words above, or build a `GeometryDocument` directly. |
+| `invalid` | `empty_input`, `missing_parameter`, `conflicting_parameter`, `invalid_dimension`, `missing_unit`, `invalid_unit`, `invalid_name`, `duplicate_name`, `unknown_reference`, `ambiguous_reference`, `consumed_reference`, `no_geometry`, `invalid_specification` | The instruction was understood but cannot be built as asked. `invalid_specification` means `compile_geometry` rejected the document (for example a dimension above `CompilerLimits.max_length`); its diagnostics are in `compiler_diagnostics`. |
+| `limit` | `limit_exceeded` | More than `InstructionLimits` allows (20,000 characters, 500 statements, 200 objects by default). |
+
+### Determinism and limits
+
+The same text and options always give the same result, and the plan compiled from it has the same digest on every platform: parsing uses no randomness, no clock and no floating-point function beyond exact unit factors and the degree-to-radian multiplication. Parsing is one linear pass over the text. A Boolean needs a `mesh_boolean` kernel at generation time, as everywhere in the SDK, for example the local `TrimeshManifoldKernel` (the `geometry-mesh` extra); without one it fails with `kernel_unavailable`. Not supported: absolute positions ("move it to ..."), positions relative to other objects ("on top of"), hollow boxes, fillets, holes as features, patterns, and every shape not listed above.
 
 ## Installation
 
@@ -2403,7 +2496,7 @@ The public import namespace is `shapein3d`. Source code lives under `src/shapein
 | `geometry` | Creating and measuring 3D geometry. `Mesh3D`, mesh validation, topology and integrity analysis, the geometry-kernel protocols, mesh simplification (`QuadricSimplificationKernel`) and mesh repair (`DeterministicRepairKernel`) are implemented; Booleans need the optional adapter, and there is no file format (see [Meshes and geometry kernels](#meshes-and-geometry-kernels) and [Mesh simplification](#mesh-simplification)). The 3D value contracts it consumes live in `contracts`. |
 | `verification` | Checking meshes: integrity checks and dimension checks against a `VerificationSpec`, with `not_run` for anything that cannot be decided (implemented, see [Verification](#verification)) |
 | `checkpoints` | Moving a saved workflow state forward (`apply_reviews()` and its errors implemented) |
-| `workflows` | End-to-end pipelines that combine the modules above (`DetectionWorkflow` and `GeometryGenerationWorkflow` implemented; see [Detection workflow](#detection-workflow) and [Generation workflow](#generation-workflow)) |
+| `workflows` | End-to-end pipelines that combine the modules above (`DetectionWorkflow`, `GeometryGenerationWorkflow` and `generate_from_instructions` implemented; see [Detection workflow](#detection-workflow), [Generation workflow](#generation-workflow) and [Text instructions](#text-instructions)) |
 | `assets` | Asset metadata, content digests and verified reads (contracts and pure functions implemented; no storage) |
 | `versioning` | Append-only revision history with compare-and-swap sequence checks (`append_revisions()` implemented; no storage) |
 | `exporters` | Writing a `Mesh3D` to STL, OBJ, PLY and GLB bytes or to your sink, with limits, explicit units and read-back verification (implemented, see [Exporting meshes](#exporting-meshes)) |

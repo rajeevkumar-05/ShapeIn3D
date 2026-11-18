@@ -8,8 +8,8 @@ This document describes the SDK in `packages/shapein3d-sdk` as implemented. The 
 |---|---|---|
 | 0. Foundations | `core`, `contracts` | Exceptions, configuration, logging; immutable Pydantic contracts (`ContractModel`), including the 3D value contracts and the coordinate convention (right-handed, +Z up, millimetres, radians). Import no other SDK package. |
 | 1. Domain services | `ingestion`, `providers`, `checkpoints`, `assets`, `versioning`, `compiler`, `geometry` | Each uses layer 0 only. `ingestion` turns uploaded bytes into media contracts. `providers` defines the detector protocol and its validation. `checkpoints` applies reviews. `assets` and `versioning` hold identity and history contracts and pure functions. `compiler` turns a `GeometryDocument` into a deterministic `ExecutionPlan`. `geometry` holds `Mesh3D`, tessellation, kernels, integrity analysis, simplification, repair and mesh readers. |
-| 2. Services that build on layer 1 | `intelligence`, `verification`, `exporters`, `executor` | `intelligence` uses `providers`. `verification` and `exporters` use `geometry`. `executor` joins the compiler to geometry and uses `assets` for geometry references. |
-| 3. Workflows | `workflows` | `DetectionWorkflow` (providers, intelligence, checkpoints) and `GeometryGenerationWorkflow` (compiler, executor, geometry, verification, exporters). Nothing imports `workflows`. |
+| 2. Services that build on layer 1 | `intelligence`, `verification`, `exporters`, `executor`, `instructions` | `intelligence` uses `providers`. `verification` and `exporters` use `geometry`. `executor` joins the compiler to geometry and uses `assets` for geometry references. `instructions` turns rule-based text into a `GeometryDocument` (compiler) with exact unit conversion (geometry). |
+| 3. Workflows | `workflows` | `DetectionWorkflow` (providers, intelligence, checkpoints), `GeometryGenerationWorkflow` (compiler, executor, geometry, verification, exporters) and `generate_from_instructions` (instructions and the generation workflow). Nothing imports `workflows`. |
 
 Applications (PartScout, SpaceFit), the API and the command-line packages are outside the SDK and are not imported by it.
 
@@ -32,9 +32,10 @@ Rows import columns. "x" means allowed. A package may always import itself.
 | verification | x | x | | | | | x | | | | |
 | exporters | x | x | | | | | x | | | | |
 | executor | x | x | | | | x | x | x | | | |
+| instructions | x | x | | | | x | x | | | | |
 | workflows | x | x | x | x | x | x | x | | x | x | x |
 
-The compiler never imports geometry or the executor, so planning has no geometry dependency. Verification and exporters never import the compiler or the executor.
+`workflows` may also import `instructions`. The compiler never imports geometry or the executor, so planning has no geometry dependency. Verification and exporters never import the compiler or the executor. `instructions` never imports the executor, the providers or intelligence.
 
 ## Third-party dependencies
 
@@ -67,9 +68,24 @@ GenerationResult (bytes, reports, or a structured failure)
 
 Every stage returns a structured failure instead of raising for expected problems, and nothing is exported after a failure.
 
+## Local-first operation
+
+The core never needs a paid AI service, an API key, a cloud account or a network connection ([ADR-003](ADR-003-local-first-zero-paid-api.md)). There are two ways to describe geometry, both local:
+
+1. **Deterministic generation (the default).** A `GeometryDocument` written by code or produced by the rule-based parser of `shapein3d.instructions` from text in its fixed vocabulary, then `GeometryGenerationWorkflow`: compile, execute with pure-Python kernels (and an optional local Boolean kernel), verify and export.
+2. **Optional AI assistance.** The `providers` boundary lets an application pass in an object-detection adapter it chose. Nothing selects one automatically, geometry workflows take none, and a missing or failing provider cannot affect geometry operations. No local or remote model is bundled or required.
+
+```text
+"a 100 x 50 x 30 mm box named base. ..."  --parse_instructions (rule-based, local)-->  GeometryDocument
+GeometryDocument (code, JSON or parser)   --GeometryGenerationWorkflow-->  verified meshes and STL, OBJ, PLY, GLB bytes
+```
+
+`tests/test_local_first.py` runs these paths in an interpreter whose audit hook blocks every network and subprocess event.
+
 ## Design rules
 
 - Synchronous only; no `async`, no dynamic import, no `eval` or `exec` in the SDK.
+- No paid API, credential or network connection is needed by any core operation ([ADR-003](ADR-003-local-first-zero-paid-api.md)).
 - No file or network access inside the SDK. Applications supply readers, sinks, resolvers and kernels.
 - Fixed-text error messages that never contain caller data.
 - Contracts are immutable and reject unknown fields, NaN and infinity.

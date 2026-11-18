@@ -53,6 +53,7 @@ from shapein3d.compiler.ir import (
     SUPPORTED_IR_VERSIONS,
     BooleanNode,
     BoxNode,
+    ConeNode,
     CylinderNode,
     GeometryDocument,
     GeometryRefNode,
@@ -60,6 +61,7 @@ from shapein3d.compiler.ir import (
     ScaleNode,
     SphereNode,
     TranslateNode,
+    TubeNode,
     node_inputs,
 )
 from shapein3d.compiler.limits import CompilerLimits
@@ -240,8 +242,11 @@ def _parameters(document: GeometryDocument, position: int, node: object, session
             too_large(field, getattr(node, field))
     elif isinstance(node, SphereNode):
         too_large("radius", node.radius)
-    elif isinstance(node, CylinderNode):
+    elif isinstance(node, (CylinderNode, ConeNode)):
         too_large("radius", node.radius)
+        too_large("height", node.height)
+    elif isinstance(node, TubeNode):
+        too_large("outer_radius", node.outer_radius)
         too_large("height", node.height)
     elif isinstance(node, TranslateNode):
         for axis in ("x", "y", "z"):
@@ -379,7 +384,7 @@ def _types(document: GeometryDocument, order: list[str], positions: dict[str, in
         depth[node_id] = 1 + max((depth[i] for i in inputs), default=0)
         if depth[node_id] > session.limits.max_depth:
             session.limit("max_depth", f"a dependency chain of more than {session.limits.max_depth} nodes", node_id=node_id, location=("nodes", positions[node_id]))
-        if isinstance(node, (BoxNode, SphereNode, CylinderNode)):
+        if isinstance(node, (BoxNode, SphereNode, CylinderNode, ConeNode, TubeNode)):
             kind[node_id] = _REP.SOLID
         elif isinstance(node, GeometryRefNode):
             kind[node_id] = node.representation

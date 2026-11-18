@@ -23,7 +23,9 @@ Approved rules (Revision 3, section 1):
 - ``intelligence`` may also import ``providers``.
 - ``workflows`` may import ``core``, ``contracts``, ``providers``,
   ``intelligence`` and ``checkpoints`` (detection), and ``compiler``, ``executor``,
-  ``geometry``, ``verification`` and ``exporters`` (generation). Nothing imports ``workflows``.
+  ``geometry``, ``verification`` and ``exporters`` (generation), and ``instructions`` (text to geometry).
+  Nothing imports ``workflows``.
+- ``instructions`` may import ``core``, ``contracts``, ``compiler`` and ``geometry``.
 
 PROVISIONAL rules, to be revisited when the package is implemented
 (``PROVISIONAL_PACKAGES``):
@@ -96,8 +98,12 @@ ALLOWED_IMPORTS: dict[str, frozenset[str]] = {
             "geometry",
             "verification",
             "exporters",
+            "instructions",
         }
     ),
+    # The rule-based instruction parser builds geometry documents (compiler) and converts units exactly
+    # (geometry). It never imports the executor, providers or intelligence.
+    "instructions": frozenset({"core", "contracts", "compiler", "geometry"}),
     # PROVISIONAL: empty scaffolds, see the module documentation.
     "compiler": frozenset({"core", "contracts"}),
     "geometry": frozenset({"core", "contracts"}),
@@ -385,7 +391,9 @@ class AllowedImportTableTests(unittest.TestCase):
                 "geometry",
                 "verification",
                 "exporters",
+                "instructions",
             },
+            "instructions": {"core", "contracts", "compiler", "geometry"},
         }
         for package, allowed in expected.items():
             with self.subTest(package=package):

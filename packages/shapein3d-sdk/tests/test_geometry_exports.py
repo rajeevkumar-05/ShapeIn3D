@@ -133,8 +133,13 @@ PRIMITIVE_EXPORTS = {
     "tessellate_box",
     "tessellate_cylinder",
     "tessellate_sphere",
+    # Added by the local-first milestone: cone and tube (hollow cylinder) primitives.
+    "cone_size",
+    "tessellate_cone",
+    "tessellate_tube",
+    "tube_size",
 }
-"""Names added by M009-T02 (primitive tessellation, built-in transform kernel, mesh digest). Additions only."""
+"""Names added by M009-T02 (primitive tessellation, built-in transform kernel, mesh digest) and the local-first milestone. Additions only."""
 
 READER_EXPORTS = {
     "MILLIMETRES_PER_UNIT",

@@ -18,7 +18,7 @@ Recorded by the Kiro Web session that wrote FEAT-001 to FEAT-007, in its Linux e
 | core | Implemented | Implemented | Verified | Verified | Verified | config, exceptions, logging; covered by tests/test_core* |
 | contracts | Implemented | Implemented | Verified | Verified | Verified | Pydantic ContractModel types incl. geometry, spatial, assets, provenance |
 | ingestion | Implemented | Implemented (uploads only) | Verified | Verified | Verified | Upload sniffing and limits. No URL fetch (by design, application supplies bytes) |
-| providers | Implemented | Implemented (boundary only) | Verified | Verified | Verified | Detector protocol and request/response contracts. No real vendor adapter (M012A needs owner approval) |
+| providers | Implemented | Implemented (boundary only) | Verified | Verified | Verified | Detector protocol and request/response contracts. No vendor adapter on `main`; the optional Amazon Bedrock adapter (M012A) is on its own branch. A provider is always optional and explicit (ADR-003) |
 | intelligence | Implemented | Implemented | Verified | Verified | Verified | Detection normalization, image handling, media access |
 | checkpoints | Implemented | Implemented | Verified | Verified | Verified | Review checkpoints and errors |
 | workflows | Implemented | Implemented | Verified | Verified | Verified | DetectionWorkflow and GeometryGenerationWorkflow (compile, execute, verify every output, optional export; structured failures, no export after a failure); imports compiler, executor, geometry, verification, exporters; no provider adapter or design interpretation (need owner decisions); commit 7a38f81 (FEAT-006) |
@@ -29,6 +29,7 @@ Recorded by the Kiro Web session that wrote FEAT-001 to FEAT-007, in its Linux e
 | executor | Implemented | Implemented | Verified | Verified | Verified | execute_plan with closed operation table, resolver, limits, provenance; Booleans need a supplied mesh_boolean kernel; commit 37abc9b (FEAT-002) |
 | verification | Implemented | Implemented | Verified | Verified | Verified | check_mesh_integrity, verify_mesh, VerificationSpec with explicit tolerances and units, not_run for undecidable checks; imports core, contracts, geometry only; commit fdd7db1 (FEAT-004) |
 | exporters | Implemented | Implemented | Verified | Verified | Verified | export_mesh and export_mesh_to_sink for STL, OBJ, PLY and GLB with ExportLimits, explicit units, deterministic bytes and read-back verification; ExportFormat gained PLY; imports core, contracts, geometry only; commit bc0a577 (FEAT-005) |
+| instructions | Implemented | Implemented | Testing | Testing | Testing | Rule-based, local text-to-geometry: `parse_instructions` (fixed vocabulary, structured unsupported/invalid diagnostics, no AI, no network) and `workflows.generate_from_instructions`; imports core, contracts, compiler, geometry; local-first milestone (below) |
 
 ## Tasks
 
@@ -42,6 +43,9 @@ Recorded by the Kiro Web session that wrote FEAT-001 to FEAT-007, in its Linux e
 | FEAT-006 | feat/task-sdk-geometry-workflow (commit 7a38f81) | Generation workflow | Verified |
 | FEAT-007 | feat/task-sdk-distribution-docs (commit 02cd748) | Packaging, documentation, distribution verification | Verified |
 | FEAT-008 | docs/task-integration-verification | Integration of PRs #11 to #17 and independent verification | Verified (merged on GitHub; `main` at b06a886) |
+| M013 | feat/m013-cross-platform-ci-quality-gates | Cross-platform CI and quality gates | Merged (PR #18, merge commit e3940f1) |
+| M012A | feat/m012a-amazon-bedrock-adapter (local commit 70a8db5, not pushed) | Optional Amazon Bedrock detection adapter | Implemented and tested offline with stubbed clients; not pushed, no PR; no live AWS call. Optional and isolated as ADR-003 requires |
+| LF-001 | feat/local-first-geometry | Local-first, zero paid API architecture; cone and tube primitives; rule-based text-to-geometry | Testing: verified locally on Windows; CI pending |
 
 ## Distribution verification (FEAT-007)
 
@@ -140,8 +144,8 @@ None were needed. The seven PRs merged without conflicts, and no code or test wa
 
 ## Known limitations and blocked items
 
-- Real provider adapter (M012A): Blocked, needs owner decision on vendor.
-- Design interpretation workflow (M012B), including multi-view reconstruction (M012B-T02): Blocked, needs owner decision.
+- Real provider adapter (M012A): the owner chose Amazon Bedrock. Implemented on its own branch (local commit 70a8db5), not pushed or reviewed. It is an optional extra and is never required: the core must work without any provider (ADR-003).
+- Design interpretation workflow (M012B), including multi-view reconstruction (M012B-T02): Blocked, needs owner decision. Text in the fixed vocabulary of `shapein3d.instructions` is supported locally (LF-001); free-form text and images are not.
 - STEP export (M011B): Blocked, needs owner decision.
 - Ingestion does not fetch URLs.
 - The SDK ships no storage implementation; applications own storage. The API, command-line packages and the two applications are outside the SDK scope.
@@ -171,6 +175,21 @@ Branch `feat/m013-cross-platform-ci-quality-gates`, based on `main` at b06a886 (
 Source changes outside the new files are type-only or behaviour-preserving: `assert isinstance` narrowing in `executor/operations.py`, a precise value type in the PLY reader, explicit `isinstance(..., str)` checks before enum conversion in `exporters/export.py` and `geometry/formats/_common.py` (same error code as before), `Final` on `COORDINATE_CONVENTION` (value unchanged), `zip(strict=True)` where lengths are already equal, a bound loop variable in `geometry/integrity.py`, `datetime.UTC` and a PEP 695 type parameter. Unused imports and three ambiguous names were removed from tests.
 
 Local verification (Windows x64, Python 3.12.10, fresh venvs installed with the constraints): see [CI.md](CI.md) for the commands and the M013 pull request for the results.
+
+## LF-001: Local-first and zero paid API dependency
+
+Branch `feat/local-first-geometry`, based on `main` at e3940f1. Decision: [ADR-003](../architecture/ADR-003-local-first-zero-paid-api.md). Status: **Testing** (verified locally on Windows x64; the GitHub Actions run is pending).
+
+| Area | Implementation | Status |
+|---|---|---|
+| Principle | ADR-003: the core needs no paid AI API, key, account or network; providers are optional, explicit and isolated; deterministic generation is the default; local AI optional and not introduced | Documented |
+| Primitives | `ConeNode` and `TubeNode` (additive in IR version 1; existing digests unchanged), `tessellate_cone`, `tessellate_tube`, executor handlers | Tested: closed, verified solids with analytic volumes |
+| Text to geometry | `shapein3d.instructions.parse_instructions`: fixed vocabulary (box, cube, cylinder, sphere, cone, tube, plate; move, rotate, scale, subtract, union, intersect; units), structured `unsupported`/`invalid`/`limit` diagnostics, exact unit conversion, compiled before it is returned; `workflows.generate_from_instructions` | Tested, including determinism, a pinned plan digest, fuzzing and linear-time inputs |
+| Offline proof | `tests/test_local_first.py`: core workloads (all modules, every shape from text with transforms and all export formats, README geometry examples, the local Boolean engine when installed) under an audit hook that blocks network and subprocess events, without credentials and with broken AWS settings; static dependency and import checks | Tested |
+| Distribution | The wheel smoke check generates geometry from text in a fresh base install | Tested locally |
+| Example | `examples/text-to-geometry/generate_from_text.py` | Runs with no extra; Booleans with `geometry-mesh` |
+
+Limitations: the parser understands its vocabulary only (not natural language); no absolute or relative placement, hollow boxes, fillets or features; Booleans need a kernel (the local one needs the `geometry-mesh` extra); no local AI model.
 
 ## Commit log
 

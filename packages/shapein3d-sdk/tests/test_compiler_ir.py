@@ -39,7 +39,10 @@ class ConstantTests(unittest.TestCase):
         self.assertEqual(COORDINATE_CONVENTION, MESH_CONVENTION)
 
     def test_operations(self) -> None:
-        self.assertEqual(OPERATIONS, ("box", "sphere", "cylinder", "geometry_ref", "translate", "rotate", "scale", "boolean"))
+        # cone and tube were added by the local-first milestone, as an additive change to IR version 1.
+        self.assertEqual(
+            OPERATIONS, ("box", "sphere", "cylinder", "cone", "tube", "geometry_ref", "translate", "rotate", "scale", "boolean")
+        )
 
     def test_boolean_operations_match_the_mesh_contract(self) -> None:
         self.assertEqual([o.value for o in BooleanOperation], [o.value for o in MeshBooleanOperation])
