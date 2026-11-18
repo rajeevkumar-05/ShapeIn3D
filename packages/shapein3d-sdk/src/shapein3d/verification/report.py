@@ -67,6 +67,8 @@ class CheckCode(StrEnum):
     VERTEX_COUNT = "vertex_count"
     FACE_COUNT = "face_count"
     SPECIFICATION_CONSISTENCY = "specification_consistency"
+    ASSEMBLY_INTERFERENCE = "assembly_interference"
+    """A pair of assembly components: ``verify_assembly``, never part of ``verify_mesh``."""
 
 
 class CheckStatus(StrEnum):
@@ -102,6 +104,10 @@ class NotRunReason(StrEnum):
     INCONSISTENT_ORIENTATION = "inconsistent_orientation"
     ANALYSIS_LIMIT = "analysis_limit"
     VALUE_OUT_OF_RANGE = "value_out_of_range"
+    INTERFERENCE_INDETERMINATE = "interference_indeterminate"
+    """The interference analysis of a pair could not conclude; its ``InterferenceReason`` says why."""
+    PAIR_LIMIT = "pair_limit"
+    """The pair was not analysed: the assembly has more pairs than ``InterferenceLimits.max_pairs``."""
 
 
 class VerificationOutcome(StrEnum):
@@ -136,6 +142,7 @@ CHECK_LABELS = MappingProxyType(
         CheckCode.VERTEX_COUNT: "The vertex count meets the specification",
         CheckCode.FACE_COUNT: "The face count meets the specification",
         CheckCode.SPECIFICATION_CONSISTENCY: "The specification is consistent",
+        CheckCode.ASSEMBLY_INTERFERENCE: "The components do not occupy the same space",
     }
 )
 """The fixed description of each check, which is the stem of its message."""

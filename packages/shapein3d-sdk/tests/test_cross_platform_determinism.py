@@ -5,7 +5,8 @@ The SDK's results fall into three groups (see ``scripts/determinism_report.py``,
 1. Bit-exact on every platform. Results that use only IEEE 754 basic operations, exact rational
    arithmetic, ``math.fsum``, float ``repr`` and ``struct``: box tessellation, translation and scaling,
    unit conversion, the canonical mesh digest, plan compilation, exporters, readers and measurements, and
-   spatial composition of boxes from text (parse, place, execute). ``ExactResultTests`` pins their SHA-256 digests; the same values must come out on Windows and Linux.
+   spatial composition of boxes from text (parse, place, execute) and the exact interference report of an
+   assembly. ``ExactResultTests`` pins their SHA-256 digests; the same values must come out on Windows and Linux.
 2. Bounded. Sphere and cylinder tessellation and rotations call ``math.sin`` and ``math.cos``, which
    CPython takes from the platform's C library, so their last bit may differ between platforms. Their
    digests are NOT pinned. ``LibmBoundTests`` checks them against a reference computed with ``decimal``
@@ -76,6 +77,8 @@ PINNED_EXACT = {
     "exact_plan.part.stl": "400dd2eaa3da54b76d096fb85ba94a1ea088459d7cdd60e28d631d19fb16ebdf",
     "exact_plan.part.stl_ascii": "7fe1e0358fef9b4dd3d06ec0a1009ccc9db0ffa2880414d348e8e9c936ca13de",
     "exact_plan.part.stl_read_back": "71cdc6a1bd7089d3b3a6d4c4212b377fcb3f70cea6513c1c65cd4f1d715acb3e",
+    "interference.kinds": "base/block_1=intersecting base/part=touching base/shelf=separate block_1/part=contains block_1/shelf=separate part/shelf=separate",
+    "interference.report": "38fc3ce41a690ee0a6fdca3c0c6564fedc257d6ca15ce4deed0e4b7d80beb38d",
 }
 
 

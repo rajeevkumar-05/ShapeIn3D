@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Exact geometry and interference guard",
+      "trigger": "PostFileSave",
+      "description": "When the exact predicates, the self-intersection analysis or the interference code is saved, run the tests that protect exactness, independent-mesh semantics and the self-intersection results.",
+      "matcher": "packages[\\\\/]shapein3d-sdk[\\\\/]src[\\\\/]shapein3d[\\\\/](geometry[\\\\/](_exact|intersections|interference|integrity)|verification[\\\\/]assembly)\\.py$",
+      "action": {
+        "type": "agent",
+        "prompt": "An exact-geometry or interference file was saved. Before finishing: (1) from packages/shapein3d-sdk run `python -W error::DeprecationWarning -m pytest -q -p no:cacheprovider tests/test_geometry_interference.py tests/test_verification_assembly.py tests/test_geometry_intersections.py tests/test_geometry_exact.py tests/test_geometry_integrity.py tests/test_cross_platform_determinism.py`; (2) inter-mesh comparisons must call _exact.classify with shared=0: equal vertex indices in two meshes never mean a shared vertex, and the same-mesh adjacency rules of analyze_self_intersections must not be applied; (3) an incomplete analysis must never be reported as separate, touching, contains or contained; (4) do not add a geometric tolerance or change analyze_self_intersections' results, and never update a pinned digest to make a test pass (ADR-005)."
+      }
+    }
+  ]
+}

@@ -1,6 +1,6 @@
-"""The geometry generation workflow: compile, execute, verify and export, in that order.
+"""The geometry generation workflow: compile, execute, verify, optionally verify the assembly, and export.
 
-``GeometryGenerationWorkflow.run`` joins four functions that already exist and adds no geometry logic:
+``GeometryGenerationWorkflow.run`` joins functions that already exist and adds no geometry logic:
 
 1. ``shapein3d.compiler.compile_geometry`` turns a document (JSON text, a mapping or a ``GeometryDocument``)
    into an ``ExecutionPlan``.
@@ -10,7 +10,14 @@
    checked against its ``VerificationSpec`` (the mapping is by output name). Every output must be
    ``verified``: a ``failed`` or an ``incomplete`` report (a check that did not run) stops the workflow.
    Nothing but the computed mesh is given to verification, so no review decision can mark anything verified.
-4. When ``export_format`` is set, ``shapein3d.exporters.export_mesh`` encodes every output. Only after all
+4. Only when ``assembly`` (an ``AssemblySpec``) is given: ``shapein3d.verification.verify_assembly`` checks
+   the verified outputs, as named components, for interference. Its report is ``GenerationResult.assembly``.
+   By default a ``failed`` report (interference, or touching under ``touching_is_failure``) stops the run
+   with ``assembly_interference_failed`` and an ``incomplete`` one (an indeterminate or unanalysed pair) with
+   ``assembly_verification_incomplete``, before anything is exported. A plan with a single output has no pair:
+   the (empty) report is kept and nothing is blocked. With ``assembly_blocks_export=False`` the report is kept
+   and the run continues to export. Without ``assembly`` this step does not exist.
+5. When ``export_format`` is set, ``shapein3d.exporters.export_mesh`` encodes every output. Only after all
    outputs are encoded are the bytes given to the application's sinks, one ``ExportSink`` per output from
    ``sink_factory``.
 
@@ -45,7 +52,15 @@ from shapein3d.exporters import (
     export_mesh,
 )
 from shapein3d.geometry import GeometryKernel, IntegrityLimits
-from shapein3d.verification import VerificationReport, VerificationSpec, verify_mesh
+from shapein3d.verification import (
+    AssemblySpec,
+    AssemblyVerificationReport,
+    VerificationOutcome,
+    VerificationReport,
+    VerificationSpec,
+    verify_assembly,
+    verify_mesh,
+)
 
 
 class GenerationStage(StrEnum):
@@ -65,6 +80,8 @@ class GenerationFailureCode(StrEnum):
     UNKNOWN_SPEC_OUTPUT = "unknown_spec_output"
     VERIFICATION_FAILED = "verification_failed"
     VERIFICATION_INCOMPLETE = "verification_incomplete"
+    ASSEMBLY_INTERFERENCE_FAILED = "assembly_interference_failed"
+    ASSEMBLY_VERIFICATION_INCOMPLETE = "assembly_verification_incomplete"
     EXPORT_FAILED = "export_failed"
 
 
@@ -75,6 +92,10 @@ _MESSAGES = MappingProxyType(
         GenerationFailureCode.UNKNOWN_SPEC_OUTPUT: "A verification specification names an output that the plan does not have.",
         GenerationFailureCode.VERIFICATION_FAILED: "An output failed verification; nothing was exported.",
         GenerationFailureCode.VERIFICATION_INCOMPLETE: "An output could not be fully verified; nothing was exported.",
+        GenerationFailureCode.ASSEMBLY_INTERFERENCE_FAILED: "Assembly components interfere; nothing was exported. See the assembly report.",
+        GenerationFailureCode.ASSEMBLY_VERIFICATION_INCOMPLETE: (
+            "Assembly interference could not be verified for every pair; nothing was exported. See the assembly report."
+        ),
         GenerationFailureCode.EXPORT_FAILED: "An output could not be exported; see export_code.",
     }
 )
@@ -110,6 +131,9 @@ class GenerationResult(ContractModel):
     outputs: tuple[GeneratedOutput, ...] = Field(
         default=(), description="Verified outputs, sorted by name. On a verification failure: every output with its report, none exported."
     )
+    assembly: AssemblyVerificationReport | None = Field(
+        default=None, description="The assembly interference report, when an AssemblySpec was given and the outputs were verified."
+    )
 
     @property
     def ok(self) -> bool:
@@ -140,6 +164,10 @@ class GeometryGenerationWorkflow:
             function of the same stage.
         check_self_intersection: Passed to ``verify_mesh``. If false no output can be ``verified``, so a run
             fails with ``verification_incomplete``.
+        assembly: Check the outputs for interference with ``verify_assembly`` before export. None (the default):
+            no assembly check, and the workflow behaves exactly as without this option.
+        assembly_blocks_export: Whether a failed or incomplete assembly report stops the run before export
+            (default). False: report only; the report is kept and the outputs are exported.
     """
 
     def __init__(
@@ -157,7 +185,15 @@ class GeometryGenerationWorkflow:
         check_self_intersection: bool = True,
         export_options: ExportOptions | None = None,
         export_limits: ExportLimits | None = None,
+        assembly: AssemblySpec | None = None,
+        assembly_blocks_export: bool = True,
     ) -> None:
+        if assembly is not None and not isinstance(assembly, AssemblySpec):
+            raise TypeError(f"assembly must be an AssemblySpec, not {type(assembly).__name__}")
+        if not isinstance(assembly_blocks_export, bool):
+            raise TypeError("assembly_blocks_export must be a bool")
+        self._assembly = assembly
+        self._assembly_blocks_export = assembly_blocks_export
         specs = {} if specs is None else dict(specs)
         for name, spec in specs.items():
             if not isinstance(name, str) or not isinstance(spec, VerificationSpec):
@@ -198,7 +234,10 @@ class GeometryGenerationWorkflow:
                 failure=_fail(GenerationStage.COMPILE, GenerationFailureCode.COMPILATION_FAILED),
                 compiler_diagnostics=compiled.diagnostics,
             )
-        unknown = sorted(set(self._specs) - {o.name for o in plan.outputs})
+        named = set(self._specs)
+        if self._assembly is not None and self._assembly.pairs is not None:
+            named |= {n for pair in self._assembly.pairs for n in pair}
+        unknown = sorted(named - {o.name for o in plan.outputs})
         if unknown:
             return GenerationResult(
                 failure=_fail(GenerationStage.VERIFY, GenerationFailureCode.UNKNOWN_SPEC_OUTPUT, unknown[0]),
@@ -243,6 +282,17 @@ class GeometryGenerationWorkflow:
                     failure = _fail(GenerationStage.VERIFY, GenerationFailureCode.VERIFICATION_INCOMPLETE, generated.name)
                     break
 
+        assembly: AssemblyVerificationReport | None = None
+        if failure is None and self._assembly is not None:
+            assembly = verify_assembly(
+                [(o.name, o.mesh) for o in execution.outputs], self._assembly, integrity_limits=self._integrity_limits
+            )
+            if self._assembly_blocks_export and assembly.outcome is VerificationOutcome.FAILED:
+                failure = _fail(GenerationStage.VERIFY, GenerationFailureCode.ASSEMBLY_INTERFERENCE_FAILED)
+            elif self._assembly_blocks_export and assembly.outcome is VerificationOutcome.INCOMPLETE and assembly.pairs:
+                # A plan with one output has no pair: nothing can interfere, so there is nothing to block.
+                failure = _fail(GenerationStage.VERIFY, GenerationFailureCode.ASSEMBLY_VERIFICATION_INCOMPLETE)
+
         def result(done: list[GeneratedOutput], failure: GenerationFailure | None) -> GenerationResult:
             return GenerationResult(
                 failure=failure,
@@ -250,6 +300,7 @@ class GeometryGenerationWorkflow:
                 compiler_diagnostics=compiled.diagnostics,
                 execution=execution,
                 outputs=tuple(done),
+                assembly=assembly,
             )
 
         if failure is not None or self._format is None:
