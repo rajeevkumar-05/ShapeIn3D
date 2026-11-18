@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, field
 
-from shapein3d.contracts import ContentDigest, GeometryRef, LengthUnit
+from shapein3d.contracts import ContentDigest, GeometryRef, LengthUnit, Vector3D
 from shapein3d.executor.diagnostics import ExecutionCode
 from shapein3d.executor.limits import ExecutionLimits, ExecutionSettings
 from shapein3d.executor.resolver import GeometryResolver
@@ -28,6 +28,7 @@ class Outcome:
     operation: str | None = None
     geometry: GeometryRef | None = None
     resolved_digest: ContentDigest | None = None
+    offset: Vector3D | None = None
 
 
 @dataclass

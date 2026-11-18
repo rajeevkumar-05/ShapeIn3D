@@ -1914,6 +1914,7 @@ The conventions are the SDK's: right-handed, +X right, +Y forward, +Z up; every 
 | `rotate` | `RotateNode` | `input`, `axis` (`Vector3D`, not zero, need not be unit length), `angle` in radians. About the origin. |
 | `scale` | `ScaleNode` | `input`, `factor_x`, `factor_y`, `factor_z`. About the origin. Zero is rejected; a negative factor mirrors and is reported as `mirroring_transform`. |
 | `boolean` | `BooleanNode` | `operation` (`union`, `difference` or `intersection`, the values of `MeshBooleanOperation`) and two or more `inputs`, in order. A difference is the first input minus the others. |
+| `place` | `PlaceNode` | `input` (moved), `reference` (another node, not moved) and one to three `AxisPlacement` rules (`axis`, `mode` `after`/`before`/`center`/`min`/`max`, `distance`), one per axis. Moves the input so its bounding box stands in that relation to the reference's, measured on the executed meshes. See [Spatial composition](#spatial-composition). |
 
 Every node has an `id` (a letter, then up to 63 letters, digits, `_`, `.` or `-`) and an optional `annotation` (`SourceAnnotation`: `label` and `source`, for people and tools). Nodes that consume geometry name their inputs by id. `OutputSelection` names a result (`name`), the node it selects (`node`) and optionally the `representation` the caller expects. Constructing a document checks each node on its own; whether the document is a valid graph is decided by the compiler.
 
@@ -2091,8 +2092,9 @@ assert execute_plan(stored).diagnostics[0].code is ExecutionCode.GEOMETRY_RESOLV
 | `rotate` | `_transform` | `Transform3D.from_axis_angle`, radians. |
 | `scale` | `_transform` | `Transform3D.from_scale`; a negative factor mirrors and flips the winding. |
 | `boolean` | `_boolean` | Left to right: `((a op b) op c)`; a difference is the first input minus all the others. |
+| `place` | `_place` | `placement_translation` (exported by `shapein3d.executor`) from the bounds of both input meshes, computed exactly and rounded once, then `Transform3D.from_translation`. Only the first input moves. |
 
-The table `OPERATION_TABLE` is closed: exactly the operations of `shapein3d.compiler.OPERATIONS`, each mapped to one fixed function. A test asserts the keys are equal. Transforms use the first kernel you supply that declares `mesh_transform` and otherwise the built-in `DeterministicTransformKernel`. Booleans use the first kernel you supply that declares `mesh_boolean`. Nothing else computes a Boolean.
+The table `OPERATION_TABLE` is closed: exactly the operations of `shapein3d.compiler.OPERATIONS`, each mapped to one fixed function. A test asserts the keys are equal. Transforms and placements use the first kernel you supply that declares `mesh_transform` and otherwise the built-in `DeterministicTransformKernel`. Booleans use the first kernel you supply that declares `mesh_boolean`. Nothing else computes a Boolean.
 
 ### Tessellation
 
@@ -2145,7 +2147,7 @@ Kernels, the resolver and tessellation caps are checked before any geometry is b
 
 ### Determinism and provenance
 
-The same plan, kernels, resolved geometry, settings and limits give an identical `ExecutionResult`, including every output digest. `ExecutionProvenance` records the plan digest, `compiler_version`, `ir_version`, the unit, the settings, the id and version of every kernel that ran and one `StepRecord` per step (operation, input step indices, kernel, mesh size and, for a reference, the reference and the digest of the resolved mesh). The mesh digest (`mesh_digest`) is the SHA-256 of a fixed binary encoding of the unit, convention, vertices and faces in stored order; the same surface with another vertex or face order has another digest.
+The same plan, kernels, resolved geometry, settings and limits give an identical `ExecutionResult`, including every output digest. `ExecutionProvenance` records the plan digest, `compiler_version`, `ir_version`, the unit, the settings, the id and version of every kernel that ran and one `StepRecord` per step (operation, input step indices, kernel, mesh size, for a placement the translation it applied (`offset`) and, for a reference, the reference and the digest of the resolved mesh). The mesh digest (`mesh_digest`) is the SHA-256 of a fixed binary encoding of the unit, convention, vertices and faces in stored order; the same surface with another vertex or face order has another digest.
 
 ### Not supported yet
 
@@ -2424,6 +2426,9 @@ Values follow the parameter (`radius 5 mm`, `radius of 5 mm`, `radius = 5 mm`) o
 | subtract (`subtract`, `cut`, `remove`) | `subtract the pin from the base`: the result keeps the name `base` |
 | union (`union`, `combine`, `join`, `unite`, `fuse`) | `combine base and pin`, `join a and b named part` |
 | intersect | `intersect the box with the sphere` |
+| place (`place`, `put`, `position`) | `place post on top of base centered`, `place the cylinder 10 mm to the right of the box`, `put support above base with a gap of 10 mm`. See [Spatial composition](#spatial-composition). `place a ...`, `place 10 mm ...` and a `place` statement without a relationship still create |
+| center (`center`, `centre`) | `center component on base` (resting on top, centred on X and Y), `center the hole in the block` (centred on X, Y and Z) |
+| align | `align lid with box along x and y`, `align lid with the top of box`, `align a with the left and back of b` |
 | default unit | `units: mm`, `use inches`, `all dimensions in cm`: later values without a unit use it |
 
 Objects are named with `named <name>` or `called <name>` (letters, digits, `_` and `-`, case-insensitive), or get the shape and a number (`box_1`). A later statement refers to an object by name, by `the <shape>` (or just the shape word) when exactly one live object has that shape, or by `it`, the object of the previous statement. The operands of a Boolean other than the one whose name the result keeps are consumed. Every object that is not consumed is an output.
@@ -2438,13 +2443,95 @@ Every problem is an `InstructionDiagnostic` with a `code`, a `category`, a fixed
 
 | Category | Codes | Meaning |
 |---|---|---|
-| `unsupported` | `unsupported_instruction`, `unsupported_shape`, `unsupported_parameter` | The text is outside the vocabulary. Rephrase it with the words above, or build a `GeometryDocument` directly. |
+| `unsupported` | `unsupported_instruction`, `unsupported_shape`, `unsupported_parameter`, `unsupported_relationship` | The text is outside the vocabulary. Rephrase it with the words above, or build a `GeometryDocument` directly. |
 | `invalid` | `empty_input`, `missing_parameter`, `conflicting_parameter`, `invalid_dimension`, `missing_unit`, `invalid_unit`, `invalid_name`, `duplicate_name`, `unknown_reference`, `ambiguous_reference`, `consumed_reference`, `no_geometry`, `invalid_specification` | The instruction was understood but cannot be built as asked. `invalid_specification` means `compile_geometry` rejected the document (for example a dimension above `CompilerLimits.max_length`); its diagnostics are in `compiler_diagnostics`. |
 | `limit` | `limit_exceeded` | More than `InstructionLimits` allows (20,000 characters, 500 statements, 200 objects by default). |
 
 ### Determinism and limits
 
-The same text and options always give the same result, and the plan compiled from it has the same digest on every platform: parsing uses no randomness, no clock and no floating-point function beyond exact unit factors and the degree-to-radian multiplication. Parsing is one linear pass over the text. A Boolean needs a `mesh_boolean` kernel at generation time, as everywhere in the SDK, for example the local `TrimeshManifoldKernel` (the `geometry-mesh` extra); without one it fails with `kernel_unavailable`. Not supported: absolute positions ("move it to ..."), positions relative to other objects ("on top of"), hollow boxes, fillets, holes as features, patterns, and every shape not listed above.
+The same text and options always give the same result, and the plan compiled from it has the same digest on every platform: parsing uses no randomness, no clock and no floating-point function beyond exact unit factors and the degree-to-radian multiplication. Parsing is one linear pass over the text. A Boolean needs a `mesh_boolean` kernel at generation time, as everywhere in the SDK, for example the local `TrimeshManifoldKernel` (the `geometry-mesh` extra); without one it fails with `kernel_unavailable`. Not supported: absolute positions ("move it to ..."), hollow boxes, fillets, holes as features, patterns, and every shape not listed above. Positions relative to other objects are supported with the relationships of [Spatial composition](#spatial-composition) only.
+
+## Spatial composition
+
+Several named objects can be positioned relative to one another by the bounds of their actual geometry: `place post on top of base centered`. Each placement is a `PlaceNode` in the `GeometryDocument` (`op` `place`), so it is compiled, ordered, executed, verified and exported like every other operation, and it runs entirely locally with no engine beyond the built-in transform kernel. This is deterministic composition with a fixed vocabulary, not design interpretation: the SDK does not infer what an assembly should look like, does not choose positions for you, and rejects relationships it does not define.
+
+```python
+from shapein3d.compiler import AxisPlacement, BoxNode, CylinderNode, GeometryDocument, OutputSelection, PlaceNode, PlacementMode, compile_geometry
+from shapein3d.executor import execute_plan
+from shapein3d.instructions import InstructionErrorCode, parse_instructions
+from shapein3d.workflows import generate_from_instructions
+
+text = (
+    "Create a box with length 100 mm, width 60 mm and height 10 mm named base. "
+    "Create a cylinder with radius 5 mm and height 30 mm named post. "
+    "Place post on top of base centered. "
+    "Create another 10 mm cube named cap. Place cap on post centered. "
+    "Create a 20 mm cube named spacer. Place spacer 5 mm to the right of base."
+)
+assembly = generate_from_instructions(text)
+assert assembly.ok and all(o.verification.verified for o in assembly.generation.outputs)
+bounds = {o.name: o.mesh.bounds for o in assembly.generation.execution.outputs}
+assert bounds["post"].min_corner.z == bounds["base"].max_corner.z == 5.0  # resting on the base's top
+assert bounds["cap"].min_corner.z == bounds["post"].max_corner.z == 35.0
+assert bounds["spacer"].min_corner.x - bounds["base"].max_corner.x == 5.0  # a 5 mm gap
+(placed,) = [s for s in assembly.interpretation.statements if s.object == "post" and s.action.value == "place"]
+assert placed.reference == "base" and [(r.axis, r.mode.value) for r in placed.placement] == [("x", "center"), ("y", "center"), ("z", "after")]
+
+# The same placement, written as IR: the translation is computed when the plan executes.
+document = GeometryDocument.create(
+    nodes=[
+        BoxNode(id="base", size_x=100, size_y=60, size_z=10),
+        CylinderNode(id="post", radius=5, height=30),
+        PlaceNode(id="post.on_base", input="post", reference="base", axes=(
+            AxisPlacement(axis="z", mode=PlacementMode.AFTER),
+            AxisPlacement(axis="x", mode=PlacementMode.CENTER),
+            AxisPlacement(axis="y", mode=PlacementMode.CENTER),
+        )),
+    ],
+    outputs=[OutputSelection(name="base", node="base"), OutputSelection(name="post", node="post.on_base")],
+)
+executed = execute_plan(compile_geometry(document).plan_or_raise()).raise_for_errors()
+record = next(step for step in executed.provenance.steps if step.op == "place")
+assert (record.offset.x, record.offset.y, record.offset.z) == (0.0, 0.0, 20.0)  # provenance keeps the translation
+
+# Relationships outside the vocabulary are reported, never approximated.
+rejected = parse_instructions("a 20 mm cube named desk. a 5 mm cube named lamp. place lamp next to desk")
+assert rejected.diagnostics[0].code is InstructionErrorCode.UNSUPPORTED_RELATIONSHIP
+```
+
+### Semantics
+
+Every placement moves one object (the *subject*) relative to another (the *reference*), measured on the axis-aligned bounding boxes of both objects' executed meshes in world space, after every earlier statement or node: existing translations, rotations, scales and Booleans are included. With the subject's bounds `[s0, s1]` and the reference's `[r0, r1]` on an axis and a distance `d`:
+
+| Relationship | Axis | Rule (`PlacementMode`) | Result |
+|---|---|---|---|
+| `right of`, `to the right of` | X | `after` | `s0 = r1 + d` |
+| `left of`, `to the left of` | X | `before` | `s1 = r0 - d` |
+| `in front of` | Y (forward) | `after` | `s0 = r1 + d` |
+| `behind` | Y | `before` | `s1 = r0 - d` |
+| `above` | Z (up) | `after` | `s0 = r1 + d` |
+| `below` | Z | `before` | `s1 = r0 - d` |
+| `on top of`, `on`, `onto`, `atop` | Z | `after`, touching | `s0 = r1` |
+| `under`, `underneath`, `beneath` | Z | `before`, touching | `s1 = r0` |
+| `centered`, `centred` | the axes the statement does not otherwise set, or `along x`, `on the x and y axes` | `center` | `(s0 + s1) / 2 = (r0 + r1) / 2` |
+| `center S on R` | X, Y (or the axes named) and Z on top | `center`, `after` | centred, resting on top |
+| `center S in R`, `center S with R` | X, Y, Z (or the axes named) | `center` | centres coincide |
+| `align S with R along <axes>` | the axes named | `center` | centres coincide |
+| `align S with the <side> of R` | left/right X, back/front Y, bottom/top Z | `min` or `max` | that side flush |
+
+- Only the subject moves, and only along the axes the statement sets; the others keep their position. The reference does not move and is not consumed.
+- The distance is the gap between the facing sides. It is zero by default, never negative (overlap is rejected), and is written before the relationship (`5 mm to the right of base`) or after it (`above base with a gap of 10 mm`, `with a 10 mm gap`), in any length unit; it is converted exactly to the document unit. Touching relationships take no gap.
+- One statement places against one reference object and sets each axis at most once. A later statement overrides the axes it sets, so placements chain: `place post on base. place cap on post. place cap 2 mm to the right of post`.
+- A placement uses the reference as it is at that statement. Moving the reference later does not move what was placed against it.
+- For a document built directly, `PlaceNode` takes one to three `AxisPlacement` rules (`axis`, `mode`, `distance`; for `center`, `min` and `max` the distance is a signed offset). The compiler checks the references, reports cycles (`circular_dependency`), and bounds every distance by `CompilerLimits.max_length`. The executor computes each translation exactly with rational arithmetic and rounds it once, records it as `StepRecord.offset`, and reports a translation that does not fit a float as `invalid_parameter`.
+
+### Bounding boxes, not contact
+
+A placement is a relation between axis-aligned bounding boxes. `on top of` guarantees that the subject's lowest point is at the height of the reference's highest point, not that the two surfaces touch: a cube on a sphere or a cone touches it at one point only, and a small object placed on top of a tube may sit over its hole. The boxes of rotated objects are the axis-aligned boxes of the rotated meshes, which are larger than the objects (a 2 mm cube turned 45 degrees about Z is 2.83 mm wide). Curved shapes are measured on their tessellated mesh, which lies inside the ideal surface by up to `r (1 - cos(pi / n))`. Objects are never moved apart automatically, so two placements can overlap. Nothing here simulates physics, checks collisions, analyses strength or load, or judges whether an assembly can be manufactured.
+
+### Not supported
+
+Proximity and containment words (`next to`, `beside`, `near`, `inside`, `around`, `between`, `against`, `over`) give `unsupported_relationship`. Relationships to two objects in one statement, oriented bounding boxes, surface contact, absolute positions and automatic layout are not supported. Free-form design descriptions, images and multi-view reconstruction are separate milestones (M012B, M012B-T02).
 
 ## Installation
 

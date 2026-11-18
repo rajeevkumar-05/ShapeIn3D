@@ -4,8 +4,8 @@ The SDK's results fall into three groups (see ``scripts/determinism_report.py``,
 
 1. Bit-exact on every platform. Results that use only IEEE 754 basic operations, exact rational
    arithmetic, ``math.fsum``, float ``repr`` and ``struct``: box tessellation, translation and scaling,
-   unit conversion, the canonical mesh digest, plan compilation, exporters, readers and measurements.
-   ``ExactResultTests`` pins their SHA-256 digests; the same values must come out on Windows and Linux.
+   unit conversion, the canonical mesh digest, plan compilation, exporters, readers and measurements, and
+   spatial composition of boxes from text (parse, place, execute). ``ExactResultTests`` pins their SHA-256 digests; the same values must come out on Windows and Linux.
 2. Bounded. Sphere and cylinder tessellation and rotations call ``math.sin`` and ``math.cos``, which
    CPython takes from the platform's C library, so their last bit may differ between platforms. Their
    digests are NOT pinned. ``LibmBoundTests`` checks them against a reference computed with ``decimal``
@@ -56,6 +56,12 @@ REPORT = load_report_module()
 # Computed on Windows x64 (Python 3.12.10). They must be identical on every platform: a difference is a
 # determinism bug to investigate, not a value to update.
 PINNED_EXACT = {
+    "assembly.base.mesh_digest": "4f9705c3d631b77407989669ecf0903e92b1230a8b760277eda65fd183224f26",
+    "assembly.block_1.mesh_digest": "4f2368ca4632d845211cde5f98fa04b47188b950fc8da2cb08976b3d99fc381e",
+    "assembly.document": "e94fc4741784e76beb3ad6f1ac5555b2c870bef5ac9c486ed0cf397a674f90bf",
+    "assembly.offsets": "-3.3000000000000003 1.0999999999999999 5.8 21.45 0.0 0.0 0.0 9.075 -4.699999999999999",
+    "assembly.part.mesh_digest": "2c0e20b73fdaf3bc054b516f6d9cd3d104e3e2878bbef9f392d23be1662aa652",
+    "assembly.plan.digest": "03597551d3989eae2f5275b26b052d61f32732894878d0705af670d6a09b510e",
     "box.in_inches.mesh_digest": "2c643a89e682c7f946bf18914bcefd2a3a926aeaf1eb90eeb9bfed29ecfe0593",
     "box.mesh_digest": "588013cb0c5757d51b615c6213058fbcdf4f29d33ff8609712322e12b196f239",
     "curved_plan.digest": "ec14eb26e261aba9fd4e29ba6b45766b5dd76a8d55610d2cc9025fcde26398cc",

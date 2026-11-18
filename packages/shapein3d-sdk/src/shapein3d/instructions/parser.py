@@ -29,12 +29,36 @@ union (``union``, ``combine``, ``join``, ``unite``, ``fuse``)
     ``combine base and pin`` (the result keeps the first name, or ``named <name>``).
 intersect
     ``intersect the box with the sphere``.
+place (``place``, ``put``, ``position``)
+    ``place post on top of base centered``, ``place the cylinder 10 mm to the right of the box``,
+    ``place support above base with a gap of 10 mm``, ``put lid on box centered along x``. Relationships
+    (``RELATIONSHIPS``): right of (+X), left of, in front of (+Y), behind, above (+Z), below, and the
+    touching on top of / on / onto / atop and under / underneath / beneath, which take no gap. A distance
+    before a relationship, or ``with a gap of D``, is the gap between the facing sides (zero by default,
+    never negative). ``centered`` centres on every axis the statement does not otherwise set, or on the
+    axes named (``centered along x``). Every relationship of one statement names the same object.
+    ``place a ...``, ``place 10 mm ...`` and a ``place`` statement without a relationship word still
+    create an object.
+center (``center``, ``centre``)
+    ``center component on base`` rests it on top and centres it on X and Y (or on the axes named:
+    ``center component on base along x``); ``center hole in block`` and ``center a with b`` centre it on
+    X, Y and Z (or on the axes named).
+align
+    ``align a with b along x and y`` centres on those axes; ``align lid with the top of box`` and
+    ``align a with the left and back of b`` make those sides flush (left, right, back, front, bottom, top).
+
+A placement moves only the named object, only along the axes it sets, so that its axis-aligned bounding box
+stands in the stated relation to the other object's bounding box, both measured on the executed geometry
+after every earlier statement (``PlaceNode``). It uses the other object as it is at that statement: moving
+that object later does not move what was placed against it. It is a bounding-box relation: it does not
+detect collisions, find surface contact or check physical feasibility.
 default unit
     ``units: mm``, ``use inches``, ``all dimensions in cm``: values that follow without a unit use it.
 
 Objects are named with ``named <name>`` or ``called <name>``; otherwise they get the shape and a number
-(``box_1``). Later statements refer to an object by its name, by ``the <shape>`` when exactly one live object
-has that shape, or by ``it`` (the object of the previous statement). An object used as an extra operand of
+(``box_1``); ``another`` may stand for the article. Later statements refer to an object by its name, by ``the
+<shape>`` when exactly one live object has that shape, or by ``it`` (the object of the previous statement). An
+object used as an extra operand of
 a Boolean is consumed and cannot be referred to again.
 
 Shapes and dimensions
@@ -68,6 +92,7 @@ from typing import NoReturn
 from pydantic import Field
 
 from shapein3d.compiler import (
+    AxisPlacement,
     BooleanNode,
     BooleanOperation,
     BoxNode,
@@ -77,6 +102,8 @@ from shapein3d.compiler import (
     GeometryDocument,
     GeometryNode,
     OutputSelection,
+    PlaceNode,
+    PlacementMode,
     RotateNode,
     ScaleNode,
     SourceAnnotation,
@@ -219,6 +246,57 @@ SCALE_VERBS = frozenset({"scale", "resize"})
 SUBTRACT_VERBS = frozenset({"subtract", "cut", "remove"})
 UNION_VERBS = frozenset({"union", "combine", "join", "unite", "fuse"})
 INTERSECT_VERBS = frozenset({"intersect"})
+PLACE_VERBS = frozenset({"place", "put", "position"})
+CENTER_VERBS = frozenset({"center", "centre"})
+ALIGN_VERBS = frozenset({"align"})
+
+RELATIONSHIPS: tuple[tuple[tuple[str, ...], tuple[str, PlacementMode, bool]], ...] = (
+    (("to", "the", "right", "of"), ("x", PlacementMode.AFTER, False)),
+    (("to", "the", "left", "of"), ("x", PlacementMode.BEFORE, False)),
+    (("right", "of"), ("x", PlacementMode.AFTER, False)),
+    (("left", "of"), ("x", PlacementMode.BEFORE, False)),
+    (("in", "front", "of"), ("y", PlacementMode.AFTER, False)),
+    (("behind",), ("y", PlacementMode.BEFORE, False)),
+    (("above",), ("z", PlacementMode.AFTER, False)),
+    (("below",), ("z", PlacementMode.BEFORE, False)),
+    (("on", "top", "of"), ("z", PlacementMode.AFTER, True)),
+    (("on",), ("z", PlacementMode.AFTER, True)),
+    (("onto",), ("z", PlacementMode.AFTER, True)),
+    (("atop",), ("z", PlacementMode.AFTER, True)),
+    (("underneath",), ("z", PlacementMode.BEFORE, True)),
+    (("beneath",), ("z", PlacementMode.BEFORE, True)),
+    (("under",), ("z", PlacementMode.BEFORE, True)),
+)
+"""Relationship phrases, longest first: (axis, mode, contact). A contact relationship has gap zero and takes none.
+
+In the SDK frame: right is +X, in front is +Y (forward), above is +Z. ``after`` puts the moved object's minimum
+at the reference's maximum plus the gap, ``before`` its maximum at the reference's minimum minus the gap."""
+
+SIDES = MappingProxyType(
+    {
+        "left": ("x", PlacementMode.MIN), "right": ("x", PlacementMode.MAX),
+        "back": ("y", PlacementMode.MIN), "front": ("y", PlacementMode.MAX),
+        "bottom": ("z", PlacementMode.MIN), "top": ("z", PlacementMode.MAX),
+    }
+)  # fmt: skip
+"""Sides for ``align <object> with the <side> of <object>``: which bound is made flush."""
+
+UNSUPPORTED_RELATIONSHIPS = frozenset(
+    {
+        "next", "beside", "besides", "near", "nearby", "inside", "within", "around", "between", "against", "over",
+        "across", "outside", "adjacent", "touching", "opposite", "facing", "alongside", "among", "surrounding",
+    }
+)  # fmt: skip
+"""Relationship words that are recognised but not supported, so they get ``unsupported_relationship``."""
+
+_CENTERED = frozenset({"centered", "centred"})
+_RELATION_WORDS = (
+    frozenset(words[0] for words, _ in RELATIONSHIPS if words[0] not in ("to", "in")) | {"right", "left", "front"} | _CENTERED | UNSUPPORTED_RELATIONSHIPS
+)
+"""Words that make a ``place`` statement a placement rather than a creation. No valid creation contains one
+outside its name (``in`` is not one of them: it is also the inch)."""
+
+_SIDE_NOUNS = frozenset({"side", "sides", "face", "faces", "edge", "edges", "surface", "surfaces"})
 _ARTICLES = frozenset({"a", "an", "one"})
 _CONNECTORS = frozenset({"and", "with", "of", "the", "a", "an", "is", "are", "measuring", "dimensions", "size", "has", "having"})
 _UNIT_STATEMENT_WORDS = frozenset({"units", "unit", "use", "all", "dimensions", "lengths", "values", "are", "in", "is", "the", "default", "set", "to"})
@@ -249,6 +327,7 @@ class InstructionAction(StrEnum):
     SUBTRACT = "subtract"
     UNION = "union"
     INTERSECT = "intersect"
+    PLACE = "place"
     SET_UNIT = "set_unit"
 
 
@@ -273,6 +352,8 @@ class InterpretedStatement(ContractModel):
     operands: tuple[str, ...] = Field(default=(), description="The objects a Boolean combines, in order.")
     axis: str | None = Field(default=None, description="The rotation axis: 'x', 'y' or 'z'.")
     unit: LengthUnit | None = Field(default=None, description="The default unit a unit statement sets.")
+    reference: str | None = Field(default=None, description="For a placement, the object it is measured against.")
+    placement: tuple[AxisPlacement, ...] = Field(default=(), description="For a placement, its rules in x, y, z order, distances in the document's unit.")
     values: tuple[InterpretedValue, ...] = Field(default=(), description="The values read, in a fixed order.")
     node_id: str | None = Field(default=None, description="The id of the document node the statement produced.")
 
@@ -384,7 +465,7 @@ class _Cursor:
     def done(self) -> bool:
         return self.i >= len(self.tokens)
 
-    def match_words(self, phrases: tuple[tuple[tuple[str, ...], str], ...]) -> tuple[str, Token, Token] | None:
+    def match_words[M](self, phrases: tuple[tuple[tuple[str, ...], M], ...]) -> tuple[M, Token, Token] | None:
         """The longest phrase at the cursor: (meaning, first token, last token), consuming it."""
         for words, meaning in phrases:
             if all(self.word(k) == w for k, w in enumerate(words)):
@@ -526,6 +607,8 @@ class _Parser:
             token = cur.peek()
             if token is None:
                 cur.fail(_E.MISSING_PARAMETER, "name the object after 'the'")
+        if token.kind == WORD and token.text in self.state.failed and token.text not in self.state.live:
+            raise _Skip  # the name of an object whose creation failed (possibly a reserved word): already reported
         if token.kind == WORD and token.text not in self.state.live:
             # A shape word ("the box", or just "box") refers to the one live object of that shape. Shape
             # words are reserved, so they are never object names.
@@ -570,11 +653,19 @@ class _Parser:
                 cur.take()
                 handler(cur)
                 return
+        placement: dict[frozenset[str], Callable[[_Cursor], None]] = {PLACE_VERBS: self.place, CENTER_VERBS: self.center, ALIGN_VERBS: self.align}
+        for verbs, handler in placement.items():
+            if first in verbs and self.is_placement(cur):
+                cur.take()
+                if cur.done():
+                    cur.fail(_E.MISSING_PARAMETER, "name the object to place, for example 'place post on top of base'", cur.tokens[0])
+                handler(cur)
+                return
         if first in CREATE_VERBS:
             cur.take()
             self.create(cur)
             return
-        if first in _ARTICLES or cur.number_ahead():
+        if first in _ARTICLES or first == "another" or cur.number_ahead():
             self.create(cur)
             return
         if first is not None and any(first == words[0] for words, _ in SHAPE_WORDS):
@@ -585,7 +676,7 @@ class _Parser:
             return
         if first in UNSUPPORTED_SHAPES:
             cur.fail(_E.UNSUPPORTED_SHAPE, f"'{first}' is not a supported shape; supported: {', '.join(SHAPES)}")
-        cur.fail(_E.UNSUPPORTED_INSTRUCTION, "a statement starts with create, move, rotate, scale, subtract, combine, intersect or units", cur.peek())
+        cur.fail(_E.UNSUPPORTED_INSTRUCTION, "a statement starts with create, move, rotate, scale, place, center, align, subtract, combine, intersect or units", cur.peek())
 
     def record(self, cur: _Cursor, **fields: object) -> None:
         self.interpreted.append(
@@ -622,7 +713,7 @@ class _Parser:
             raise
 
     def _create(self, cur: _Cursor) -> None:
-        if cur.word() in _ARTICLES:
+        if cur.word() in _ARTICLES or cur.word() == "another":  # "another" is an article here only; it stays a valid name
             cur.take()
         lengths: dict[str, _Length] = {}
         tokens_of: dict[str, tuple[Token, Token]] = {}
@@ -686,6 +777,8 @@ class _Parser:
                 cur.fail(_E.UNSUPPORTED_INSTRUCTION, "a unit must follow a number", token)
             if word is not None and any(word == words[0] for words, _ in SHAPE_WORDS):
                 cur.fail(_E.UNSUPPORTED_INSTRUCTION, "create one object per statement", token)
+            if word is not None and word in _RELATION_WORDS:
+                cur.fail(_E.UNSUPPORTED_INSTRUCTION, "create the object first, then place it in another statement: 'a 10 mm cube named c. place c on top of base'", token)
             cur.fail(_E.UNSUPPORTED_PARAMETER if word is not None else _E.UNSUPPORTED_INSTRUCTION,
                      f"the parameters of a {shape} are: {self.describe(shape)}", token)  # fmt: skip
         self.check_required(cur, shape, lengths, shape_first, shape_last)
@@ -822,7 +915,7 @@ class _Parser:
     # transforms -----------------------------------------------------------------------------------
 
     def transformed(self, cur: _Cursor, name: str, action: InstructionAction, make: Callable[[str, str], GeometryNode],
-                    values: tuple[InterpretedValue, ...], axis: str | None = None) -> None:  # fmt: skip
+                    values: tuple[InterpretedValue, ...], axis: str | None = None, **extra: object) -> None:  # fmt: skip
         target = self.state.live[name]
         target.steps += 1
         node_id = f"{name}.{action.value}{target.steps}"
@@ -830,7 +923,7 @@ class _Parser:
         self.state.nodes.append(node)
         target.node = node_id
         self.state.last, self.state.last_failed = name, False
-        self.record(cur, action=action, object=name, values=values, node_id=node_id, axis=axis)
+        self.record(cur, action=action, object=name, values=values, node_id=node_id, axis=axis, **extra)
 
     def axis_word(self, cur: _Cursor) -> tuple[int, Token] | None:
         word = cur.word()
@@ -1051,6 +1144,275 @@ class _Parser:
             lambda node_id, source: ScaleNode(id=node_id, input=source, factor_x=fx, factor_y=fy, factor_z=fz),
             values,
         )  # fmt: skip
+
+    # placement ----------------------------------------------------------------------------------------
+
+    def is_placement(self, cur: _Cursor) -> bool:
+        """Whether a ``place`` statement positions an object rather than creating one.
+
+        ``place a ...``, ``place 10 mm ...`` and a statement with no relationship word (outside its name)
+        create, as before placement existed. ``put`` and ``position`` always place.
+        """
+        if cur.word() != "place":
+            return True
+        following = cur.word(1)
+        if following in _ARTICLES or following == "another" or cur.number_ahead(1) or cur.peek(1) is None:
+            return False
+        state = self.state
+        if following in ("it", "the") or following in state.live or following in state.consumed or following in state.failed:
+            return True  # an object, never a shape word: shape words are reserved, and a creation takes no "the"
+        names = {k + 1 for k, t in enumerate(cur.tokens) if t.kind == WORD and t.text in ("named", "called")}
+        return any(t.kind == WORD and t.text in _RELATION_WORDS and k not in names for k, t in enumerate(cur.tokens))
+
+    def placement_axes(self, cur: _Cursor) -> list[tuple[str, Token]] | None:
+        """``along x``, ``on the x and y axes``, ``in z``: the axes, consuming them; None if none follow."""
+        start = cur.i
+        if cur.word() not in ("along", "on", "in"):
+            return None
+        cur.take()
+        if cur.word() == "the":
+            cur.take()
+        found: list[tuple[str, Token]] = []
+        while True:
+            token = cur.peek()
+            match = self.axis_word(cur)
+            if match is None or token is None:
+                break
+            found.append(("xyz"[match[0]], token))
+            if cur.word() == "axes":
+                cur.take()
+            if cur.word() == "and" or cur.symbol() == ",":
+                if self.axis_ahead(cur, 1):
+                    cur.take()
+                    continue
+            break
+        if not found:
+            cur.i = start
+            return None
+        seen = [axis for axis, _ in found]
+        if len(set(seen)) != len(seen):
+            cur.fail(_E.CONFLICTING_PARAMETER, "an axis is named twice", found[0][1], found[-1][1])
+        return found
+
+    def axis_ahead(self, cur: _Cursor, offset: int) -> bool:
+        word = cur.word(offset)
+        if word == "the":
+            word = cur.word(offset + 1)
+        return word is not None and word in AXES
+
+    def placement_reference(self, cur: _Cursor, subject: str, current: tuple[str, Token] | None, what: str) -> tuple[str, Token]:
+        token = cur.peek()
+        if token is None:
+            cur.fail(_E.MISSING_PARAMETER, f"name the object after '{what}'", cur.tokens[-1])
+        name = self.reference(cur)
+        if name == subject:
+            cur.fail(_E.CONFLICTING_PARAMETER, f"'{name}' cannot be placed relative to itself", token, cur.tokens[cur.i - 1])
+        if current is not None and current[0] != name:
+            cur.fail(_E.CONFLICTING_PARAMETER, f"a statement places against one object; '{current[0]}' and '{name}' are two (use a second statement)", token, cur.tokens[cur.i - 1])
+        return name, token
+
+    def emit_placement(self, cur: _Cursor, subject: str, reference: str, rules: dict[str, tuple[PlacementMode, _Length | None]]) -> None:
+        unit = self.state.document_unit
+        placements: list[AxisPlacement] = []
+        values: list[InterpretedValue] = []
+        for axis in ("x", "y", "z"):
+            if axis not in rules:
+                continue
+            mode, length = rules[axis]
+            distance = 0.0
+            if length is not None:
+                distance = self.to_document(cur, length, f"the {axis} distance") + 0.0
+                values.append(InterpretedValue(name=f"gap_{axis}", value=distance, unit=unit, given=length.given))
+            placements.append(AxisPlacement(axis=axis, mode=mode, distance=distance))
+        reference_node = self.state.live[reference].node
+        rules_tuple = tuple(placements)
+        self.transformed(
+            cur, subject, InstructionAction.PLACE,
+            lambda node_id, source: PlaceNode(id=node_id, input=source, reference=reference_node, axes=rules_tuple),
+            tuple(values), reference=reference, placement=rules_tuple,
+        )  # fmt: skip
+
+    def centred_rules(self, cur: _Cursor, rules: dict[str, tuple[PlacementMode, _Length | None]], axes: list[tuple[str, Token]] | None,
+                      default: tuple[str, ...], token: Token) -> None:  # fmt: skip
+        if axes is None:
+            chosen = [a for a in default if a not in rules]
+            if not chosen:
+                cur.fail(_E.CONFLICTING_PARAMETER, "every axis is already set; there is nothing left to centre", token)
+        else:
+            chosen = [a for a, _ in axes]
+            for axis, axis_token in axes:
+                if axis in rules:
+                    cur.fail(_E.CONFLICTING_PARAMETER, f"the {axis} position is given twice", axis_token)
+        for axis in chosen:
+            rules[axis] = (PlacementMode.CENTER, None)
+
+    def unsupported_relationship(self, cur: _Cursor, token: Token) -> NoReturn:
+        supported = "right of, left of, in front of, behind, above, below, on top of, under, centered"
+        if token.kind == WORD:
+            cur.fail(_E.UNSUPPORTED_RELATIONSHIP, f"'{token.text}' is not a supported relationship; supported: {supported}", token)
+        cur.fail(_E.UNSUPPORTED_INSTRUCTION, f"expected a relationship: {supported}", token)
+
+    def place(self, cur: _Cursor) -> None:
+        if cur.word() in _ARTICLES or cur.word() == "another":
+            cur.fail(_E.UNSUPPORTED_INSTRUCTION, "create the object first, then place it: 'a 10 mm cube named c. place c on top of base'")
+        subject = self.reference(cur)
+        rules: dict[str, tuple[PlacementMode, _Length | None]] = {}
+        contact: set[str] = set()
+        reference: tuple[str, Token] | None = None
+        pending: tuple[_Length, Token] | None = None
+        gap: tuple[_Length, Token] | None = None
+        centred: tuple[Token, list[tuple[str, Token]] | None] | None = None
+        while not cur.done():
+            token = cur.peek()
+            assert token is not None
+            word = cur.word()
+            if word == "and" or cur.symbol() == ",":
+                cur.take()
+                continue
+            if cur.number_ahead():
+                if pending is not None:
+                    cur.fail(_E.CONFLICTING_PARAMETER, "two distances for one relationship", token)
+                pending = (self.length(cur, positive=False, what="the distance"), token)
+                continue
+            match = cur.match_words(RELATIONSHIPS)
+            if match is not None:
+                (axis, mode, touching), first, last = match
+                phrase = self.text[first.start : last.end]
+                if axis in rules:
+                    cur.fail(_E.CONFLICTING_PARAMETER, f"the {axis} position is given twice", first, last)
+                if touching and pending is not None:
+                    cur.fail(_E.CONFLICTING_PARAMETER, f"'{phrase}' means touching and takes no distance; use 'above' or 'below' with a gap", pending[1], last)
+                reference = self.placement_reference(cur, subject, reference, phrase)
+                rules[axis] = (mode, pending[0] if pending is not None else None)
+                if touching:
+                    contact.add(axis)
+                pending = None
+                continue
+            if word in _CENTERED:
+                if centred is not None:
+                    cur.fail(_E.CONFLICTING_PARAMETER, "'centered' is given twice", token)
+                cur.take()
+                centred = (token, self.placement_axes(cur))
+                continue
+            if word == "with":
+                if gap is not None:
+                    cur.fail(_E.CONFLICTING_PARAMETER, "the gap is given twice", token)
+                gap = (self.gap_phrase(cur), token)
+                continue
+            self.unsupported_relationship(cur, token)
+        if pending is not None:
+            cur.fail(_E.MISSING_PARAMETER, "a distance must come before a relationship, for example '5 mm to the right of base'", pending[1])
+        if reference is None:
+            cur.fail(_E.MISSING_PARAMETER, "say where to place it, for example 'on top of base' or '5 mm to the right of base'", cur.tokens[0], cur.tokens[-1])
+        if gap is not None:
+            free = [a for a in rules if a not in contact]
+            if not free:
+                cur.fail(_E.CONFLICTING_PARAMETER, "a touching relationship takes no gap; use 'above' or 'below' with a gap", gap[1])
+            if len(free) > 1:
+                cur.fail(_E.CONFLICTING_PARAMETER, "with two relationships, put each distance before its relationship", gap[1])
+            mode, given = rules[free[0]]
+            if given is not None:
+                cur.fail(_E.CONFLICTING_PARAMETER, "the distance is given twice", gap[1])
+            rules[free[0]] = (mode, gap[0])
+        for axis, (_, length) in rules.items():
+            if length is not None and length.value < 0:
+                cur.fail(_E.INVALID_DIMENSION, f"the {axis} gap must not be negative; overlapping placements are not supported", cur.tokens[0], cur.tokens[-1])
+        if centred is not None:
+            self.centred_rules(cur, rules, centred[1], ("x", "y", "z"), centred[0])
+        self.emit_placement(cur, subject, reference[0], rules)
+
+    def gap_phrase(self, cur: _Cursor) -> _Length:
+        """``with a gap of 10 mm``, ``with a 10 mm gap``, ``with gap 10 mm``: the gap."""
+        with_token = cur.take()
+        if cur.word() in ("a", "an"):
+            cur.take()
+        if cur.word() == "gap":
+            cur.take()
+            while cur.word() in ("of", "is") or cur.symbol() in ("=", ":"):
+                cur.take()
+            return self.length(cur, positive=False, what="the gap")
+        if cur.number_ahead():
+            length = self.length(cur, positive=False, what="the gap")
+            if cur.word() != "gap":
+                cur.fail(_E.UNSUPPORTED_INSTRUCTION, "write the gap as 'with a gap of 10 mm' or 'with a 10 mm gap'", with_token, cur.peek())
+            cur.take()
+            return length
+        cur.fail(_E.UNSUPPORTED_INSTRUCTION, "write the gap as 'with a gap of 10 mm' or 'with a 10 mm gap'", with_token, cur.peek())
+
+    def center(self, cur: _Cursor) -> None:
+        subject = self.reference(cur)
+        preposition = cur.peek()
+        if preposition is None or preposition.kind != WORD or preposition.text not in ("on", "onto", "in", "with"):
+            if preposition is not None and preposition.kind == WORD and preposition.text in UNSUPPORTED_RELATIONSHIPS:
+                self.unsupported_relationship(cur, preposition)
+            cur.fail(_E.MISSING_PARAMETER, "write 'center <object> on <object>' (resting on top) or 'center <object> in <object>'", preposition or cur.tokens[-1])
+        cur.take()
+        reference, _ = self.placement_reference(cur, subject, None, preposition.text)
+        axes = self.placement_axes(cur)
+        if not cur.done():
+            self.unsupported_relationship(cur, cur.peek())  # type: ignore[arg-type]
+        rules: dict[str, tuple[PlacementMode, _Length | None]] = {}
+        if preposition.text in ("on", "onto"):
+            rules["z"] = (PlacementMode.AFTER, None)  # resting on top
+            self.centred_rules(cur, rules, axes, ("x", "y"), preposition)
+        else:
+            self.centred_rules(cur, rules, axes, ("x", "y", "z"), preposition)
+        self.emit_placement(cur, subject, reference, rules)
+
+    def align(self, cur: _Cursor) -> None:
+        subject = self.reference(cur)
+        with_token = cur.peek()
+        if cur.word() not in ("with", "to"):
+            cur.fail(_E.MISSING_PARAMETER, "write 'align <object> with <object> along x' or 'align <object> with the left of <object>'", with_token or cur.tokens[-1])
+        cur.take()
+        rules: dict[str, tuple[PlacementMode, _Length | None]] = {}
+        sides = self.side_list(cur)
+        if sides is not None:
+            for side, token in sides:
+                axis, mode = SIDES[side]
+                if axis in rules:
+                    cur.fail(_E.CONFLICTING_PARAMETER, f"two sides on the {axis} axis", token)
+                rules[axis] = (mode, None)
+            of_token = cur.take()  # side_list checked that 'of' follows
+            reference, _ = self.placement_reference(cur, subject, None, of_token.text)
+            if not cur.done():
+                self.unsupported_relationship(cur, cur.peek())  # type: ignore[arg-type]
+            self.emit_placement(cur, subject, reference, rules)
+            return
+        reference, _ = self.placement_reference(cur, subject, None, "with")
+        axes = self.placement_axes(cur)
+        if axes is None:
+            if cur.done():
+                cur.fail(_E.MISSING_PARAMETER, "say which axes to align, for example 'along x' or 'along x and y'", cur.tokens[0], cur.tokens[-1])
+            self.unsupported_relationship(cur, cur.peek())  # type: ignore[arg-type]
+        if not cur.done():
+            self.unsupported_relationship(cur, cur.peek())  # type: ignore[arg-type]
+        assert with_token is not None
+        self.centred_rules(cur, rules, axes, (), with_token)
+        self.emit_placement(cur, subject, reference, rules)
+
+    def side_list(self, cur: _Cursor) -> list[tuple[str, Token]] | None:
+        """``the left side and the bottom of``: the sides, consuming them up to ``of``; None if this is not a side list."""
+        j = 0
+        found: list[tuple[str, Token]] = []
+        while True:
+            if cur.word(j) == "the":
+                j += 1
+            word, token = cur.word(j), cur.peek(j)
+            if word is None or word not in SIDES or token is None:
+                return None
+            found.append((word, token))
+            j += 1
+            if cur.word(j) in _SIDE_NOUNS:
+                j += 1
+            if cur.word(j) == "and" or cur.symbol(j) == ",":
+                j += 1
+                continue
+            break
+        if cur.word(j) != "of":
+            return None
+        cur.i += j
+        return found
 
     # Booleans ---------------------------------------------------------------------------------------
 

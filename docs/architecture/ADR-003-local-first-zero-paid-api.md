@@ -12,7 +12,7 @@ These must work with no credentials and no network:
 
 - installing the SDK and importing every module;
 - creating geometry: primitives, transforms, Booleans with a local kernel, the geometry IR, the compiler and the executor;
-- generating geometry from parameters (`GeometryDocument`, `GeometryGenerationWorkflow`) and from rule-based text instructions (`shapein3d.instructions`, `generate_from_instructions`);
+- generating geometry from parameters (`GeometryDocument`, `GeometryGenerationWorkflow`) and from rule-based text instructions (`shapein3d.instructions`, `generate_from_instructions`), including spatial composition of assemblies (`PlaceNode`, ADR-004);
 - mesh validation, topology and integrity analysis, simplification, repair and verification;
 - reading STL, OBJ and PLY, and writing STL, OBJ, PLY and GLB;
 - the test suite.

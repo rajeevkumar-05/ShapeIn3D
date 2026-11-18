@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Geometry grammar and IR guard",
+      "trigger": "PostFileSave",
+      "description": "When the instruction parser or the compiler IR is saved, run the tests that protect the text vocabulary, spatial composition and backward-compatible plan digests, and keep the README vocabulary in sync.",
+      "matcher": "packages[\\\\/]shapein3d-sdk[\\\\/]src[\\\\/]shapein3d[\\\\/](instructions|compiler)[\\\\/][^\\\\/]+\\.py$",
+      "action": {
+        "type": "agent",
+        "prompt": "A file of shapein3d.instructions or shapein3d.compiler was saved. Before finishing: (1) from packages/shapein3d-sdk run `python -W error::DeprecationWarning -m pytest -q -p no:cacheprovider tests/test_spatial_composition.py tests/test_instructions.py tests/test_readme_instructions.py tests/test_compiler_compatibility.py tests/test_cross_platform_determinism.py`; (2) if the vocabulary (SHAPES, RELATIONSHIPS, verbs, error codes) changed, update the README sections 'Text instructions' and 'Spatial composition' and .kiro/specs/m012b-t01-spatial-composition/design.md; (3) never change a pinned digest in test_compiler_compatibility.py or test_cross_platform_determinism.py to make a test pass: a changed digest of an existing document is a compatibility break to investigate. The parser must stay deterministic, local and free of eval, exec and dynamic imports (ADR-003, ADR-004)."
+      }
+    }
+  ]
+}

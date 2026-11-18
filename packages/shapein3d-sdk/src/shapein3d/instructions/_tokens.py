@@ -79,7 +79,8 @@ def tokenize(text: str) -> list[list[Token]]:
             i += 1
             continue
         if c.isascii() and c.isalpha():
-            if c in "xX" and i + 1 < n and (text[i + 1] in DIGITS or text[i + 1] == "."):
+            # "100x50" and "100x.5": the x is a dimension separator. "about x." ends a sentence: the x is a word.
+            if c in "xX" and i + 1 < n and (text[i + 1] in DIGITS or (text[i + 1] == "." and i + 2 < n and text[i + 2] in DIGITS)):
                 groups[-1].append(Token(SYMBOL, "x", i, i + 1))  # "100x50": the x is a dimension separator
                 i += 1
                 continue

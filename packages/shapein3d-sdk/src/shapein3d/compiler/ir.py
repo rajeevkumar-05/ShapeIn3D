@@ -62,6 +62,11 @@ Operations (``op``)
 ``boolean``
     ``union``, ``difference`` or ``intersection`` of two or more ``inputs``. A difference is the
     first input minus all the others. The order of inputs is kept as written.
+``place``
+    Moves ``input`` so that its axis-aligned bounds stand in the relation ``axes`` describes to the
+    bounds of ``reference``, both as executed at this point (after every transform before it). Only
+    ``input`` moves, and only along the axes that have a rule. See ``PlaceNode``. The relation is
+    between bounding boxes: it is not surface contact or collision detection.
 
 Every node may carry an ``annotation`` (a label and a source note) for people and tools. It never
 affects the plan's digest.
@@ -257,6 +262,85 @@ class BooleanNode(_Node):
     inputs: tuple[NodeId, ...] = Field(min_length=2, description="The nodes to combine, at least two, in order.")
 
 
+class PlacementMode(StrEnum):
+    """How a ``place`` rule positions the input's bounds against the reference's bounds on one axis.
+
+    ``s0``, ``s1`` are the input's minimum and maximum on the axis, ``r0``, ``r1`` the reference's, and ``d``
+    the rule's ``distance``.
+    """
+
+    AFTER = "after"
+    """On the reference's positive side: ``s0 = r1 + d``, with ``d`` a gap of at least zero."""
+
+    BEFORE = "before"
+    """On the reference's negative side: ``s1 = r0 - d``, with ``d`` a gap of at least zero."""
+
+    CENTER = "center"
+    """Centres coincide, shifted by ``d``: ``(s0 + s1) / 2 = (r0 + r1) / 2 + d``."""
+
+    MIN = "min"
+    """Minimum sides flush, shifted by ``d``: ``s0 = r0 + d``."""
+
+    MAX = "max"
+    """Maximum sides flush, shifted by ``d``: ``s1 = r1 + d``."""
+
+
+_AXES = ("x", "y", "z")
+
+
+class AxisPlacement(ContractModel):
+    """One rule of a ``place`` node: how the input is positioned on one axis."""
+
+    axis: Literal["x", "y", "z"] = Field(description="The axis of the SDK frame: x (right), y (forward) or z (up).")
+    mode: PlacementMode = Field(description="after, before, center, min or max. See PlacementMode.")
+    distance: _Finite = Field(
+        default=0.0,
+        description="In the document's unit. For after and before, the gap between facing sides: zero or more. For center, min and max, a signed offset.",
+    )
+
+    @field_validator("distance")
+    @classmethod
+    def _canonical_distance(cls, distance: float) -> float:
+        return _zero_is_positive(distance)
+
+    @model_validator(mode="after")
+    def _gap_is_not_negative(self) -> Self:
+        if self.mode in (PlacementMode.AFTER, PlacementMode.BEFORE) and self.distance < 0:
+            raise ValueError("a gap must not be negative")
+        return self
+
+
+class PlaceNode(_Node):
+    """Move the input so that its bounds stand in a given relation to the reference's bounds.
+
+    Both bounds are the axis-aligned bounds of the executed meshes in world space, after every transform
+    applied before this node, so a rotated or scaled object is placed by its actual extent. Each rule in
+    ``axes`` fixes the translation along its axis; an axis without a rule is unchanged. The reference is
+    not moved or consumed. This is a relation between bounding boxes: two objects whose boxes touch need
+    not touch, and nothing checks for collisions. The node is data only: the executor computes the
+    translation (``shapein3d.executor.placement_translation``) when the plan runs.
+    """
+
+    op: Literal["place"] = "place"
+    input: NodeId = Field(description="The node whose result is moved.")
+    reference: NodeId = Field(description="The node whose bounds the input is placed against. Not changed. Must differ from input.")
+    axes: tuple[AxisPlacement, ...] = Field(min_length=1, max_length=3, description="One rule per constrained axis, at most one per axis. Stored in x, y, z order.")
+
+    @field_validator("axes")
+    @classmethod
+    def _one_rule_per_axis(cls, axes: tuple[AxisPlacement, ...]) -> tuple[AxisPlacement, ...]:
+        names = [rule.axis for rule in axes]
+        if len(set(names)) != len(names):
+            raise ValueError("each axis may have at most one rule")
+        return tuple(sorted(axes, key=lambda rule: _AXES.index(rule.axis)))
+
+    @model_validator(mode="after")
+    def _not_relative_to_itself(self) -> Self:
+        if self.input == self.reference:
+            raise ValueError("a node cannot be placed relative to itself")
+        return self
+
+
 GeometryNode = Annotated[
     BoxNode
     | SphereNode
@@ -267,22 +351,25 @@ GeometryNode = Annotated[
     | TranslateNode
     | RotateNode
     | ScaleNode
-    | BooleanNode,
+    | BooleanNode
+    | PlaceNode,
     Field(discriminator="op"),
 ]
 """Any IR node, told apart by its ``op``."""
 
-OPERATIONS = ("box", "sphere", "cylinder", "cone", "tube", "geometry_ref", "translate", "rotate", "scale", "boolean")
-"""Every operation of IR version 1. ``cone`` and ``tube`` were added later, as an additive change: every
-document that was valid before is still valid and compiles to the same plan and digest."""
+OPERATIONS = ("box", "sphere", "cylinder", "cone", "tube", "geometry_ref", "translate", "rotate", "scale", "boolean", "place")
+"""Every operation of IR version 1. ``cone``, ``tube`` and ``place`` were added later, as additive changes:
+every document that was valid before is still valid and compiles to the same plan and digest."""
 
 
 def node_inputs(node: object) -> tuple[str, ...]:
-    """The ids a node consumes, in order: none for a primitive or reference."""
+    """The ids a node consumes, in order: none for a primitive or reference; input then reference for a placement."""
     if isinstance(node, BooleanNode):
         return node.inputs
     if isinstance(node, (TranslateNode, RotateNode, ScaleNode)):
         return (node.input,)
+    if isinstance(node, PlaceNode):
+        return (node.input, node.reference)
     return ()
 
 

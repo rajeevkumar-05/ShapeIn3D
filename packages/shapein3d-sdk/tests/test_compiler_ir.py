@@ -40,8 +40,9 @@ class ConstantTests(unittest.TestCase):
 
     def test_operations(self) -> None:
         # cone and tube were added by the local-first milestone, as an additive change to IR version 1.
+        # place was added by M012B-T01 (spatial composition), also additively, at the end.
         self.assertEqual(
-            OPERATIONS, ("box", "sphere", "cylinder", "cone", "tube", "geometry_ref", "translate", "rotate", "scale", "boolean")
+            OPERATIONS, ("box", "sphere", "cylinder", "cone", "tube", "geometry_ref", "translate", "rotate", "scale", "boolean", "place")
         )
 
     def test_boolean_operations_match_the_mesh_contract(self) -> None:

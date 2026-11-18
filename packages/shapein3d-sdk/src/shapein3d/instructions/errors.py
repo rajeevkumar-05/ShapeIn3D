@@ -4,8 +4,8 @@ Every problem is an ``InstructionDiagnostic`` with a stable ``code``. The ``cate
 kinds of failure that a caller must treat differently:
 
 ``unsupported``
-    The parser does not understand the text: a verb, shape, parameter or phrase outside its fixed
-    vocabulary. Rephrasing with the supported vocabulary (``INSTRUCTION_VOCABULARY``) can help.
+    The parser does not understand the text: a verb, shape, parameter, spatial relationship or phrase
+    outside its fixed vocabulary. Rephrasing with the supported vocabulary can help.
 ``invalid``
     The parser understood the instruction, but what it asks for is not a valid geometry specification:
     a missing or repeated parameter, a dimension that is not positive, a missing unit, a reference to an
@@ -42,6 +42,7 @@ class InstructionErrorCode(StrEnum):
     UNSUPPORTED_INSTRUCTION = "unsupported_instruction"
     UNSUPPORTED_SHAPE = "unsupported_shape"
     UNSUPPORTED_PARAMETER = "unsupported_parameter"
+    UNSUPPORTED_RELATIONSHIP = "unsupported_relationship"
     MISSING_PARAMETER = "missing_parameter"
     CONFLICTING_PARAMETER = "conflicting_parameter"
     INVALID_DIMENSION = "invalid_dimension"
@@ -66,6 +67,7 @@ CATEGORIES = MappingProxyType(
         InstructionErrorCode.UNSUPPORTED_INSTRUCTION: _U,
         InstructionErrorCode.UNSUPPORTED_SHAPE: _U,
         InstructionErrorCode.UNSUPPORTED_PARAMETER: _U,
+        InstructionErrorCode.UNSUPPORTED_RELATIONSHIP: _U,
         InstructionErrorCode.MISSING_PARAMETER: _I,
         InstructionErrorCode.CONFLICTING_PARAMETER: _I,
         InstructionErrorCode.INVALID_DIMENSION: _I,
@@ -89,6 +91,7 @@ MESSAGES = MappingProxyType(
         InstructionErrorCode.UNSUPPORTED_INSTRUCTION: "The instruction is not in the supported vocabulary.",
         InstructionErrorCode.UNSUPPORTED_SHAPE: "The shape is not supported.",
         InstructionErrorCode.UNSUPPORTED_PARAMETER: "The parameter is not supported for this shape or action.",
+        InstructionErrorCode.UNSUPPORTED_RELATIONSHIP: "The spatial relationship is not in the supported vocabulary.",
         InstructionErrorCode.MISSING_PARAMETER: "A required parameter is missing.",
         InstructionErrorCode.CONFLICTING_PARAMETER: "A parameter is given more than once or contradicts another.",
         InstructionErrorCode.INVALID_DIMENSION: "A dimension or factor is not valid.",

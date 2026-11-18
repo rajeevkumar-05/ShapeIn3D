@@ -11,7 +11,9 @@ Semantics
 ``box``, ``sphere``, ``cylinder``, ``cone`` and ``tube`` tessellate with the execution settings (``shapein3d.geometry.primitives``).
 ``translate``, ``rotate`` and ``scale`` build a ``Transform3D`` from the node (the matrix convention of
 ``shapein3d.contracts``) and apply it through a ``mesh_transform`` kernel: the first supplied kernel that
-declares it, otherwise the built-in ``DeterministicTransformKernel``. ``geometry_ref`` calls the
+declares it, otherwise the built-in ``DeterministicTransformKernel``. ``place`` reads the bounds of its
+two input meshes, computes the translation with ``placement_translation`` and applies it to the first input
+the same way; the second input is left as it is. ``geometry_ref`` calls the
 application's resolver. ``boolean`` folds left to right, ``((a op b) op c) ...``, so a difference is the
 first input minus all the others; it needs a supplied ``mesh_boolean`` kernel, and without one it is
 ``kernel_unavailable``. A Boolean is never approximated by anything else. Every operand is checked with
@@ -29,6 +31,7 @@ from shapein3d.compiler import (
     ConeNode,
     CylinderNode,
     GeometryRefNode,
+    PlaceNode,
     PlanStep,
     RotateNode,
     ScaleNode,
@@ -39,6 +42,7 @@ from shapein3d.compiler import (
 from shapein3d.contracts import Transform3D
 from shapein3d.executor._context import Failure, Outcome, Run
 from shapein3d.executor.diagnostics import ExecutionCode
+from shapein3d.executor.placement import placement_translation
 from shapein3d.geometry import (
     GeometryKernelError,
     KernelCapability,
@@ -131,6 +135,26 @@ def _transform(run: Run, step: PlanStep, inputs: tuple[Mesh3D, ...]) -> Outcome:
     except (ValueError, TypeError, ValidationError):
         raise Failure(ExecutionCode.INVALID_PARAMETER) from None
     (mesh,) = inputs
+    return _apply_transform(run, mesh, transform)
+
+
+def _place(run: Run, step: PlanStep, inputs: tuple[Mesh3D, ...]) -> Outcome:
+    node = step.node
+    assert isinstance(node, PlaceNode)
+    mesh, reference = inputs
+    subject_bounds, reference_bounds = mesh.bounds, reference.bounds
+    if subject_bounds is None or reference_bounds is None:  # an empty step result fails before this
+        raise Failure(ExecutionCode.EMPTY_RESULT)
+    try:
+        offset = placement_translation(node, subject_bounds, reference_bounds)
+        transform = Transform3D.from_translation(offset)
+    except (ValueError, TypeError, ValidationError):
+        raise Failure(ExecutionCode.INVALID_PARAMETER) from None
+    moved = _apply_transform(run, mesh, transform)
+    return Outcome(moved.mesh, kernel=moved.kernel, offset=offset)
+
+
+def _apply_transform(run: Run, mesh: Mesh3D, transform: Transform3D) -> Outcome:
     size = mesh.vertex_count + mesh.face_count
     run.check_size(mesh.vertex_count, mesh.face_count, work=2 * size)  # same size as the input
     info, kernel = run.require_kernel(KernelCapability.MESH_TRANSFORM)
@@ -209,6 +233,7 @@ OPERATION_TABLE: Mapping[str, Handler] = MappingProxyType(
         "rotate": _transform,
         "scale": _transform,
         "boolean": _boolean,
+        "place": _place,
     }
 )
 """Every operation the executor runs, and the one function that runs it. Keys equal ``compiler.OPERATIONS``."""
@@ -225,6 +250,7 @@ REQUIRED_CAPABILITY: Mapping[str, KernelCapability | None] = MappingProxyType(
         "rotate": KernelCapability.MESH_TRANSFORM,
         "scale": KernelCapability.MESH_TRANSFORM,
         "boolean": KernelCapability.MESH_BOOLEAN,
+        "place": KernelCapability.MESH_TRANSFORM,
     }
 )
 """The kernel capability each operation needs, checked before any geometry is built."""
