@@ -23,15 +23,35 @@ that order (``contains`` means the first component contains the second), sorted,
 never matters. All analyses of one call share the work budget of ``InterferenceLimits``.
 
 Units are never converted: two components in different units give ``indeterminate`` with reason
-``unit_mismatch``. Minimum clearance (a distance) is not measured; see ADR-005.
+``unit_mismatch``.
+
+Clearance (M014-T02, ADR-006)
+-----------------------------
+With ``AssemblySpec.clearance`` (a ``ClearanceRequirement``), each pair also gets a ``ClearanceMeasurement`` and a
+separate check with code ``assembly_clearance`` (see ``shapein3d.verification.clearance`` for the decision rules):
+
+| Clearance outcome | Status | Failure class / reason |
+|---|---|---|
+| ``satisfied`` | ``passed`` | |
+| ``violated`` | ``failed`` | ``execution_error`` |
+| ``undetermined`` | ``not_run`` | ``clearance_undetermined`` (``pair_limit`` for a pair not analysed); ``kernel_limit`` when a limit or ``numeric_range`` caused it |
+
+The interference check is unchanged, and ``touching_is_failure`` applies to it only. All distance measurements of one
+call share one ``ClearanceSession`` (its counted budgets, and each component's hierarchy). The report's ``outcome``
+covers both checks of every pair: ``failed`` if any failed, else ``incomplete`` if any is ``not_run`` or there is no
+pair, else ``verified``. An override must name existing components and, with explicit ``pairs``, a listed pair
+(``ValueError`` otherwise). Without a clearance requirement nothing of this exists, and every result and its
+serialization are those of M014-T01: the new fields are left out when they are None.
 """
 
 from collections.abc import Mapping, Sequence
+from typing import Any, Self
 
-from pydantic import Field, field_validator
+from pydantic import Field, SerializerFunctionWrapHandler, field_validator, model_serializer, model_validator
 
 from shapein3d.contracts import ContractModel
 from shapein3d.geometry import (
+    ClearanceSession,
     InterferenceAnalysis,
     InterferenceKind,
     InterferenceLimits,
@@ -39,6 +59,13 @@ from shapein3d.geometry import (
     InterferenceSession,
     IntegrityLimits,
     Mesh3D,
+)
+from shapein3d.verification.clearance import (
+    ClearanceMeasurement,
+    ClearanceOutcome,
+    ClearanceRequirement,
+    decide,
+    required_squared,
 )
 from shapein3d.verification.report import (
     CheckCode,
@@ -55,6 +82,20 @@ _KERNEL_LIMIT_REASONS = frozenset(
     {InterferenceReason.WORK_BUDGET, InterferenceReason.MEMORY_BUDGET, InterferenceReason.FACE_LIMIT,
      InterferenceReason.NUMERIC_RANGE, InterferenceReason.PAIR_LIMIT, InterferenceReason.SOLID_UNVERIFIED}
 )  # fmt: skip
+_DISTANCE_LIMIT_REASONS = frozenset(
+    {InterferenceReason.WORK_BUDGET, InterferenceReason.MEMORY_BUDGET, InterferenceReason.FACE_LIMIT, InterferenceReason.NUMERIC_RANGE}
+)
+_MEASURED_KINDS = frozenset({InterferenceKind.SEPARATE, InterferenceKind.CONTAINS, InterferenceKind.CONTAINED, InterferenceKind.INDETERMINATE})
+"""Kinds whose clearance needs (or, for containment, reports) a distance measurement."""
+
+
+def _without_none(data: Any, keys: tuple[str, ...]) -> Any:
+    """``data`` without the M014-T02 ``keys`` whose value is None, so M014-T01 output stays byte-identical."""
+    if isinstance(data, dict):
+        for key in keys:
+            if key in data and data[key] is None:
+                del data[key]
+    return data
 
 
 def _check_name(name: object) -> str:
@@ -71,6 +112,13 @@ class AssemblySpec(ContractModel):
     )
     touching_is_failure: bool = Field(default=False, strict=True, description="Whether touching components fail. Default: a warning.")
     limits: InterferenceLimits = Field(default_factory=InterferenceLimits, description="Bounds of the analyses; the work budgets are shared.")
+    clearance: ClearanceRequirement | None = Field(
+        default=None, description="The required clearance between surfaces. None: clearance is not checked (M014-T01 behaviour)."
+    )
+
+    @model_serializer(mode="wrap")
+    def _compatible(self, handler: SerializerFunctionWrapHandler) -> Any:
+        return _without_none(handler(self), ("clearance",))
 
     @field_validator("pairs")
     @classmethod
@@ -98,6 +146,22 @@ class AssemblyPairResult(ContractModel):
     second: str = Field(description="The second component.")
     analysis: InterferenceAnalysis | None = Field(default=None, description="The interference analysis; None if the pair was not analysed.")
     check: CheckResult = Field(description="The pair's result, code 'assembly_interference'.")
+    clearance: ClearanceMeasurement | None = Field(default=None, description="The clearance measurement; None without a clearance requirement.")
+    clearance_check: CheckResult | None = Field(
+        default=None, description="The pair's clearance result, code 'assembly_clearance'; None without a clearance requirement."
+    )
+
+    @model_serializer(mode="wrap")
+    def _compatible(self, handler: SerializerFunctionWrapHandler) -> Any:
+        return _without_none(handler(self), ("clearance", "clearance_check"))
+
+    @model_validator(mode="after")
+    def _consistent(self) -> Self:
+        if (self.clearance is None) != (self.clearance_check is None):
+            raise ValueError("clearance and clearance_check are given together")
+        if self.clearance_check is not None and self.clearance_check.code is not CheckCode.ASSEMBLY_CLEARANCE:
+            raise ValueError("clearance_check must have the code 'assembly_clearance'")
+        return self
 
     @property
     def kind(self) -> InterferenceKind:
@@ -120,6 +184,17 @@ class AssemblyVerificationReport(ContractModel):
     pairs: tuple[AssemblyPairResult, ...] = Field(description="One result per requested pair, sorted by (first, second).")
     analysed_pair_count: int = Field(strict=True, ge=0, description="Pairs that were analysed (including indeterminate analyses).")
     unanalysed_pair_count: int = Field(strict=True, ge=0, description="Pairs that were not analysed because of max_pairs.")
+    clearance: ClearanceRequirement | None = Field(default=None, description="The clearance requirement the pairs were checked against, if any.")
+
+    @model_serializer(mode="wrap")
+    def _compatible(self, handler: SerializerFunctionWrapHandler) -> Any:
+        return _without_none(handler(self), ("clearance",))
+
+    @model_validator(mode="after")
+    def _consistent(self) -> Self:
+        if any((p.clearance_check is None) != (self.clearance is None) for p in self.pairs):
+            raise ValueError("every pair has a clearance check exactly when the report has a clearance requirement")
+        return self
 
     def pair(self, first: str, second: str) -> AssemblyPairResult | None:
         """The result for the two components, in either order, or None."""
@@ -146,11 +221,22 @@ class AssemblyVerificationReport(ContractModel):
         return tuple(p for p in self.pairs if p.kind is InterferenceKind.TOUCHING)
 
     @property
+    def clearance_failed(self) -> tuple[AssemblyPairResult, ...]:
+        """Pairs whose clearance check failed (a proven violation)."""
+        return tuple(p for p in self.pairs if p.clearance_check is not None and p.clearance_check.status is CheckStatus.FAILED)
+
+    @property
+    def clearance_not_run(self) -> tuple[AssemblyPairResult, ...]:
+        """Pairs whose clearance could not be decided."""
+        return tuple(p for p in self.pairs if p.clearance_check is not None and p.clearance_check.status is CheckStatus.NOT_RUN)
+
+    @property
     def outcome(self) -> VerificationOutcome:
-        """'failed' if any pair failed, 'incomplete' if any is not_run (or there are no pairs), else 'verified'."""
-        if self.failed:
+        """Over both checks of every pair: 'failed' if any failed, 'incomplete' if any is not_run (or there are no
+        pairs), else 'verified'. Without a clearance requirement only the interference checks exist."""
+        if self.failed or self.clearance_failed:
             return VerificationOutcome.FAILED
-        if not self.pairs or self.not_run:
+        if not self.pairs or self.not_run or self.clearance_not_run:
             return VerificationOutcome.INCOMPLETE
         return VerificationOutcome.VERIFIED
 
@@ -177,6 +263,56 @@ def _pair_check(analysis: InterferenceAnalysis | None, touching_is_failure: bool
         failure_class = FailureClass.KERNEL_LIMIT if analysis.reason in _KERNEL_LIMIT_REASONS else None
         return check_result(code, CheckStatus.NOT_RUN, reason=NotRunReason.INTERFERENCE_INDETERMINATE, failure_class=failure_class)
     return check_result(code, CheckStatus.FAILED, count=max(contacts, 1), failure_class=FailureClass.EXECUTION_ERROR)
+
+
+def _clearance(
+    requirement: ClearanceRequirement,
+    names: tuple[str, str],
+    meshes: tuple[Mesh3D, Mesh3D],
+    analysis: InterferenceAnalysis | None,
+    session: ClearanceSession,
+) -> tuple[ClearanceMeasurement, CheckResult]:
+    """The clearance measurement and check of one pair (decision rules in ``shapein3d.verification.clearance``)."""
+    minimum, overridden = requirement.minimum_for(*names)
+    a, b = meshes
+    required = required_squared(minimum, requirement.unit, a.unit) if a.unit == b.unit else None
+    kind = analysis.kind if analysis is not None else InterferenceKind.INDETERMINATE
+    distance = None
+    if analysis is not None and required is not None and kind in _MEASURED_KINDS:
+        distance = session.measure(a, b)
+    outcome = decide(kind, distance, required)
+    measurement = ClearanceMeasurement(
+        required=minimum,
+        unit=requirement.unit,
+        overridden=overridden,
+        required_squared=required,
+        basis=kind,
+        distance=distance,
+        outcome=outcome,
+    )
+    code = CheckCode.ASSEMBLY_CLEARANCE
+    if outcome is ClearanceOutcome.SATISFIED:
+        return measurement, check_result(code, CheckStatus.PASSED)
+    if outcome is ClearanceOutcome.VIOLATED:
+        return measurement, check_result(code, CheckStatus.FAILED, count=1, failure_class=FailureClass.EXECUTION_ERROR)
+    if analysis is None:
+        check = check_result(code, CheckStatus.NOT_RUN, reason=NotRunReason.PAIR_LIMIT, failure_class=FailureClass.KERNEL_LIMIT)
+        return measurement, check
+    limited = (kind is InterferenceKind.INDETERMINATE and analysis.reason in _KERNEL_LIMIT_REASONS) or (
+        distance is not None and distance.reason in _DISTANCE_LIMIT_REASONS
+    )
+    failure_class = FailureClass.KERNEL_LIMIT if limited else None
+    return measurement, check_result(code, CheckStatus.NOT_RUN, reason=NotRunReason.CLEARANCE_UNDETERMINED, failure_class=failure_class)
+
+
+def _check_overrides(requirement: ClearanceRequirement, names: set[str], pairs: tuple[tuple[str, str], ...] | None) -> None:
+    unknown = sorted({n for o in requirement.overrides for n in o.pair} - names)
+    if unknown:
+        raise ValueError(f"the clearance overrides name components that do not exist: {unknown}")
+    if pairs is not None:
+        excluded = [o.pair for o in requirement.overrides if o.pair not in set(pairs)]
+        if excluded:
+            raise ValueError(f"the clearance overrides name pairs that are not checked: {excluded}")
 
 
 def verify_assembly(
@@ -219,6 +355,11 @@ def verify_assembly(
         if unknown:
             raise ValueError(f"the pairs name components that do not exist: {unknown}")
         requested = list(spec.pairs)
+    requirement = spec.clearance
+    clearance_session: ClearanceSession | None = None
+    if requirement is not None:
+        _check_overrides(requirement, set(meshes), spec.pairs)
+        clearance_session = ClearanceSession(requirement.limits)
     session = InterferenceSession(spec.limits, integrity_limits=integrity_limits)
     results: list[AssemblyPairResult] = []
     analysed = 0
@@ -227,11 +368,19 @@ def verify_assembly(
         if analysed < spec.limits.max_pairs:
             analysis = session.analyze(meshes[first], meshes[second])
             analysed += 1
-        results.append(AssemblyPairResult(first=first, second=second, analysis=analysis, check=_pair_check(analysis, spec.touching_is_failure)))
+        check = _pair_check(analysis, spec.touching_is_failure)
+        if requirement is None or clearance_session is None:
+            results.append(AssemblyPairResult(first=first, second=second, analysis=analysis, check=check))
+            continue
+        measurement, clearance_check = _clearance(requirement, (first, second), (meshes[first], meshes[second]), analysis, clearance_session)
+        results.append(
+            AssemblyPairResult(first=first, second=second, analysis=analysis, check=check, clearance=measurement, clearance_check=clearance_check)
+        )
     return AssemblyVerificationReport(
         components=tuple(names),
         touching_is_failure=spec.touching_is_failure,
         pairs=tuple(results),
         analysed_pair_count=analysed,
         unanalysed_pair_count=len(requested) - analysed,
+        clearance=requirement,
     )

@@ -1,0 +1,24 @@
+{
+  "generated_from": "1049ce2a984375dec540979d3b39fcb1b9b50738",
+  "model_dump_repr": "{'first': 'shell', 'second': 'spacer', 'analysis': None, 'check': {'code': <CheckCode.ASSEMBLY_INTERFERENCE: 'assembly_interference'>, 'status': <CheckStatus.NOT_RUN: 'not_run'>, 'severity': <CheckSeverity.ERROR: 'error'>, 'count': 0, 'reason': <NotRunReason.PAIR_LIMIT: 'pair_limit'>, 'failure_class': <FailureClass.KERNEL_LIMIT: 'kernel_limit'>, 'expected': None, 'actual': None, 'allowed_deviation': None, 'unit': None, 'message': 'The components do not occupy the same space: not run'}}",
+  "model_dump_json_mode": {
+    "first": "shell",
+    "second": "spacer",
+    "analysis": null,
+    "check": {
+      "code": "assembly_interference",
+      "status": "not_run",
+      "severity": "error",
+      "count": 0,
+      "reason": "pair_limit",
+      "failure_class": "kernel_limit",
+      "expected": null,
+      "actual": null,
+      "allowed_deviation": null,
+      "unit": null,
+      "message": "The components do not occupy the same space: not run"
+    }
+  },
+  "model_dump_json": "{\"first\":\"shell\",\"second\":\"spacer\",\"analysis\":null,\"check\":{\"code\":\"assembly_interference\",\"status\":\"not_run\",\"severity\":\"error\",\"count\":0,\"reason\":\"pair_limit\",\"failure_class\":\"kernel_limit\",\"expected\":null,\"actual\":null,\"allowed_deviation\":null,\"unit\":null,\"message\":\"The components do not occupy the same space: not run\"}}",
+  "validates": false
+}

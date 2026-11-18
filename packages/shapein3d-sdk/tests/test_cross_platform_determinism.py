@@ -79,6 +79,16 @@ PINNED_EXACT = {
     "exact_plan.part.stl_read_back": "71cdc6a1bd7089d3b3a6d4c4212b377fcb3f70cea6513c1c65cd4f1d715acb3e",
     "interference.kinds": "base/block_1=intersecting base/part=touching base/shelf=separate block_1/part=contains block_1/shelf=separate part/shelf=separate",
     "interference.report": "38fc3ce41a690ee0a6fdca3c0c6564fedc257d6ca15ce4deed0e4b7d80beb38d",
+    # M014-T02 (additive): the same assembly with a 2.5 mm clearance requirement and a 2.6 mm override for base/shelf.
+    "clearance.report": "a6d09e2bd9c58296ba10277b0ee1468438fb93296d209daecd0468280e0fa77a",
+    "clearance.summary": (
+        "base/block_1=intersecting:2.5:violated:- base/part=touching:2.5:violated:- "
+        "base/shelf=separate:2.6:violated:(25, 4)..(25, 4):28/117/7 "
+        "block_1/part=contains:2.5:violated:(1, 4)..(1, 4):31/144/7 "
+        "block_1/shelf=separate:2.5:satisfied:(125817491199152343153133164125225, 79228162514264337593543950336).."
+        "(125817491199152343153133164125225, 79228162514264337593543950336):14/45/7 "
+        "part/shelf=separate:2.5:satisfied:(34325, 16)..(34325, 16):20/45/16 outcome=failed"
+    ),
 }
 
 
@@ -96,6 +106,22 @@ class ExactResultTests(unittest.TestCase):
     def test_binary_ply_reads_back_to_the_identical_mesh(self) -> None:
         # Binary PLY stores doubles, so the read-back mesh has the same canonical digest as the exported one.
         self.assertEqual(PINNED_EXACT["exact_plan.part.ply_read_back"], PINNED_EXACT["exact_plan.part.mesh_digest"])
+
+    def test_the_clearance_report_does_not_depend_on_input_order_or_repetition(self) -> None:
+        first = REPORT.clearance_report()
+        reversed_ = REPORT.clearance_report(reverse=True)
+        again = REPORT.clearance_report()
+        self.assertEqual(first.model_dump_json(), reversed_.model_dump_json())
+        self.assertEqual(first.model_dump_json(), again.model_dump_json())
+        self.assertEqual([(p.first, p.second) for p in first.pairs], sorted((p.first, p.second) for p in first.pairs))
+        # the interference part of the clearance report is the M014-T01 report: pairs, kinds and checks are the same
+        kinds = " ".join(f"{p.first}/{p.second}={p.kind.value}" for p in first.pairs)
+        self.assertEqual(kinds, PINNED_EXACT["interference.kinds"])
+
+    def test_the_clearance_summary_is_exact(self) -> None:
+        # base/shelf are 2.5 mm apart (d2 = 25/4): the default 2.5 mm would be satisfied by equality, the override fails.
+        self.assertIn("base/shelf=separate:2.6:violated:(25, 4)..(25, 4)", PINNED_EXACT["clearance.summary"])
+        self.assertTrue(PINNED_EXACT["clearance.summary"].endswith("outcome=failed"))
 
     def test_compiling_curved_geometry_is_exact(self) -> None:
         # Compilation never evaluates sin or cos, so a plan with spheres, cylinders and rotations is pinned too.

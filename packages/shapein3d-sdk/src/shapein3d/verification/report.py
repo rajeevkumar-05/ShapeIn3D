@@ -69,6 +69,8 @@ class CheckCode(StrEnum):
     SPECIFICATION_CONSISTENCY = "specification_consistency"
     ASSEMBLY_INTERFERENCE = "assembly_interference"
     """A pair of assembly components: ``verify_assembly``, never part of ``verify_mesh``."""
+    ASSEMBLY_CLEARANCE = "assembly_clearance"
+    """A pair of assembly components against a ``ClearanceRequirement``: ``verify_assembly``, never ``verify_mesh``."""
 
 
 class CheckStatus(StrEnum):
@@ -108,6 +110,9 @@ class NotRunReason(StrEnum):
     """The interference analysis of a pair could not conclude; its ``InterferenceReason`` says why."""
     PAIR_LIMIT = "pair_limit"
     """The pair was not analysed: the assembly has more pairs than ``InterferenceLimits.max_pairs``."""
+    CLEARANCE_UNDETERMINED = "clearance_undetermined"
+    """Neither a clearance violation nor its absence could be proven (a limit, different units, or an indeterminate
+    interference analysis); ``ClearanceMeasurement`` holds the bounds."""
 
 
 class VerificationOutcome(StrEnum):
@@ -143,6 +148,7 @@ CHECK_LABELS = MappingProxyType(
         CheckCode.FACE_COUNT: "The face count meets the specification",
         CheckCode.SPECIFICATION_CONSISTENCY: "The specification is consistent",
         CheckCode.ASSEMBLY_INTERFERENCE: "The components do not occupy the same space",
+        CheckCode.ASSEMBLY_CLEARANCE: "The components keep the required clearance",
     }
 )
 """The fixed description of each check, which is the stem of its message."""

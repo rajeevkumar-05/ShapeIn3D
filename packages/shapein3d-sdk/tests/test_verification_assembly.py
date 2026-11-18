@@ -307,5 +307,133 @@ class WorkflowTests(unittest.TestCase):
             GeometryGenerationWorkflow(assembly=AssemblySpec(), assembly_blocks_export="no")  # type: ignore[arg-type]
 
 
+# -- M014-T02: clearance in the workflow (additions) -------------------------------------------------------
+
+SPACED = (
+    "a 20 mm cube named alpha. a 20 mm cube named beta. place beta 5 mm to the right of alpha. "
+    "a 10 mm cube named gamma. place gamma 3 mm to the right of beta."
+)
+"""Three separate cubes: alpha/beta 5 mm apart, beta/gamma 3 mm, alpha/gamma 28 mm (exact)."""
+
+
+def clearance(minimum: str, **options: Any) -> Any:
+    from shapein3d.verification import ClearanceRequirement
+
+    return ClearanceRequirement(minimum=minimum, unit=LengthUnit.MM, **options)
+
+
+class ClearanceWorkflowTests(unittest.TestCase):
+    def run_text(self, text: str, **options: object):  # type: ignore[no-untyped-def]
+        log: list[str] = []
+        workflow = GeometryGenerationWorkflow(export_format=ExportFormat.STL, sink_factory=lambda name: _Sink(log, name), **options)  # type: ignore[arg-type]
+        result = generate_from_instructions(text, workflow=workflow)
+        assert result.generation is not None, result.interpretation.diagnostics
+        return result.generation, log
+
+    def test_failure_codes_are_ordered_by_precedence(self) -> None:
+        codes = list(GenerationFailureCode)
+        self.assertEqual(GenerationFailureCode.ASSEMBLY_CLEARANCE_FAILED.value, "assembly_clearance_failed")
+        interference, clear, incomplete = (
+            codes.index(GenerationFailureCode.ASSEMBLY_INTERFERENCE_FAILED),
+            codes.index(GenerationFailureCode.ASSEMBLY_CLEARANCE_FAILED),
+            codes.index(GenerationFailureCode.ASSEMBLY_VERIFICATION_INCOMPLETE),
+        )
+        self.assertEqual((clear, incomplete), (interference + 1, interference + 2))
+
+    def test_without_clearance_nothing_changes(self) -> None:
+        result, log = self.run_text(SPACED, assembly=AssemblySpec())
+        self.assertTrue(result.ok, result.failure)
+        assert result.assembly is not None
+        self.assertIsNone(result.assembly.clearance)
+        self.assertNotIn("clearance", result.assembly.model_dump_json())
+        self.assertNotIn("clearance", repr(result.model_dump(exclude={"outputs"})))
+        self.assertEqual(sorted(log), ["alpha", "beta", "gamma"])
+
+    def test_a_satisfied_clearance_exports_every_output(self) -> None:
+        result, log = self.run_text(SPACED, assembly=AssemblySpec(clearance=clearance("3")))
+        self.assertTrue(result.ok, result.failure)
+        assert result.assembly is not None
+        self.assertIs(result.assembly.outcome, VerificationOutcome.VERIFIED)
+        squared = {(p.first, p.second): p.clearance.distance.exact_squared_distance for p in result.assembly.pairs}  # type: ignore[union-attr]
+        self.assertEqual(squared, {("alpha", "beta"): (25, 1), ("alpha", "gamma"): (784, 1), ("beta", "gamma"): (9, 1)})  # every pair, before export
+        self.assertEqual(sorted(log), ["alpha", "beta", "gamma"])
+        self.assertTrue(all(o.export is not None for o in result.outputs))
+
+    def test_a_clearance_violation_blocks_every_export(self) -> None:
+        result, log = self.run_text(SPACED, assembly=AssemblySpec(clearance=clearance("3.5")))
+        assert result.failure is not None and result.assembly is not None
+        self.assertEqual((result.failure.stage, result.failure.code), (GenerationStage.VERIFY, GenerationFailureCode.ASSEMBLY_CLEARANCE_FAILED))
+        self.assertEqual(log, [])
+        self.assertTrue(all(o.export is None and o.verification.verified for o in result.outputs))
+        self.assertEqual(result.assembly.failed, ())  # the interference checks passed
+        self.assertEqual([(p.first, p.second) for p in result.assembly.clearance_failed], [("beta", "gamma")])
+
+    def test_an_interference_failure_alone_keeps_its_code(self) -> None:
+        # touching under the strict policy fails interference; R = 0 satisfies clearance
+        result, log = self.run_text(TEXT, assembly=AssemblySpec(touching_is_failure=True, clearance=clearance("0")))
+        assert result.failure is not None and result.assembly is not None
+        self.assertEqual(result.failure.code, GenerationFailureCode.ASSEMBLY_INTERFERENCE_FAILED)
+        self.assertEqual(result.assembly.clearance_failed, ())
+        self.assertEqual(log, [])
+
+    def test_interference_takes_precedence_when_both_fail(self) -> None:
+        result, log = self.run_text(CLASH, assembly=AssemblySpec(clearance=clearance("1")))
+        assert result.failure is not None and result.assembly is not None
+        self.assertEqual(result.failure.code, GenerationFailureCode.ASSEMBLY_INTERFERENCE_FAILED)
+        self.assertTrue(result.assembly.failed and result.assembly.clearance_failed)
+        self.assertEqual(log, [])
+
+    def test_an_undetermined_clearance_blocks_export_as_incomplete(self) -> None:
+        from shapein3d.geometry import ClearanceLimits
+
+        spec = AssemblySpec(clearance=clearance("3", limits=ClearanceLimits(max_rational_bits=1)))
+        result, log = self.run_text(SPACED, assembly=spec)
+        assert result.failure is not None and result.assembly is not None
+        self.assertEqual(result.failure.code, GenerationFailureCode.ASSEMBLY_VERIFICATION_INCOMPLETE)
+        self.assertEqual((result.assembly.not_run, len(result.assembly.clearance_not_run)), ((), 3))
+        self.assertEqual(log, [])
+
+    def test_an_indeterminate_interference_blocks_export_as_incomplete(self) -> None:
+        spec = AssemblySpec(limits=InterferenceLimits(max_pair_tests=1), clearance=clearance("0"))
+        result, log = self.run_text(TEXT, assembly=spec)
+        assert result.failure is not None and result.assembly is not None
+        self.assertEqual(result.failure.code, GenerationFailureCode.ASSEMBLY_VERIFICATION_INCOMPLETE)
+        undecided = [p for p in result.assembly.pairs if p.kind is K.INDETERMINATE]
+        self.assertTrue(undecided)
+        self.assertTrue(all(p.clearance_check.status is CheckStatus.NOT_RUN for p in undecided))  # type: ignore[union-attr]  # never satisfied
+        self.assertEqual(log, [])
+
+    def test_report_only_exports_and_keeps_the_findings(self) -> None:
+        result, log = self.run_text(SPACED, assembly=AssemblySpec(clearance=clearance("3.5")), assembly_blocks_export=False)
+        self.assertTrue(result.ok, result.failure)
+        assert result.assembly is not None
+        self.assertIs(result.assembly.outcome, VerificationOutcome.FAILED)
+        self.assertEqual(len(result.assembly.clearance_failed), 1)
+        self.assertEqual(sorted(log), ["alpha", "beta", "gamma"])
+
+    def test_a_single_output_has_nothing_to_block(self) -> None:
+        result, log = self.run_text("a 20 mm cube named solo.", assembly=AssemblySpec(clearance=clearance("5")))
+        self.assertTrue(result.ok, result.failure)
+        assert result.assembly is not None
+        self.assertEqual((result.assembly.pairs, result.assembly.outcome), ((), VerificationOutcome.INCOMPLETE))
+        self.assertIsNotNone(result.assembly.clearance)
+        self.assertEqual(log, ["solo"])
+
+    def test_overrides_and_explicit_pairs(self) -> None:
+        from shapein3d.verification import ClearanceOverride
+
+        relaxed = clearance("3.5", overrides=(ClearanceOverride(pair=("gamma", "beta"), minimum="3"),))
+        result, log = self.run_text(SPACED, assembly=AssemblySpec(clearance=relaxed))
+        self.assertTrue(result.ok, result.failure)
+        self.assertEqual(sorted(log), ["alpha", "beta", "gamma"])
+        ghost = clearance("1", overrides=(ClearanceOverride(pair=("alpha", "ghost"), minimum="1"),))
+        result, log = self.run_text(SPACED, assembly=AssemblySpec(clearance=ghost))
+        assert result.failure is not None
+        self.assertEqual((result.failure.code, result.failure.output, result.execution, log), (GenerationFailureCode.UNKNOWN_SPEC_OUTPUT, "ghost", None, []))
+        excluded = AssemblySpec(pairs=(("alpha", "beta"),), clearance=clearance("1", overrides=(ClearanceOverride(pair=("beta", "gamma"), minimum="1"),)))
+        with self.assertRaisesRegex(ValueError, "not checked"):  # an override for a pair that is not checked
+            GeometryGenerationWorkflow(assembly=excluded)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -151,6 +151,27 @@ def instruction_checks() -> None:
     check(rejected.document is None and rejected.diagnostics[0].code is InstructionErrorCode.MISSING_PARAMETER, "a missing dimension is reported")
 
 
+def assembly_clearance_checks() -> None:
+    """Exact assembly interference and clearance from the installed wheel (M014-T02): pure Python, no extra."""
+    from decimal import Decimal
+
+    from shapein3d.contracts import LengthUnit
+    from shapein3d.geometry import minimum_distance
+    from shapein3d.verification import AssemblySpec, ClearanceOutcome, ClearanceRequirement, VerificationOutcome, verify_assembly
+    from shapein3d.workflows import generate_from_instructions
+
+    text = "a 20 mm cube named c1. a 20 mm cube named c2. place c2 5 mm to the right of c1. a 10 mm cube named c3. place c3 3 mm to the right of c2."
+    generated = generate_from_instructions(text)
+    check(generated.ok and generated.generation is not None and generated.generation.execution is not None, "assembly generation")
+    assert generated.generation is not None and generated.generation.execution is not None
+    meshes = {o.name: o.mesh for o in generated.generation.execution.outputs}
+    check(minimum_distance(meshes["c2"], meshes["c3"]).exact_squared_distance == (9, 1), "exact minimum distance")
+    report = verify_assembly(meshes, AssemblySpec(clearance=ClearanceRequirement(minimum=Decimal(4), unit=LengthUnit.MM)))
+    outcomes = [p.clearance.outcome if p.clearance else None for p in report.pairs]
+    check(outcomes == [ClearanceOutcome.SATISFIED, ClearanceOutcome.SATISFIED, ClearanceOutcome.VIOLATED], "clearance outcomes")
+    check(report.outcome is VerificationOutcome.FAILED, "a clearance violation fails the assembly")
+
+
 def boolean_document() -> GeometryDocument:
     from shapein3d.compiler import BooleanNode, BooleanOperation, BoxNode, CylinderNode, GeometryDocument, OutputSelection
 
@@ -209,6 +230,7 @@ def main(argv: list[str]) -> None:
         raise SystemExit(__doc__)
     modules = import_every_module(require_installed=argv[1:] == ["--installed"])
     pure_python_checks()
+    assembly_clearance_checks()
     if argv[0] == "none":
         boolean_without_extra()
     else:

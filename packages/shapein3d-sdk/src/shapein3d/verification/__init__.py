@@ -10,7 +10,8 @@
   ``FailureClass``. A check that cannot answer is ``not_run`` and never ``passed``.
 - ``verify_assembly(components, AssemblySpec(...))`` checks pairs of named components for interference with
   the exact ``shapein3d.geometry.analyze_interference`` and returns an ``AssemblyVerificationReport``
-  (``shapein3d.verification.assembly``).
+  (``shapein3d.verification.assembly``). With ``AssemblySpec(clearance=ClearanceRequirement(...))`` it also checks
+  the exact minimum distance of each pair against a required clearance (``shapein3d.verification.clearance``).
 
 "Verified" is defined in ``shapein3d.verification.report``: computed properties only, no review decision
 can make a report verified. The package depends only on ``shapein3d.core``, ``shapein3d.contracts`` and
@@ -20,6 +21,7 @@ and is synchronous.
 
 from shapein3d.verification.assembly import AssemblyPairResult, AssemblySpec, AssemblyVerificationReport, verify_assembly
 from shapein3d.verification.checks import check_mesh_integrity
+from shapein3d.verification.clearance import ClearanceMeasurement, ClearanceOutcome, ClearanceOverride, ClearanceRequirement
 from shapein3d.verification.dimensions import dimension_checks, verify_mesh
 from shapein3d.verification.report import (
     CHECK_LABELS,
@@ -43,6 +45,10 @@ __all__ = [
     "CheckResult",
     "CheckSeverity",
     "CheckStatus",
+    "ClearanceMeasurement",
+    "ClearanceOutcome",
+    "ClearanceOverride",
+    "ClearanceRequirement",
     "FailureClass",
     "NotRunReason",
     "ScalarConstraint",

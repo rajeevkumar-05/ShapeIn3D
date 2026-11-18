@@ -16,7 +16,11 @@
    with ``assembly_interference_failed`` and an ``incomplete`` one (an indeterminate or unanalysed pair) with
    ``assembly_verification_incomplete``, before anything is exported. A plan with a single output has no pair:
    the (empty) report is kept and nothing is blocked. With ``assembly_blocks_export=False`` the report is kept
-   and the run continues to export. Without ``assembly`` this step does not exist.
+   and the run continues to export. Without ``assembly`` this step does not exist. With ``AssemblySpec.clearance``
+   the same call also checks each pair's exact minimum distance against the required clearance. A report with a
+   failed interference check stops with ``assembly_interference_failed``, else one with a failed clearance check with
+   ``assembly_clearance_failed``, else an incomplete one (an undetermined clearance included) with
+   ``assembly_verification_incomplete``.
 5. When ``export_format`` is set, ``shapein3d.exporters.export_mesh`` encodes every output. Only after all
    outputs are encoded are the bytes given to the application's sinks, one ``ExportSink`` per output from
    ``sink_factory``.
@@ -81,6 +85,7 @@ class GenerationFailureCode(StrEnum):
     VERIFICATION_FAILED = "verification_failed"
     VERIFICATION_INCOMPLETE = "verification_incomplete"
     ASSEMBLY_INTERFERENCE_FAILED = "assembly_interference_failed"
+    ASSEMBLY_CLEARANCE_FAILED = "assembly_clearance_failed"
     ASSEMBLY_VERIFICATION_INCOMPLETE = "assembly_verification_incomplete"
     EXPORT_FAILED = "export_failed"
 
@@ -95,6 +100,9 @@ _MESSAGES = MappingProxyType(
         GenerationFailureCode.ASSEMBLY_INTERFERENCE_FAILED: "Assembly components interfere; nothing was exported. See the assembly report.",
         GenerationFailureCode.ASSEMBLY_VERIFICATION_INCOMPLETE: (
             "Assembly interference could not be verified for every pair; nothing was exported. See the assembly report."
+        ),
+        GenerationFailureCode.ASSEMBLY_CLEARANCE_FAILED: (
+            "Assembly components are closer than the required clearance; nothing was exported. See the assembly report."
         ),
         GenerationFailureCode.EXPORT_FAILED: "An output could not be exported; see export_code.",
     }
@@ -165,7 +173,9 @@ class GeometryGenerationWorkflow:
         check_self_intersection: Passed to ``verify_mesh``. If false no output can be ``verified``, so a run
             fails with ``verification_incomplete``.
         assembly: Check the outputs for interference with ``verify_assembly`` before export. None (the default):
-            no assembly check, and the workflow behaves exactly as without this option.
+            no assembly check, and the workflow behaves exactly as without this option. A clearance override for a
+            pair outside explicit ``pairs`` raises ``ValueError`` here; one naming an unknown output gives
+            ``unknown_spec_output``, like ``pairs``.
         assembly_blocks_export: Whether a failed or incomplete assembly report stops the run before export
             (default). False: report only; the report is kept and the outputs are exported.
     """
@@ -192,6 +202,10 @@ class GeometryGenerationWorkflow:
             raise TypeError(f"assembly must be an AssemblySpec, not {type(assembly).__name__}")
         if not isinstance(assembly_blocks_export, bool):
             raise TypeError("assembly_blocks_export must be a bool")
+        if assembly is not None and assembly.clearance is not None and assembly.pairs is not None:
+            excluded = [o.pair for o in assembly.clearance.overrides if o.pair not in set(assembly.pairs)]
+            if excluded:  # the same rule verify_assembly applies, before anything runs
+                raise ValueError(f"the clearance overrides name pairs that are not checked: {excluded}")
         self._assembly = assembly
         self._assembly_blocks_export = assembly_blocks_export
         specs = {} if specs is None else dict(specs)
@@ -237,6 +251,8 @@ class GeometryGenerationWorkflow:
         named = set(self._specs)
         if self._assembly is not None and self._assembly.pairs is not None:
             named |= {n for pair in self._assembly.pairs for n in pair}
+        if self._assembly is not None and self._assembly.clearance is not None:
+            named |= {n for override in self._assembly.clearance.overrides for n in override.pair}
         unknown = sorted(named - {o.name for o in plan.outputs})
         if unknown:
             return GenerationResult(
@@ -287,8 +303,11 @@ class GeometryGenerationWorkflow:
             assembly = verify_assembly(
                 [(o.name, o.mesh) for o in execution.outputs], self._assembly, integrity_limits=self._integrity_limits
             )
-            if self._assembly_blocks_export and assembly.outcome is VerificationOutcome.FAILED:
+            if self._assembly_blocks_export and assembly.failed:
                 failure = _fail(GenerationStage.VERIFY, GenerationFailureCode.ASSEMBLY_INTERFERENCE_FAILED)
+            elif self._assembly_blocks_export and assembly.clearance_failed:
+                # Interference takes precedence; a clearance violation is its own finding.
+                failure = _fail(GenerationStage.VERIFY, GenerationFailureCode.ASSEMBLY_CLEARANCE_FAILED)
             elif self._assembly_blocks_export and assembly.outcome is VerificationOutcome.INCOMPLETE and assembly.pairs:
                 # A plan with one output has no pair: nothing can interfere, so there is nothing to block.
                 failure = _fail(GenerationStage.VERIFY, GenerationFailureCode.ASSEMBLY_VERIFICATION_INCOMPLETE)
