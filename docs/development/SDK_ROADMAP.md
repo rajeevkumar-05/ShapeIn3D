@@ -25,9 +25,9 @@ Recorded by the Kiro Web session that wrote FEAT-001 to FEAT-007, in its Linux e
 | assets | Implemented | Implemented | Verified | Verified | Verified | AssetReader, read_verified_asset |
 | versioning | Implemented | Implemented | Verified | Verified | Verified | Versioning contracts |
 | geometry | Implemented | Implemented | Verified | Verified | Verified | Mesh3D, validation, integrity, kernels, repair, simplification, trimesh/manifold adapter. Primitive tessellation, DeterministicTransformKernel and mesh_digest added in FEAT-002. FEAT-003 (commit 7d8d426) added measure_mesh, convert_mesh_unit, merge_meshes and the STL/OBJ/PLY byte readers with MeshReadLimits. Geometry verification added in FEAT-004 |
-| compiler | Implemented | Implemented | Verified | Verified | Verified | compile_geometry produces ExecutionPlan only; plans are executed by the executor package. `PlaceNode` (M012B-T01, Testing) adds the additive `place` operation |
-| executor | Implemented | Implemented | Verified | Verified | Verified | execute_plan with closed operation table, resolver, limits, provenance; Booleans need a supplied mesh_boolean kernel; commit 37abc9b (FEAT-002). `place` resolves placements from executed bounds and records `StepRecord.offset` (M012B-T01, Testing) |
-| verification | Implemented | Implemented | Verified | Verified | Verified | check_mesh_integrity, verify_mesh, VerificationSpec with explicit tolerances and units, not_run for undecidable checks; imports core, contracts, geometry only; commit fdd7db1 (FEAT-004) |
+| compiler | Implemented | Implemented | Verified | Verified | Verified | compile_geometry produces ExecutionPlan only; plans are executed by the executor package. `PlaceNode` (M012B-T01, merged in PR #21) adds the additive `place` operation |
+| executor | Implemented | Implemented | Verified | Verified | Verified | execute_plan with closed operation table, resolver, limits, provenance; Booleans need a supplied mesh_boolean kernel; commit 37abc9b (FEAT-002). `place` resolves placements from executed bounds and records `StepRecord.offset` (M012B-T01, merged in PR #21) |
+| verification | Implemented | Implemented | Verified | Verified | Verified | check_mesh_integrity, verify_mesh, VerificationSpec with explicit tolerances and units, not_run for undecidable checks; imports core, contracts, geometry only; commit fdd7db1 (FEAT-004). `verify_assembly` (M014-T01, Testing) checks components for interference with `geometry.analyze_interference` |
 | exporters | Implemented | Implemented | Verified | Verified | Verified | export_mesh and export_mesh_to_sink for STL, OBJ, PLY and GLB with ExportLimits, explicit units, deterministic bytes and read-back verification; ExportFormat gained PLY; imports core, contracts, geometry only; commit bc0a577 (FEAT-005) |
 | instructions | Implemented | Implemented | Verified | Verified | Verified | Rule-based, local text-to-geometry: `parse_instructions` (fixed vocabulary, structured unsupported/invalid diagnostics, no AI, no network) and `workflows.generate_from_instructions`; imports core, contracts, compiler, geometry; LF-001, merged in PR #20 (fb2ada8). Placement statements (place, center, align) added by M012B-T01 (Testing, below) |
 
@@ -46,7 +46,9 @@ Recorded by the Kiro Web session that wrote FEAT-001 to FEAT-007, in its Linux e
 | M013 | feat/m013-cross-platform-ci-quality-gates | Cross-platform CI and quality gates | Merged (PR #18, merge commit e3940f1) |
 | M012A | feat/m012a-amazon-bedrock-adapter (local commit 70a8db5, not pushed) | Optional Amazon Bedrock detection adapter | Implemented and tested offline with stubbed clients; not pushed, no PR; no live AWS call. Optional and isolated as ADR-003 requires |
 | LF-001 | feat/local-first-geometry | Local-first, zero paid API architecture; cone and tube primitives; rule-based text-to-geometry | Merged (PR #20, merge commit fb2ada8; all 10 CI jobs passed on 37b2b21 and on fb2ada8) |
-| M012B-T01 | feat/m012b-spatial-composition | Deterministic spatial composition: `PlaceNode`, placement statements, assemblies through the existing workflow. A foundational subtask of M012B, not design interpretation | Testing: verified locally on Windows; CI pending |
+| M012B-T01 | feat/m012b-spatial-composition | Deterministic spatial composition: `PlaceNode`, placement statements, assemblies through the existing workflow. A foundational subtask of M012B, not design interpretation | Merged (PR #21, merge commit 7d0e1b3; all 10 CI jobs passed on 3c337a5 and in post-merge run 44355762836) |
+| M014-T01 | feat/m014-t01-assembly-interference | Exact assembly interference verification: `analyze_interference`, `locate_point`, `verify_assembly`, opt-in workflow step that blocks export | Testing: verified locally on Windows; CI pending |
+| M014-T02 | (candidate, not started) | Assembly clearance verification: minimum distance between components | Proposed; needs owner decision |
 
 ## Distribution verification (FEAT-007)
 
@@ -148,6 +150,7 @@ None were needed. The seven PRs merged without conflicts, and no code or test wa
 - Real provider adapter (M012A): the owner chose Amazon Bedrock. Implemented on its own branch (local commit 70a8db5), not pushed or reviewed. It is an optional extra and is never required: the core must work without any provider (ADR-003).
 - Design interpretation workflow (M012B), including multi-view reconstruction (M012B-T02): Blocked, needs owner decision. Text in the fixed vocabulary of `shapein3d.instructions` is supported locally (LF-001), and so is positioning parts relative to one another in that vocabulary (M012B-T01, a foundational subtask); free-form text, images, multi-view reconstruction and provider-backed design intelligence are not.
 - STEP export (M011B): Blocked, needs owner decision.
+- Assembly clearance (minimum distance between components, candidate M014-T02): not started; M014-T01 checks interference only.
 - Ingestion does not fetch URLs.
 - The SDK ships no storage implementation; applications own storage. The API, command-line packages and the two applications are outside the SDK scope.
 - GLB exports keep the Z-up frame (`axes_converted` is false in the file's extras).
@@ -194,7 +197,7 @@ Limitations: the parser understands its vocabulary only (not natural language); 
 
 ## M012B-T01: Deterministic spatial composition
 
-Branch `feat/m012b-spatial-composition`, based on `main` at fb2ada8 (PR #20 merged). Decision: [ADR-004](../architecture/ADR-004-spatial-composition.md). Kiro specification: `.kiro/specs/m012b-t01-spatial-composition/` (requirements, design, tasks). Status: **Testing** (verified locally on Windows x64; the GitHub Actions run is pending).
+Branch `feat/m012b-spatial-composition`, based on `main` at fb2ada8 (PR #20 merged). Decision: [ADR-004](../architecture/ADR-004-spatial-composition.md). Kiro specification: `.kiro/specs/m012b-t01-spatial-composition/` (requirements, design, tasks). Status: **Merged** (PR #21, merge commit 7d0e1b3; CI run 44350829289 on 3c337a5 and post-merge run 44355762836 passed all 10 jobs).
 
 This is a foundational subtask of M012B. It does not deliver general natural-language design interpretation, image-to-geometry interpretation, multi-view reconstruction (M012B-T02) or provider-backed design intelligence, which stay blocked on their own requirements and owner decisions.
 
@@ -208,7 +211,23 @@ This is a foundational subtask of M012B. It does not deliver general natural-lan
 | Determinism | An exact assembly case in `scripts/determinism_report.py`, pinned in `tests/test_cross_platform_determinism.py` | Verified on Windows; Linux pending (CI) |
 | Example | `examples/spatial-composition/compose_assembly.py` | Runs with no extra |
 
-Limitations: bounding-box relations only (no oriented boxes, surface contact, collision detection or avoidance, physics, load or manufacturability analysis); one reference object per statement; no absolute positioning or automatic layout; curved shapes are measured on their tessellated meshes.
+Limitations: bounding-box relations only (no oriented boxes, surface contact, collision detection or avoidance, physics, load or manufacturability analysis); one reference object per statement; no absolute positioning or automatic layout; curved shapes are measured on their tessellated meshes. Interference between placed parts is now checked by M014-T01 (below).
+
+## M014-T01: Assembly interference verification
+
+Branch `feat/m014-t01-assembly-interference`, based on `main` at 7d0e1b3 (PR #21 merged). Decision: [ADR-005](../architecture/ADR-005-assembly-interference-verification.md). Kiro specification: `.kiro/specs/m014-t01-assembly-interference/`. Status: **Testing** (verified locally on Windows x64; the GitHub Actions run is pending).
+
+| Area | Implementation | Status |
+|---|---|---|
+| Pairwise | `geometry.analyze_interference`: separate, touching, intersecting, contains, contained or indeterminate; exact `classify(..., shared=0)` on every candidate pair of an inter-mesh grid; face contact versus same-normal overlap; pass-through contacts indeterminate | Tested, with an exhaustive pair reference and sampled volumes |
+| Containment | `geometry.locate_point`: exact signed segment crossings, deterministic re-tries, winding 0 or 1; vertices of each mesh located in the other; valid single-component solids required | Tested, including degenerate rays and invalid winding |
+| Limits | `InterferenceLimits` (pairs, faces, bounding-box checks, exact tests, grid entries, point tests), budgets shared per assembly, never a false `separate` | Tested |
+| Assembly | `verification.verify_assembly` and `AssemblySpec`: all pairs or listed pairs, name order, `assembly_interference` check (touching warns, or fails with `touching_is_failure`) | Tested |
+| Workflow | `GeometryGenerationWorkflow(assembly=..., assembly_blocks_export=...)`, `GenerationResult.assembly`, `assembly_interference_failed`, `assembly_verification_incomplete`; unchanged without `assembly` | Tested |
+| Offline and determinism | Offline workload under the network and subprocess guard; an exact interference case pinned in the determinism report | Verified on Windows; Linux pending (CI) |
+| Example | `examples/assembly-verification/verify_assembly.py` | Runs with no extra |
+
+Limitations: exact on stored (possibly rounded) coordinates with no tolerance; valid single-shell solids only for containment and touching; no formal proof for every degenerate configuration (tested against references); quadratic worst case bounded by limits; no clearance (candidate M014-T02), interference volume, collision avoidance, physics or manufacturability.
 
 ## Commit log
 

@@ -4,7 +4,8 @@ These tests prove behaviour instead of checking that a key is absent:
 
 - ``OfflineExecutionTests`` runs real workloads (importing every module, text-to-geometry generation of every
   shape, transforms, spatial composition of assemblies (placement by the bounds of executed geometry, with no
-  optional engine), verification, export and read-back, and every geometry example of the README: integrity,
+  optional engine), assembly interference verification (exact, with export blocked on interference), verification,
+  export and read-back, and every geometry example of the README: integrity,
   simplification, repair, measurements, readers, compiler, executor, verification, exporters, the generation
   workflow and, when installed, the local Boolean engine) in a fresh interpreter whose Python audit hook
   rejects every network, subprocess and browser event (``socket.*``, ``urllib.Request``, ``http.client``,
@@ -63,6 +64,7 @@ ALLOWED_EXTRAS_WITH_CLOUD_SDKS = frozenset({"bedrock"})
 README_SECTIONS = (
     "Geometry integrity", "Mesh simplification", "Mesh repair", "Measurements", "Reading mesh files", "Geometry compiler",
     "Executing plans", "Verification", "Exporting meshes", "Generation workflow", "Text instructions", "Spatial composition",
+    "Assembly interference",
 )  # fmt: skip
 
 GUARD = r"""
@@ -130,6 +132,23 @@ for text in (
     assert len(places) == len(steps) == 1 and steps[0].offset is not None and steps[0].kernel_id == "builtin-transform"
     assemblies.append(len(result.generation.outputs))
 
+from shapein3d.geometry import analyze_interference, tessellate_box, tessellate_sphere
+from shapein3d.verification import AssemblySpec, verify_assembly
+interference = []
+clash = generate_from_instructions(
+    "a 100 x 60 x 10 mm plate named base. a cylinder with radius 5 mm and height 30 mm named post. place post on top of base centered. "
+    "a 10 mm cube named lid. place lid 10 mm to the right of post. place lid on top of base. move lid down 2 mm."
+)
+report = verify_assembly({o.name: o.mesh for o in clash.generation.execution.outputs})
+interference.append(sorted((p.first, p.second, p.kind.value) for p in report.pairs))
+interference.append(analyze_interference(tessellate_sphere(1.0), tessellate_box(3, 3, 3)).kind.value)
+blocked = generate_from_instructions(
+    "a 20 mm cube named a1. a 10 mm cube named b1. place b1 on top of a1. move b1 down 1 mm.",
+    workflow=GeometryGenerationWorkflow(export_format=ExportFormat.STL, assembly=AssemblySpec()),
+)
+interference.append(blocked.generation.failure.code.value)
+interference.append(all(o.export is None for o in blocked.generation.outputs))
+
 text = open(README_PATH, encoding="utf-8").read().replace("\r\n", "\n")
 examples = 0
 for title in SECTIONS:
@@ -151,7 +170,7 @@ if WITH_ENGINES:
 
 cloud = sorted(m for m in sys.modules if m.split(".")[0] in CLOUD)
 print(json.dumps({"modules": len(modules), "generated": generated, "examples": examples, "engine": engine, "cloud_modules": cloud, "blocked": BLOCKED,
-                  "assemblies": assemblies}))
+                  "assemblies": assemblies, "interference": interference}))
 """
 
 
@@ -185,7 +204,11 @@ class OfflineExecutionTests(unittest.TestCase):
         self.assertGreater(report["modules"], 100)  # type: ignore[operator]
         self.assertEqual(report["generated"], 28)
         self.assertEqual(report["assemblies"], [2, 2, 2, 2])  # spatial composition: every component verified and exported
-        self.assertGreaterEqual(report["examples"], 12)  # type: ignore[operator]
+        self.assertEqual(report["interference"], [  # assembly interference: exact, local, export blocked on failure
+            [["base", "lid", "intersecting"], ["base", "post", "touching"], ["lid", "post", "separate"]],
+            "contained", "assembly_interference_failed", True,
+        ])  # fmt: skip
+        self.assertGreaterEqual(report["examples"], 13)  # type: ignore[operator]
         self.assertEqual(report["engine"], ENGINES)
         return report
 

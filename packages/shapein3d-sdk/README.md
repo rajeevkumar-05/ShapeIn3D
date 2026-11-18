@@ -2208,7 +2208,7 @@ Every check has a stable code, a status and fixed-text `message` (the code and s
 | `volume_sanity` | the volume is not positive or exceeds its bounding box | no |
 | `surface_area_sanity` | the area is zero or too small to enclose the volume | no |
 
-The dimension checks `extent_x`, `extent_y`, `extent_z`, `volume`, `surface_area`, `vertex_count` and `face_count` exist for each constraint the specification sets. `specification_consistency` is added when the constraints can contradict each other.
+The dimension checks `extent_x`, `extent_y`, `extent_z`, `volume`, `surface_area`, `vertex_count` and `face_count` exist for each constraint the specification sets. `specification_consistency` is added when the constraints can contradict each other. `assembly_interference` is never part of a mesh report: it is the per-pair check of `verify_assembly` (see [Assembly interference](#assembly-interference)).
 
 ### Statuses and "not run"
 
@@ -2228,7 +2228,7 @@ Failed checks (and a `not_run` caused by a missing capability) carry a `FailureC
 
 ### Not supported yet
 
-Joining an execution result to a specification (the generation workflow does this), constraints between parts, tolerances on volume sign or orientation, and non-uniform scaling.
+Joining an execution result to a specification (the generation workflow does this), dimensional constraints between parts (interference between parts is checked by `verify_assembly`; clearance is not), tolerances on volume sign or orientation, and non-uniform scaling.
 
 ## Exporting meshes
 
@@ -2354,8 +2354,10 @@ Every output of the plan is verified; an output named in `specs` is also checked
 | --- | --- |
 | `compile` | `compilation_failed` |
 | `execute` | `execution_failed` |
-| `verify` | `unknown_spec_output`, `verification_failed`, `verification_incomplete` |
+| `verify` | `unknown_spec_output`, `verification_failed`, `verification_incomplete`, `assembly_interference_failed`, `assembly_verification_incomplete` |
 | `export` | `export_failed` |
+
+The two `assembly_` codes exist only when the workflow is given `assembly=AssemblySpec(...)`: after every output is verified, `verify_assembly` checks the outputs, by name, for interference, and the report is `result.assembly`. A `failed` report (interference, or touching under `touching_is_failure`) or an `incomplete` one (an indeterminate or unanalysed pair) stops the run before anything is encoded or written; a plan with a single output has no pair to check and is not blocked; with `assembly_blocks_export=False` the report is kept and the outputs are exported anyway. Pairs listed in the spec must name plan outputs (`unknown_spec_output` otherwise). Without `assembly` the workflow is unchanged. See [Assembly interference](#assembly-interference).
 
 ### Not supported yet
 
@@ -2527,11 +2529,80 @@ Every placement moves one object (the *subject*) relative to another (the *refer
 
 ### Bounding boxes, not contact
 
-A placement is a relation between axis-aligned bounding boxes. `on top of` guarantees that the subject's lowest point is at the height of the reference's highest point, not that the two surfaces touch: a cube on a sphere or a cone touches it at one point only, and a small object placed on top of a tube may sit over its hole. The boxes of rotated objects are the axis-aligned boxes of the rotated meshes, which are larger than the objects (a 2 mm cube turned 45 degrees about Z is 2.83 mm wide). Curved shapes are measured on their tessellated mesh, which lies inside the ideal surface by up to `r (1 - cos(pi / n))`. Objects are never moved apart automatically, so two placements can overlap. Nothing here simulates physics, checks collisions, analyses strength or load, or judges whether an assembly can be manufactured.
+A placement is a relation between axis-aligned bounding boxes. `on top of` guarantees that the subject's lowest point is at the height of the reference's highest point, not that the two surfaces touch: a cube on a sphere or a cone touches it at one point only, and a small object placed on top of a tube may sit over its hole. The boxes of rotated objects are the axis-aligned boxes of the rotated meshes, which are larger than the objects (a 2 mm cube turned 45 degrees about Z is 2.83 mm wide). Curved shapes are measured on their tessellated mesh, which lies inside the ideal surface by up to `r (1 - cos(pi / n))`. Objects are never moved apart automatically, so two placements can overlap: check the result with [Assembly interference](#assembly-interference). Placement itself simulates no physics, avoids no collisions, analyses no strength or load, and does not judge whether an assembly can be manufactured.
 
 ### Not supported
 
 Proximity and containment words (`next to`, `beside`, `near`, `inside`, `around`, `between`, `against`, `over`) give `unsupported_relationship`. Relationships to two objects in one statement, oriented bounding boxes, surface contact, absolute positions and automatic layout are not supported. Free-form design descriptions, images and multi-view reconstruction are separate milestones (M012B, M012B-T02).
+
+## Assembly interference
+
+`shapein3d.geometry.analyze_interference(a, b)` decides exactly how two meshes relate in space, and `shapein3d.verification.verify_assembly(components, spec)` applies it to every pair of named components of an assembly. Both are pure Python, deterministic and local: no optional library, network or service. The classification uses the stored float coordinates exactly (rational arithmetic where the float filter cannot decide) and has no tolerance (ADR-005).
+
+```python
+from shapein3d.geometry import InterferenceKind, analyze_interference, tessellate_box, tessellate_sphere
+from shapein3d.verification import AssemblySpec, CheckStatus, VerificationOutcome, verify_assembly
+from shapein3d.workflows import GenerationFailureCode, GeometryGenerationWorkflow, generate_from_instructions
+
+# Two meshes: a ball inside a box is 'contained' (the first operand is inside the second).
+assert analyze_interference(tessellate_sphere(1.0), tessellate_box(3, 3, 3)).kind is InterferenceKind.CONTAINED
+
+# An assembly from text: the post rests on the base, the lid was pushed 2 mm into it.
+text = (
+    "a 100 x 60 x 10 mm plate named base. a cylinder with radius 5 mm and height 30 mm named post. "
+    "place post on top of base centered. a 10 mm cube named lid. place lid 10 mm to the right of post. "
+    "place lid on top of base. move lid down 2 mm."
+)
+generated = generate_from_instructions(text)
+components = {o.name: o.mesh for o in generated.generation.execution.outputs}
+report = verify_assembly(components)
+assert report.outcome is VerificationOutcome.FAILED
+by_pair = {(p.first, p.second): p for p in report.pairs}
+assert by_pair["base", "post"].kind is InterferenceKind.TOUCHING          # contact is advisory
+assert by_pair["base", "post"].check.status is CheckStatus.WARNING
+assert by_pair["base", "lid"].kind is InterferenceKind.INTERSECTING       # 2 mm of overlap
+assert by_pair["base", "lid"].analysis.overlapping_count + by_pair["base", "lid"].analysis.crossing_count > 0
+assert by_pair["lid", "post"].kind is InterferenceKind.SEPARATE
+
+# In the generation workflow the check is opt-in and, by default, blocks export on failure.
+blocked = generate_from_instructions(text, workflow=GeometryGenerationWorkflow(assembly=AssemblySpec()))
+assert blocked.generation.failure.code is GenerationFailureCode.ASSEMBLY_INTERFERENCE_FAILED
+assert blocked.generation.assembly.outcome is VerificationOutcome.FAILED
+```
+
+### Kinds
+
+| Kind | Meaning | `verify_assembly` status |
+|---|---|---|
+| `separate` | The meshes share no point. | `passed` |
+| `touching` | The surfaces meet at points, along segments, or face to face with the solids on opposite sides; nothing passes through and nothing is inside the other. | `warning`; `failed` with `touching_is_failure=True` |
+| `intersecting` | The volumes overlap: triangles cross, coplanar triangles with the same outward normal overlap (a part flush inside another), or a surface point of one solid is strictly inside the other. | `failed` |
+| `contains` | The first mesh contains the second. | `failed` |
+| `contained` | The first mesh is contained in the second. | `failed` |
+| `indeterminate` | No conclusion; `reason` is an `InterferenceReason`. | `not_run` (`interference_indeterminate`) |
+
+`InterferenceAnalysis` also counts the triangle pairs by contact (`crossing_count`, `overlapping_count`, `face_contact_count`, `touching_count`) with up to ten example face pairs of each, and records whether each mesh is a valid solid and how many vertices were found inside or outside the other. Triangles of the two meshes are always compared as two separate meshes: equal vertex indices mean nothing across meshes.
+
+### How it decides
+
+1. An empty mesh, different units (`unit_mismatch`; nothing is converted) or more faces than `max_faces` give `indeterminate`.
+2. Meshes whose closed bounding boxes do not meet are `separate`.
+3. A grid finds the triangle pairs whose boxes overlap; each is classified exactly. A crossing or same-normal overlap is `intersecting`, also when a limit stops the search later (the analysis is then `indeterminate` in status but `intersecting` in kind, with lower-bound counts).
+4. Otherwise both meshes must be valid solids: no degenerate or duplicate faces, closed, edge- and vertex-manifold, outward and consistently wound, free of self-crossings, one connected component (`SOLID_REQUIREMENTS`). Otherwise `invalid_solid`, `multiple_components` or `solid_unverified`.
+5. Containment: each vertex of one mesh inside the other's bounds is located exactly with `locate_point` (a segment to a point beyond the mesh, counting signed crossings; segments through an edge or a vertex are replaced by the next of a fixed list of directions). A vertex strictly inside together with one strictly outside proves an overlap; vertices inside only (and none of the other mesh inside it) give `contains` or `contained`. A mesh all of whose vertices lie on the other's boundary gives `unresolved_containment`.
+6. A contact where a surface may pass through the other at an edge or a vertex without any crossing pair gives `unresolved_contact` instead of a guess. Otherwise `touching` or `separate`.
+
+### Limits
+
+`InterferenceLimits` bounds the work by counts, never by time: `max_pairs` (10,000 pairs per assembly; further pairs are `not_run` with `pair_limit` and counted in `unanalysed_pair_count`), `max_faces` (100,000 per mesh), `max_bbox_checks` (30,000,000), `max_pair_tests` (500,000) and `max_point_tests` (5,000,000), shared by all pairs of one `verify_assembly` call, and `max_grid_entries` (2,000,000 per pair). A limit gives `indeterminate` and never `separate`. The validity check of each component runs once per call, under `IntegrityLimits`.
+
+### Assembly reports
+
+By default every unordered pair of distinct components is checked; `AssemblySpec(pairs=(("base", "lid"),))` checks only the listed pairs. Pairs are written `(first, second)` with the smaller name first and sorted, so the order of the input does not matter. Self-pairs, duplicate pairs, unknown names and repeated component names raise `ValueError`. `AssemblyVerificationReport.outcome` is `failed` if any pair failed, `incomplete` if any pair is `not_run` (or there is no pair), and `verified` otherwise; touching warnings do not prevent `verified`. Work, memory, face and numeric limits carry the `kernel_limit` failure class.
+
+### Exact coordinates, and what is not provided
+
+The stored coordinates are what is classified. Transforms and tessellation round coordinates, so two surfaces that touch in exact arithmetic can come out a float step apart (`separate`) or overlapping by one (`intersecting`); a placement by the bounds of exactly representable boxes keeps exact contact. There is no tolerance in this version. The decision rules are of triangle pairs and vertices, and pass-through contacts are reported as indeterminate rather than guessed; the tests compare the decisions with an exhaustive pair search and with sampled volumes, but no formal proof is claimed for every degenerate polyhedral configuration. Not provided: minimum clearance (a distance measurement, the candidate milestone M014-T02), interference volumes, cavities and multi-shell solids, collision avoidance, physics, load and manufacturability analysis.
 
 ## Installation
 

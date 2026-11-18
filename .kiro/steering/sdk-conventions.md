@@ -20,6 +20,10 @@ These rules apply to every change in `packages/shapein3d-sdk` and its documentat
 - Millimetres by default; units are never converted silently (exact factors, rounded once). Angles in radians.
 - Spatial composition (ADR-004) relates axis-aligned bounding boxes of executed meshes. Do not describe it
   as surface contact, collision detection, physics or design interpretation.
+- Assembly interference (ADR-005) is exact on the stored coordinates and has no tolerance. Triangles of two
+  meshes are compared as independent meshes (`shared=0`). An incomplete analysis is `indeterminate` (or a
+  confirmed `intersecting`), never `separate`. It does not measure clearance, avoid collisions or simulate
+  physics.
 
 ## Compatibility and determinism
 

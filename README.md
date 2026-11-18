@@ -54,6 +54,7 @@ This section describes what exists in the repository today. Planned architecture
 - **Generation workflow.** `GeometryGenerationWorkflow` joins compile, execute, verify and export and returns one structured `GenerationResult`.
 - **Local text-to-geometry.** `parse_instructions()` turns plain-text instructions such as "Create a box with length 100 mm, width 50 mm and height 30 mm. Add a cylinder of diameter 10 mm and height 40 mm called pin. Subtract the pin from the box." into a validated geometry document, and `generate_from_instructions()` generates, verifies and exports it. The parser is rule-based and deterministic: it supports boxes, cubes, cylinders, spheres, cones, tubes and plates, moves, rotations, scaling, Booleans and units, and reports anything else as unsupported. It is not natural-language understanding and uses no AI model or service.
 - **Spatial composition (M012B-T01).** Named parts can be positioned relative to one another by the bounds of their actual, executed geometry: "Place post on top of base centered", "Place right_part 5 mm to the right of left_part", "Center component on base", "Align lid with the top of box". Each placement is a `PlaceNode` in the geometry IR, so assemblies are compiled, executed, verified and exported like everything else, locally and deterministically. Placement is a bounding-box relation: it does not detect collisions, find surface contact or judge physical feasibility.
+- **Assembly interference (M014-T01).** `verify_assembly()` checks every pair of named components and says, exactly from the stored coordinates and with no tolerance, whether they are separate, touching, intersecting, or one inside the other; a pair it cannot decide is reported as indeterminate, never as clear. The generation workflow can run it before export (`assembly=AssemblySpec()`) and then exports nothing on interference. It does not measure clearance, avoid collisions or simulate physics.
 - **Offline verification.** The test suite proves the core workloads run with no credentials and with every network and subprocess call blocked.
 
 ### Two ways to work
@@ -142,16 +143,17 @@ ShapeIn3D/
 ├── apps/
 │   ├── partscout/            Placeholder
 │   └── spacefit/             Placeholder
-├── docs/                     architecture/ (ADR-001, ADR-003, ADR-004, SDK-ARCHITECTURE), development/ (SDK_ROADMAP, CI),
+├── docs/                     architecture/ (ADR-001, ADR-003, ADR-004, ADR-005, SDK-ARCHITECTURE), development/ (SDK_ROADMAP, CI),
 │                             licence provenance audit; api, sdk and user-guides are placeholders
-├── examples/                 parametric-model-generation/generate_bracket.py, text-to-geometry/generate_from_text.py and
-│                             spatial-composition/compose_assembly.py (runnable); the other example folders are placeholders
+├── examples/                 parametric-model-generation/generate_bracket.py, text-to-geometry/generate_from_text.py,
+│                             spatial-composition/compose_assembly.py and assembly-verification/verify_assembly.py
+│                             (runnable); the other example folders are placeholders
 ├── infrastructure/           Placeholders
 ├── scripts/                  Placeholder
 ├── shared/                   Placeholders
 ├── tests/                    Placeholders for end-to-end, integration and performance tests
-└── .kiro/                    Kiro workspace configuration: specifications (an earlier bugfix spec and the M012B-T01
-                              spatial composition spec), steering and hooks
+└── .kiro/                    Kiro workspace configuration: specifications (an earlier bugfix spec, the M012B-T01
+                              spatial composition spec and the M014-T01 assembly interference spec), steering and hooks
 ```
 
 The folders `docs/api`, `docs/sdk` and `docs/user-guides` are placeholders. The root `pyproject.toml` and `docker-compose.yml` are currently empty.
@@ -215,6 +217,12 @@ To compose an assembly of parts positioned relative to one another (no extra nee
 .venv/bin/python examples/spatial-composition/compose_assembly.py "a 100 x 60 x 10 mm plate named base. a cylinder with radius 5 mm and height 30 mm named post. place post on top of base centered." -o out
 ```
 
+To check an assembly's parts for touching and interference (no extra needed):
+
+```bash
+.venv/bin/python examples/assembly-verification/verify_assembly.py
+```
+
 Examples of using the detection workflow, the generation workflow, the checkpoint API and the provider boundary are in the SDK README: [Detection workflow](packages/shapein3d-sdk/README.md#detection-workflow), [Generation workflow](packages/shapein3d-sdk/README.md#generation-workflow), [Checkpoints](packages/shapein3d-sdk/README.md#checkpoints) and [Providers](packages/shapein3d-sdk/README.md#providers).
 
 ## Documentation
@@ -231,6 +239,8 @@ Examples of using the detection workflow, the generation workflow, the checkpoin
 | [docs/architecture/ADR-003-local-first-zero-paid-api.md](docs/architecture/ADR-003-local-first-zero-paid-api.md) | Why the core needs no paid API, credentials or network, and how that is verified |
 | [examples/spatial-composition](examples/spatial-composition/compose_assembly.py) | Runnable example: an assembly of named parts placed relative to one another, each verified and exported, plus a combined file |
 | [docs/architecture/ADR-004-spatial-composition.md](docs/architecture/ADR-004-spatial-composition.md) | Why placement is an IR operation resolved from executed bounds, and what it does not guarantee |
+| [examples/assembly-verification](examples/assembly-verification/verify_assembly.py) | Runnable example: an assembly composed from text and checked pair by pair for touching and interference |
+| [docs/architecture/ADR-005-assembly-interference-verification.md](docs/architecture/ADR-005-assembly-interference-verification.md) | Why interference is exact and tolerance-free, how containment is decided, and what is deferred (clearance) |
 
 ## Development and contributing
 

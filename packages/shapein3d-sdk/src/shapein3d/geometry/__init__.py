@@ -10,6 +10,9 @@ does not contain an engine.
 - ``analyze_integrity``, ``check_operation_readiness`` and ``analyze_self_intersections``:
   structural, topological and geometric findings, and whether a mesh suits an operation
   (see ``shapein3d.geometry.integrity``). ``mesh_signed_volume``: a volume the SDK computes itself.
+- ``analyze_interference`` and ``locate_point`` (``shapein3d.geometry.interference``): exact interference
+  between two meshes (separate, touching, intersecting, contains, contained or indeterminate) and exact
+  point-in-solid location, under deterministic ``InterferenceLimits``.
 - ``GeometryKernel`` and the per-operation protocols: how an engine describes
   itself (``KernelInfo``, ``KernelCapability``) and what it can do.
 - The request and result contracts in ``operations`` and the guarded calls
@@ -85,6 +88,18 @@ from shapein3d.geometry.intersections import (
     IntegrityLimits,
     SelfIntersectionAnalysis,
     analyze_self_intersections,
+)
+from shapein3d.geometry.interference import (
+    INTERFERING_KINDS,
+    SOLID_REQUIREMENTS,
+    InterferenceAnalysis,
+    InterferenceKind,
+    InterferenceLimits,
+    InterferenceReason,
+    InterferenceSession,
+    PointLocation,
+    analyze_interference,
+    locate_point,
 )
 from shapein3d.geometry.formats import (
     MeshFileFormat,
@@ -178,6 +193,7 @@ __all__ = [
     "GeometryKernel",
     "GeometryKernelError",
     "GeometryKernelErrorCode",
+    "INTERFERING_KINDS",
     "IndeterminateReason",
     "IntegrityCode",
     "IntegrityIssue",
@@ -185,6 +201,11 @@ __all__ = [
     "IntegrityLimits",
     "IntegrityReport",
     "IntegritySeverity",
+    "InterferenceAnalysis",
+    "InterferenceKind",
+    "InterferenceLimits",
+    "InterferenceReason",
+    "InterferenceSession",
     "KernelCapability",
     "KernelInfo",
     "MAX_CYLINDER_SEGMENTS",
@@ -219,6 +240,7 @@ __all__ = [
     "MeshValidationReport",
     "MeshVertex",
     "OperationReadinessReport",
+    "PointLocation",
     "QuadricSimplificationKernel",
     "RESERVED_CAPABILITIES",
     "ReadinessProfile",
@@ -235,6 +257,7 @@ __all__ = [
     "RepairWarning",
     "RequirementResult",
     "RequirementStatus",
+    "SOLID_REQUIREMENTS",
     "SelfIntersectionAnalysis",
     "SimplificationAlgorithm",
     "SimplificationConstraint",
@@ -246,6 +269,7 @@ __all__ = [
     "TolerancePolicy",
     "TriangleFace",
     "analyze_integrity",
+    "analyze_interference",
     "analyze_self_intersections",
     "analyze_topology",
     "apply_mesh_boolean",
@@ -261,6 +285,7 @@ __all__ = [
     "convert_length",
     "convert_mesh_unit",
     "cylinder_size",
+    "locate_point",
     "measure_mesh",
     "measure_surface_deviation",
     "merge_meshes",

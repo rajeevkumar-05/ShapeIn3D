@@ -91,7 +91,15 @@ Assemblies of named parts use the same pipeline; no separate assembly system exi
 PlaceNode --compile_geometry--> PlanStep(inputs = post, base) --execute_plan--> bounds of both meshes -> translation -> moved post
 ```
 
-This is deterministic composition from a fixed vocabulary, not design interpretation (M012B): it relates axis-aligned bounding boxes and does not infer layouts, detect collisions or find surface contact.
+This is deterministic composition from a fixed vocabulary, not design interpretation (M012B): it relates axis-aligned bounding boxes and does not infer layouts, avoid collisions or find surface contact.
+
+## Assembly interference
+
+Whether placed (or any) components occupy the same space is decided by `shapein3d.geometry.analyze_interference` and, for named components, `shapein3d.verification.verify_assembly` ([ADR-005](ADR-005-assembly-interference-verification.md)). The classification (separate, touching, intersecting, contains, contained, indeterminate) is exact on the stored coordinates, compares triangles of the two meshes as independent meshes, locates vertices with an exact point-in-solid test, and is bounded by deterministic `InterferenceLimits` shared across an assembly. `verification` still imports only `core`, `contracts` and `geometry`. The generation workflow runs it only when given an `AssemblySpec`, after per-output verification and before export:
+
+```text
+compile -> execute -> verify_mesh (each output) -> verify_assembly (optional) -> export (blocked on failure by default)
+```
 
 ## Design rules
 
@@ -104,7 +112,7 @@ This is deterministic composition from a fixed vocabulary, not design interpreta
 
 ## Determinism across platforms
 
-Results that use only IEEE 754 basic operations, exact rational arithmetic, `math.fsum`, float `repr` and `struct` are designed to be bit-identical on every platform: box tessellation, translation and scaling, unit conversion, the canonical mesh digest, compilation and plan digests, the exporters, the readers, the measurements and placement translations (exact rational arithmetic, rounded once). Sphere and cylinder tessellation and rotations call `math.sin` and `math.cos`, which come from the platform's C library, so their last bit may differ between platforms; they are tested against a library-independent reference within a stated ulp bound. Manifold3D Boolean results are tested by measurement within a tolerance. `tests/test_cross_platform_determinism.py` pins the first group; CI compares all three groups between Ubuntu and Windows ([CI.md](../development/CI.md#cross-platform-determinism)).
+Results that use only IEEE 754 basic operations, exact rational arithmetic, `math.fsum`, float `repr` and `struct` are designed to be bit-identical on every platform: box tessellation, translation and scaling, unit conversion, the canonical mesh digest, compilation and plan digests, the exporters, the readers, the measurements, placement translations (exact rational arithmetic, rounded once) and assembly interference reports. Sphere and cylinder tessellation and rotations call `math.sin` and `math.cos`, which come from the platform's C library, so their last bit may differ between platforms; they are tested against a library-independent reference within a stated ulp bound. Manifold3D Boolean results are tested by measurement within a tolerance. `tests/test_cross_platform_determinism.py` pins the first group; CI compares all three groups between Ubuntu and Windows ([CI.md](../development/CI.md#cross-platform-determinism)).
 
 ## Quality gates
 
