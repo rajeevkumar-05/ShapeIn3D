@@ -19,7 +19,7 @@ Statuses: Not started, In progress, Implemented, Testing, Verified, Blocked.
 | providers | Implemented | In progress | Verified | Verified | Verified | Detector protocol and request/response contracts. No real vendor adapter (M012A needs owner approval) |
 | intelligence | Implemented | Implemented | Verified | Verified | Verified | Detection normalization, image handling, media access |
 | checkpoints | Implemented | Implemented | Verified | Verified | Verified | Review checkpoints and errors |
-| workflows | Implemented | In progress | Testing | Not started | Not started | Detection workflow only; generation workflow not started (see FEAT-006) |
+| workflows | Implemented | Implemented | Verified | Verified | Verified | DetectionWorkflow and GeometryGenerationWorkflow (compile, execute, verify every output, optional export; structured failures, no export after a failure); imports compiler, executor, geometry, verification, exporters; no provider adapter or design interpretation (need owner decisions); commit 7a38f81 (FEAT-006) |
 | assets | Implemented | Implemented | Verified | Verified | Verified | AssetReader, read_verified_asset |
 | versioning | Implemented | Implemented | Verified | Verified | Verified | Versioning contracts |
 | geometry | Implemented | Implemented | Verified | Verified | Verified | Mesh3D, validation, integrity, kernels, repair, simplification, trimesh/manifold adapter. Primitive tessellation, DeterministicTransformKernel and mesh_digest added in FEAT-002. FEAT-003 (commit 7d8d426) added measure_mesh, convert_mesh_unit, merge_meshes and the STL/OBJ/PLY byte readers with MeshReadLimits. Geometry verification added in FEAT-004 |
@@ -37,7 +37,7 @@ Statuses: Not started, In progress, Implemented, Testing, Verified, Blocked.
 | FEAT-003 | feat/task-m008-geometry-engine-completion (commit 7d8d426) | Geometry engine completion | Verified |
 | FEAT-004 | feat/task-m010-verification (commit fdd7db1) | Verification engine (M010) | Verified |
 | FEAT-005 | feat/task-m011a-mesh-exporters (commit bc0a577) | Mesh exporters (M011A) | Verified |
-| FEAT-006 | not yet created | Generation workflow | Not started |
+| FEAT-006 | feat/task-sdk-geometry-workflow (commit 7a38f81) | Generation workflow | Verified |
 | FEAT-007 | not yet created | Packaging and docs | Not started |
 
 ## Known limitations and blocked items

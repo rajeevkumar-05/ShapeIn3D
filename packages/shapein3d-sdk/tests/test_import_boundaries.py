@@ -22,7 +22,8 @@ Approved rules (Revision 3, section 1):
   ``contracts``.
 - ``intelligence`` may also import ``providers``.
 - ``workflows`` may import ``core``, ``contracts``, ``providers``,
-  ``intelligence`` and ``checkpoints``.
+  ``intelligence`` and ``checkpoints`` (detection), and ``compiler``, ``executor``,
+  ``geometry``, ``verification`` and ``exporters`` (generation). Nothing imports ``workflows``.
 
 PROVISIONAL rules, to be revisited when the package is implemented
 (``PROVISIONAL_PACKAGES``):
@@ -83,7 +84,20 @@ ALLOWED_IMPORTS: dict[str, frozenset[str]] = {
     "providers": frozenset({"core", "contracts"}),
     "intelligence": frozenset({"core", "contracts", "providers"}),
     "checkpoints": frozenset({"core", "contracts"}),
-    "workflows": frozenset({"core", "contracts", "providers", "intelligence", "checkpoints"}),
+    "workflows": frozenset(
+        {
+            "core",
+            "contracts",
+            "providers",
+            "intelligence",
+            "checkpoints",
+            "compiler",
+            "executor",
+            "geometry",
+            "verification",
+            "exporters",
+        }
+    ),
     # PROVISIONAL: empty scaffolds, see the module documentation.
     "compiler": frozenset({"core", "contracts"}),
     "geometry": frozenset({"core", "contracts"}),
@@ -360,7 +374,18 @@ class AllowedImportTableTests(unittest.TestCase):
             "providers": {"core", "contracts"},
             "intelligence": {"core", "contracts", "providers"},
             "checkpoints": {"core", "contracts"},
-            "workflows": {"core", "contracts", "providers", "intelligence", "checkpoints"},
+            "workflows": {
+                "core",
+                "contracts",
+                "providers",
+                "intelligence",
+                "checkpoints",
+                "compiler",
+                "executor",
+                "geometry",
+                "verification",
+                "exporters",
+            },
         }
         for package, allowed in expected.items():
             with self.subTest(package=package):
@@ -383,16 +408,24 @@ class AllowedImportTableTests(unittest.TestCase):
     def test_verification_may_use_geometry_but_never_the_compiler_or_the_executor(self) -> None:
         self.assertNotIn("verification", PROVISIONAL_PACKAGES)
         self.assertEqual(set(ALLOWED_IMPORTS["verification"]), {"core", "contracts", "geometry"})
+        # Only the generation workflow joins the finished stages; no other package may import verification.
         for package, allowed in ALLOWED_IMPORTS.items():
             with self.subTest(package=package):
-                self.assertNotIn("verification", allowed)
+                if package == "workflows":
+                    self.assertIn("verification", allowed)
+                else:
+                    self.assertNotIn("verification", allowed)
 
     def test_the_executor_is_the_one_package_joining_the_compiler_to_geometry(self) -> None:
         self.assertEqual(set(ALLOWED_IMPORTS["executor"]), {"core", "contracts", "compiler", "geometry", "assets"})
         self.assertEqual(set(ALLOWED_IMPORTS["compiler"]), {"core", "contracts"})
+        # Only the generation workflow joins the finished stages; no other package may import executor.
         for package, allowed in ALLOWED_IMPORTS.items():
             with self.subTest(package=package):
-                self.assertNotIn("executor", allowed)
+                if package == "workflows":
+                    self.assertIn("executor", allowed)
+                else:
+                    self.assertNotIn("executor", allowed)
 
     def test_root_package_is_provisionally_allowed_nothing(self) -> None:
         self.assertIn(ROOT, PROVISIONAL_PACKAGES)
