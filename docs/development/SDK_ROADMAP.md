@@ -4,6 +4,8 @@ Statuses: Not started, In progress, Implemented, Testing, Verified, Blocked.
 
 ## Baseline
 
+Recorded by the Kiro Web session that wrote FEAT-001 to FEAT-007, in its Linux environment. The independent re-run on Windows is in [Integration verification](#integration-verification-prs-11-to-17).
+
 - Base commit: 934cb56 (branch main), Python 3.12.15 venv with extras `images,geometry-mesh`.
 - Command: `cd packages/shapein3d-sdk && python -W error::DeprecationWarning -m pytest -q`
 - Result: 3668 passed, 33761 subtests passed, 0 failed, about 77 s.
@@ -39,8 +41,11 @@ Statuses: Not started, In progress, Implemented, Testing, Verified, Blocked.
 | FEAT-005 | feat/task-m011a-mesh-exporters (commit bc0a577) | Mesh exporters (M011A) | Verified |
 | FEAT-006 | feat/task-sdk-geometry-workflow (commit 7a38f81) | Generation workflow | Verified |
 | FEAT-007 | feat/task-sdk-distribution-docs (commit 02cd748) | Packaging, documentation, distribution verification | Verified |
+| FEAT-008 | docs/task-integration-verification | Integration of PRs #11 to #17 and independent verification | Verified (merged on GitHub; `main` at b06a886) |
 
 ## Distribution verification (FEAT-007)
+
+The results in this section were recorded by the Kiro Web session. They were not re-run in its Linux environment. The Windows re-run is in the next section.
 
 Environment: Linux x86_64, Python 3.12.15, uv 0.13.5. Resolved versions in the fresh environments: pydantic 2.14.3, idna 3.20, numpy 2.5.5, trimesh 5.2.1, manifold3d 3.5.5.
 
@@ -68,6 +73,71 @@ Run from `packages/shapein3d-sdk` with `python -W error::DeprecationWarning -m p
 
 Progress of the suite across the stacked branches (with extras): baseline 3668 passed; FEAT-006 branch 3967 passed; this branch 3974 passed, 1 skipped (6 always-run tests in `tests/test_package_installation.py`, 1 PLY regression test, and 1 opt-in skip).
 
+## Integration verification (PRs #11 to #17)
+
+PRs #11 to #17 form a linear stack: each branch contains the previous one, and #11 is based on `main` at 934cb56. The stack was first merged locally, in order, with `git merge --no-ff`, on a scratch branch that was not pushed, and verified there. The merged tree is identical to the tree of the #17 head, 41e02cc (tree ba93a9d).
+
+The seven PRs were then merged on GitHub, in order, with merge commits. The tree of `main` after the last merge is the same tree ba93a9d, so the results below apply to `main` at b06a886 unchanged.
+
+| PR | Branch | Merge commit on `main` |
+|---|---|---|
+| #11 | feat/task-sdk-roadmap-baseline | 1c261d27c98ca73c12ec997fb218aeb5f65720f6 |
+| #12 | feat/task-m009-t02-plan-execution | d3fdfc1c14d8b60f3fbde13751c04b087d81ba93 |
+| #13 | feat/task-m008-geometry-engine-completion | 59ff285f7621895deef8684bd85df205f49b49c2 |
+| #14 | feat/task-m010-verification | e24bcf6dad69b6a3304f18efc2ee28ed69a01d64 |
+| #15 | feat/task-m011a-mesh-exporters | 77580d58c0c6b895303faa13f8bce3856246d479 |
+| #16 | feat/task-sdk-geometry-workflow | b0e6e566da05f5b3dbdc76394d3e775f75e354f8 |
+| #17 | feat/task-sdk-distribution-docs | b06a8863aeb9dc6d4818810528722742e2b7cf3a |
+
+Each merge commit's second parent is the PR head listed in the [commit log](#commit-log).
+
+Environment: Windows x64, Python 3.12.10, fresh `venv` environments installed with pip. Resolved versions: pydantic 2.14.3, idna 3.20, Pillow 13.0.0, numpy 2.5.5, trimesh 5.2.1, manifold3d 3.5.5, pytest 9.2.0, build 1.6.1.
+
+### Full suite
+
+Run from `packages/shapein3d-sdk` with `python -W error::DeprecationWarning -m pytest -q -p no:cacheprovider`, against an editable install of the merged tree.
+
+| Extras installed | Result |
+|---|---|
+| `images`, `geometry-mesh` | 3974 passed, 1 skipped, 38736 subtests passed, 0 failed. The skip is the opt-in distribution test |
+| `images` | 3849 passed, 126 skipped (125 need `geometry-mesh`, 1 opt-in), 38381 subtests passed, 0 failed |
+| none | 3712 passed, 263 skipped, 37363 subtests passed, 0 failed |
+| `images`, with `SHAPEIN3D_VERIFY_DISTRIBUTION=1`, `tests/test_package_installation.py` only | 7 passed |
+
+The with-extras count matches the Kiro Web record. The no-extras count is one higher than the 3711 recorded above. That number was probably taken before the PLY regression test was added, but this was not confirmed.
+
+### Distribution and installed wheel
+
+| Check | Result |
+|---|---|
+| `python -W error -m compileall -q` on `src`, `tests`, `scripts`, `benchmarks` and `examples` | exit 0 |
+| `git diff --check 934cb56 <merged tree>` | exit 0 |
+| `python scripts/verify_distribution.py` | `wheel contents ok`, `smoke ok (none)` and `smoke ok (mesh)` with 125 modules imported, `distribution verified`, exit 0. Wheel `shapein3d_sdk-0.1.0-py3-none-any.whl`, 444,906 bytes, 130 entries |
+| Fresh venv, `pip install <wheel>` | Installs only annotated-types, idna, pydantic, pydantic-core, shapein3d-sdk, typing-extensions and typing-inspection |
+| Fresh venv, `pip install "<wheel>[geometry-mesh]"` | Adds numpy, trimesh and manifold3d |
+| Separate check script, run outside the source tree in both venvs with `-W error` | `shapein3d` is imported from `site-packages`, and importing every subpackage loads none of numpy, trimesh, manifold3d or PIL. Without the extra, a Boolean returns no outputs and `ExecutionCode.KERNEL_UNAVAILABLE`, and `TrimeshManifoldKernel()` raises `kernel_unavailable`. With the extra, a 20 x 20 x 10 block minus a 32-segment cylinder of radius 3 has volume 3719.069936297 mm3, equal to the analytic `4000 - 10 * 16 * 9 * sin(pi/16)` within 1e-6. Its STL, OBJ, PLY and GLB exports all pass read-back verification. STEP raises `MeshExportError` (not supported) |
+
+### Examples
+
+| Example | Result |
+|---|---|
+| `examples/parametric-model-generation/generate_bracket.py <dir>`, with `geometry-mesh` | `bracket: 160 faces, volume 14000.3 mm3`, `verified: True`, `bracket.stl` 8084 bytes, exit 0 |
+| The same, without `geometry-mesh` | Prints that the extra is missing, exit 2, as documented |
+| Every Python block in the README from "3D geometry values" to "Generation workflow" (14 blocks), each run in a separate interpreter with `-W error` against the installed wheel with `geometry-mesh` | 14 passed |
+
+### Integration fixes
+
+None were needed. The seven PRs merged without conflicts, and no code or test was changed. This branch changes documentation only: this section, and a README note on the names that `shapein3d.geometry` and `shapein3d.geometry.simplification` both export.
+
+### Limitations checked
+
+| Limitation | What was checked |
+|---|---|
+| GLB keeps the SDK's +Z-up frame | `exporters/glb.py` writes the vertices unchanged and records `axes_converted: false`. The golden GLB digest in `tests/test_exporters_formats.py` pins these bytes, so converting to Y-up would change the output for existing users and needs an explicit compatibility decision |
+| Cross-platform determinism | The pinned byte digests use meshes with exact coordinates (a tetrahedron) and the compiler digest pins plan JSON, so no test pins sphere or cylinder coordinates. Results are verified to repeat on one platform. Bit-identical curved meshes across platforms are not verified |
+| `GenerationResult.model_dump_json()` | Raises `PydanticSerializationError` for binary STL, binary PLY and GLB exports, and works for OBJ. `model_dump()` returns the bytes as `bytes` |
+| Partial delivery when a sink fails | With two outputs and a second sink that raises, the result fails with `export_failed` and `sink_failed`, the first sink keeps its bytes, and only the first output carries an export. Delivery to several sinks is not atomic |
+
 ## Known limitations and blocked items
 
 - Real provider adapter (M012A): Blocked, needs owner decision on vendor.
@@ -76,8 +146,10 @@ Progress of the suite across the stacked branches (with extras): baseline 3668 p
 - Ingestion does not fetch URLs.
 - The SDK ships no storage implementation; applications own storage. The API, command-line packages and the two applications are outside the SDK scope.
 - GLB exports keep the Z-up frame (`axes_converted` is false in the file's extras).
-- `GenerationResult.model_dump_json()` fails when an export holds bytes that are not valid UTF-8 (binary STL, GLB). Use `model_dump()`.
-- Sphere and cylinder coordinates can differ in the last bits across platform math libraries, so their mesh digests are only guaranteed stable on one platform.
+- `GenerationResult.model_dump_json()` fails when an export holds bytes that are not valid UTF-8 (binary STL, binary PLY, GLB). Use `model_dump()`.
+- Sphere and cylinder coordinates can differ in the last bits across platform math libraries, so their mesh digests are only guaranteed stable on one platform. Cross-platform bitwise determinism has not been tested.
+- When one of several export sinks fails, the earlier sinks have already received their bytes. The result reports which outputs were written; delivery is not atomic.
+- `shapein3d.geometry` and `shapein3d.geometry.simplification` both export `mesh_digest`, `measure_mesh` and `MeshMeasurements`, and these are different objects with different results (see the README section "Mesh simplification").
 - The `geometry-mesh` and `images` extras were verified on Windows x64 (ADR-001) and Linux x86_64 (this document), Python 3.12 only.
 - No continuous integration, linter or type checker.
 - The SDK is synchronous and performs no file or network access except through application-supplied readers and sinks.
@@ -101,3 +173,7 @@ Stacked branches, each created from the tip of the previous one. Listed with `gi
 | feat/task-sdk-geometry-workflow | 7a38f81 | feat(workflows): add geometry generation workflow |
 | feat/task-sdk-geometry-workflow | a1eb78e | docs: record FEAT-006 status in the SDK roadmap |
 | feat/task-sdk-distribution-docs | 02cd748 | docs(sdk): finalize distribution checks and documentation |
+| feat/task-sdk-distribution-docs | 41ae098 | docs: record FEAT-007 commit in the SDK roadmap |
+| feat/task-sdk-distribution-docs | 1250b4c | fix: bound binary PLY property-less elements, document STL solid detection, drop env paths from roadmap |
+| feat/task-sdk-distribution-docs | cd3e245 | docs: update final test count in the SDK roadmap |
+| feat/task-sdk-distribution-docs | 41e02cc | docs: correct test count breakdown in the SDK roadmap |

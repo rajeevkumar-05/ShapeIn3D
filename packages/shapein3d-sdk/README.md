@@ -55,7 +55,7 @@ Modules that produce contract data: upload ingestion (media inputs), image prepa
 - The SDK ships no storage implementation. Applications own storage and supply readers and sinks.
 - GLB exports keep the SDK's right-handed +Z-up frame. The file's `asset.extras.shapein3d` records `axes_converted` as false, so a viewer that assumes glTF's Y-up convention shows the model rotated.
 - Sphere and cylinder vertex coordinates can differ in their last bits between platforms, because they come from the platform's `math` library. Mesh digests of curved shapes are therefore stable on one platform and may differ across platforms.
-- `GenerationResult.model_dump_json()` fails when an export contains bytes that are not valid UTF-8 (binary STL and GLB). Use `model_dump()` and store the bytes separately.
+- `GenerationResult.model_dump_json()` fails when an export contains bytes that are not valid UTF-8 (binary STL, binary PLY and GLB). Use `model_dump()` and store the bytes separately.
 - Mesh Booleans need the optional `geometry-mesh` extra. Without it they fail with the structured code `kernel_unavailable`.
 - The SDK is synchronous and reads no file or network except through application-supplied readers and sinks.
 - There is no continuous integration, linter or type checker; checks run locally. The `images` and `geometry-mesh` extras were checked on the platforms listed in `pyproject.toml` and ADR-001.
@@ -1385,6 +1385,8 @@ The pieces, all exported from `shapein3d.geometry`:
 | `run_mesh_simplification(kernel, request, policy=...)` | Simplifies through any simplification kernel, assesses the output, and returns a `MeshSimplificationResult` only if every applicable constraint is satisfied. |
 
 `shapein3d.geometry.simplification` also exports `measure_mesh`, `feature_edges`, `mesh_digest`, `MeshMeasurements` and `SimplificationParameters`.
+
+Three of these names are also exported by `shapein3d.geometry` for different objects. `shapein3d.geometry.simplification.mesh_digest` hashes the mesh's JSON serialization, while `shapein3d.geometry.mesh_digest` hashes the canonical binary encoding that the executor's output digests use, so the two give different values for the same mesh. `shapein3d.geometry.simplification.measure_mesh` and its `MeshMeasurements` report counts and topology for simplification and repair assessment, while `shapein3d.geometry.measure_mesh` and its `MeshMeasurements` report area, volume, centroid and bounds (see [Measurements](#measurements)). Import the one you mean from its module.
 
 ### Usage
 
