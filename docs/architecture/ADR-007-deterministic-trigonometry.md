@@ -1,7 +1,7 @@
 # ADR-007: Correctly rounded trigonometry for platform-independent curved geometry
 
-- Status: **Accepted and implemented** (M015), on branch `feat/m015-deterministic-curved-geometry`, awaiting review and
-  merge.
+- Status: **Accepted and implemented** (M015), on branch `feat/m015-deterministic-curved-geometry` (PR #24), awaiting
+  review and merge.
 - Date: 2026-11-19
 - Scope: `shapein3d.contracts` (new private module `_trig`), `geometry.primitives` (sphere, cylinder, cone, tube),
   `contracts.spatial.Transform3D.from_axis_angle`. Specification: `.kiro/specs/m015-deterministic-curved-geometry/`.
@@ -50,15 +50,20 @@ through the bounds of curved shapes; and the M014-T02 benchmark counts could not
 
 ## Consequences
 
-- Curved geometry and rotations are bit-identical on every platform, given the same Python float semantics (IEEE 754
-  binary64, round-to-nearest), which CPython guarantees on its supported platforms.
+- Curved geometry and rotations are bit-identical on every platform with the same Python float semantics (IEEE 754
+  binary64, round-to-nearest), by construction. Verified: SDK CI run 44524730613 on 5fbbcef (Ubuntu and Windows, all 10 jobs) passed the
+  cross-platform determinism job with the curved entries in the pinned exact group. Other platforms are not tested.
+- Correct rounding rests on a hand-derived error bound (the largest measured error is about 1 % of the bound used)
+  and on comparison with an independent `decimal` reference over thousands of arguments, including the hardest of
+  200,000 random ones (within 2e-6 ulp of a rounding midpoint). It is not a machine-checked proof.
 - Compatibility: a coordinate changes only where the platform's C library was not correctly rounded, and then by one
   ulp; where the library was correctly rounded (most angles) nothing changes. Mesh digests of curved shapes can
   therefore change on some platforms. No curved digest was pinned before (they could not be), and plan digests are
   unchanged because compilation never evaluates sine or cosine.
-- Performance: about 6 microseconds per `sin_cos` call against well under one for `math.sin`; the largest sphere
-  (256 x 512) needs 767 calls, about 5 ms (measured on Windows, Python 3.12), small next to building its 260,610
-  faces.
+- Performance (Windows x64, Python 3.12, best of three): `sin_cos` takes 2.6 to 9.4 microseconds per call (6.5 for
+  typical tessellation angles, 9.4 for arguments near 1e300) against about 0.1 for `math.sin` plus `math.cos`. The
+  largest sphere (256 x 512) needs 767 calls, about 6 ms of the 1.9 s it takes to build; `from_axis_angle` takes
+  about 48 microseconds. No argument among 100,895 tried needed a second precision pass.
 - Not covered: `math.atan2` in the repair kernel's winding-number test (its result is rounded to an integer with a
   slack, so last bits do not change a decision) and in the simplification quality report's dihedral angles (a
   measurement, not geometry). `math.hypot`, `math.sqrt` and `math.radians` are implemented by CPython itself or

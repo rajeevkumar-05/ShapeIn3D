@@ -49,7 +49,7 @@ Recorded by the Kiro Web session that wrote FEAT-001 to FEAT-007, in its Linux e
 | M012B-T01 | feat/m012b-spatial-composition | Deterministic spatial composition: `PlaceNode`, placement statements, assemblies through the existing workflow. A foundational subtask of M012B, not design interpretation | Merged (PR #21, merge commit 7d0e1b3; all 10 CI jobs passed on 3c337a5 and in post-merge run 44355762836) |
 | M014-T01 | feat/m014-t01-assembly-interference | Exact assembly interference verification: `analyze_interference`, `locate_point`, `verify_assembly`, opt-in workflow step that blocks export | Merged (PR #22, merge commit 1049ce2; all 10 CI jobs passed on e6f0fde in run 44381527229 and on 1049ce2 in post-merge run 44386972870) |
 | M014-T02 | feat/m014-t02-assembly-clearance | Assembly clearance verification: exact minimum distance between components against a required clearance | Merged (PR #23, merge commit 377efc2; all 10 CI jobs passed on c3d9b57 in run 44511619807 and on 377efc2 in post-merge run 44512994622) |
-| M015 | feat/m015-deterministic-curved-geometry | Platform-independent curved geometry: correctly rounded sine and cosine (`contracts/_trig.py`) for every curved primitive and rotation; curved digests pinned in the exact determinism group | Implemented and verified locally; PR and CI pending (see the M015 section) |
+| M015 | feat/m015-deterministic-curved-geometry | Platform-independent curved geometry: correctly rounded sine and cosine (`contracts/_trig.py`) for every curved primitive and rotation; curved digests pinned in the exact determinism group | Implemented; verified locally and in GitHub CI (PR #24, run 44524730613 on 5fbbcef, all 10 jobs passed); owner review pending, not merged |
 
 ## Distribution verification (FEAT-007)
 
@@ -156,7 +156,7 @@ None were needed. The seven PRs merged without conflicts, and no code or test wa
 - The SDK ships no storage implementation; applications own storage. The API, command-line packages and the two applications are outside the SDK scope.
 - GLB exports keep the Z-up frame (`axes_converted` is false in the file's extras).
 - `GenerationResult.model_dump_json()` fails when an export holds bytes that are not valid UTF-8 (binary STL, binary PLY, GLB). Use `model_dump()`.
-- Curved coordinates and rotations used the platform's `math.sin`/`math.cos` up to M014-T02, and CI showed 8 of 11 curved determinism entries differing between Ubuntu and Windows (run 44512994622). M015 (on its branch, not merged) replaces them with correctly rounded integer arithmetic; until it is merged, `main` keeps the caveat.
+- Curved coordinates and rotations used the platform's `math.sin`/`math.cos` up to M014-T02, and CI showed 8 of 11 curved determinism entries differing between Ubuntu and Windows (run 44512994622). M015 (PR #24, not merged) replaces them with correctly rounded integer arithmetic; until it is merged, `main` keeps the caveat.
 - When one of several export sinks fails, the earlier sinks have already received their bytes. The result reports which outputs were written; delivery is not atomic.
 - `shapein3d.geometry` and `shapein3d.geometry.simplification` both export `mesh_digest`, `measure_mesh` and `MeshMeasurements`, and these are different objects with different results (see the README section "Mesh simplification").
 - The `geometry-mesh` and `images` extras were verified on Windows x64 (ADR-001) and Linux x86_64 (this document), Python 3.12 only.
@@ -258,7 +258,7 @@ Limitations: distances of stored (tessellated, possibly rounded) coordinates; no
 
 ## M015: Platform-independent curved geometry
 
-Branch `feat/m015-deterministic-curved-geometry`, based on `main` at 377efc2 (PR #23 merged). Decision: [ADR-007](../architecture/ADR-007-deterministic-trigonometry.md). Kiro specification: `.kiro/specs/m015-deterministic-curved-geometry/`. Status: **Implemented and verified locally; PR and CI pending.** Not merged.
+Branch `feat/m015-deterministic-curved-geometry`, based on `main` at 377efc2 (PR #23 merged). Decision: [ADR-007](../architecture/ADR-007-deterministic-trigonometry.md). Kiro specification: `.kiro/specs/m015-deterministic-curved-geometry/`. Pull request: [#24](https://github.com/rajeevkumar-05/ShapeIn3D/pull/24). Status: **Implemented; verified locally and in GitHub CI (run 44524730613 on 5fbbcef: all 10 jobs, including the Ubuntu and Windows determinism comparison with the curved entries pinned); owner review pending.** Not merged.
 
 Why this milestone: the SDK's determinism report in CI (post-merge run 44512994622 of PR #23) showed Ubuntu and Windows agreeing on all 24 exact entries and disagreeing on 8 of the 11 curved ones, because `math.sin` and `math.cos` come from the platform's C library. Every curved primitive and rotation, and everything built from them (exports, measurements, placement bounds, interference, clearance), was therefore reproducible on one platform only. M012A (an optional provider adapter) unlocks nothing else and needs live AWS evidence; M012B and M011B are blocked on owner decisions; applications would be built on the caveat. Removing it is a core correctness fix that unblocks pinned curved digests, reproducible plans across machines and cross-platform comparison of curved benchmarks.
 
@@ -266,7 +266,7 @@ Why this milestone: the SDK's determinism report in CI (post-merge run 445129946
 |---|---|---|
 | Trigonometry | `contracts/_trig.py`: `sin_cos(x)` correctly rounded in integers (Machin pi, reduction by pi/2, fixed-point Taylor series, Ziv's rounding test, precision cap) | Tested against an independent `decimal` reference (Gauss-Legendre pi) on tessellation, random, rotation, near-pi/2, huge and tiny arguments |
 | Geometry | `tessellate_sphere`, `tessellate_cylinder`, `tessellate_cone`, `tessellate_tube` and `Transform3D.from_axis_angle` use it; angles and float expressions unchanged | Bit-exact coordinates and matrices against reference values; no `math.sin`/`math.cos` call |
-| Determinism | 11 curved entries moved from `libm` to the pinned `exact` group; existing pins unchanged; `libm` kept, empty | Verified locally; Ubuntu and Windows comparison pending (CI) |
+| Determinism | 11 curved entries moved from `libm` to the pinned `exact` group; existing pins unchanged; `libm` kept, empty | Verified locally and in CI run 44524730613 (Ubuntu and Windows identical) |
 
 Dependencies and sequencing: depends on nothing unmerged. It precedes any milestone that pins or compares curved results across machines (asset versioning of curved parts, cross-platform benchmark comparison, applications).
 

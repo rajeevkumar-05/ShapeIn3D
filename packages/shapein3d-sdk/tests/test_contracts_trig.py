@@ -79,7 +79,9 @@ class CorrectRoundingTests(unittest.TestCase):
         differ_from_libm = 0
         for x in xs:
             got = sin_cos(x)
-            self.assertEqual(got, reference(x), x)
+            expected = reference(x)
+            self.assertEqual(got[0], expected[0], f"sin({x!r}) = {got[0]!r}, correctly rounded {expected[0]!r}")
+            self.assertEqual(got[1], expected[1], f"cos({x!r}) = {got[1]!r}, correctly rounded {expected[1]!r}")
             differ_from_libm += got != (math.sin(x), math.cos(x))
         return differ_from_libm
 
@@ -102,6 +104,31 @@ class CorrectRoundingTests(unittest.TestCase):
         xs += [355.0, 103993.0 / 33102.0, 6381956970095103 * 2.0**-48]
         self.check(xs)
 
+    def test_every_quadrant_and_its_boundaries_for_both_signs(self) -> None:
+        # k pi/2 for k in -16..16 (every quadrant, both signs, the neighbours of every multiple of 2 pi) and the
+        # octant midpoints k pi/4, where the reduced argument is largest; each with its float neighbours.
+        xs = []
+        for k in range(-16, 17):
+            for base in (k * math.pi / 2, k * math.pi / 4 + math.pi / 8):
+                x = base
+                for _ in range(3):
+                    x = math.nextafter(x, -math.inf)
+                y = x
+                for _ in range(7):
+                    xs.append(y)
+                    y = math.nextafter(y, math.inf)
+        self.check(xs)
+        self.assertEqual({_trig._series(x, 128)[0] > 0 for x in (0.5, 2.0, 3.5, 5.0)}, {True, False})  # signs vary by quadrant
+
+    def test_inputs_closest_to_a_rounding_boundary_found_by_search(self) -> None:
+        # The worst of 200,000 seeded random arguments (|x| <= 7, <= 1e6, and every binade): their sine or cosine lies
+        # within 2e-6 to 1.3e-5 ulp of the midpoint between two floats. All must still round correctly.
+        self.check([
+            -4.349287359597845, -4.69601199423254, -1.0986254216407438, 5.161132764199502, -4.942171456884905,
+            -7.916200300622563e137, 1.8925069423009844e81, 0.7954554405709162, 40813.53712871706, 6.575190560533985,
+            -976484.6529428184, 1.4859128725688748,
+        ])  # fmt: skip
+
     def test_huge_and_tiny_arguments(self) -> None:
         self.check([1e22, -1e22, 1e100, 6381956970095103 * 2.0**797, 1.7976931348623157e308])
         self.check([1e-8, -1e-20, 1e-300, 5e-324, -5e-324, 2.2250738585072014e-308])
@@ -111,6 +138,8 @@ class CorrectRoundingTests(unittest.TestCase):
         s, c = sin_cos(-0.0)
         self.assertEqual((math.copysign(1.0, s), c), (-1.0, 1.0))  # the sign of zero is kept, as math.sin does
         self.assertEqual(sin_cos(1), sin_cos(1.0))
+        with self.assertRaises(OverflowError):  # an int beyond the float range, as math.sin does
+            sin_cos(10**400)
         for bad in (math.inf, -math.inf, math.nan):
             with self.subTest(value=bad), self.assertRaises(ValueError):
                 sin_cos(bad)
@@ -185,7 +214,10 @@ class CurvedGeometryTests(unittest.TestCase):
                 cone = tessellate_cone(radius, 2.0, TessellationSettings(cylinder_segments=n))
                 self.assertEqual([(v.x, v.y) for v in cone.vertices[:n]], ring)
                 tube = tessellate_tube(2 * radius, radius, 2.0, TessellationSettings(cylinder_segments=n))
-                self.assertIn(ring[1], [(v.x, v.y) for v in tube.vertices])
+                outer = [(2 * radius * c + 0.0, 2 * radius * s + 0.0) for s, c in (reference(a) for a in angles(n))]
+                rings = [[(v.x, v.y) for v in tube.vertices[q * n : (q + 1) * n]] for q in range(4)]
+                self.assertEqual(rings, [outer, outer, ring, ring])  # outer bottom, outer top, inner bottom, inner top
+                self.assertEqual([v.z for v in tube.vertices], [-1.0] * n + [1.0] * n + [-1.0] * n + [1.0] * n)
 
     def test_rotation_matrix(self) -> None:
         for axis, angle in (((0.0, 0.0, 1.0), math.pi / 2), ((1.0, 2.0, 3.0), 0.7), ((0.0, 1.0, 0.0), -2.5), ((1.0, 1.0, 0.0), 1e-9)):

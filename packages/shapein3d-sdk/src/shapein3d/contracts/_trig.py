@@ -26,6 +26,13 @@ and the sum is within ``3 + 4 N`` for ``N`` terms. The code uses ``E = 64 + 16 N
 can only make the test fail more often (and ``w`` double), never accept a wrong float.
 
 Only finite floats are accepted (the contracts reject NaN and infinity). ``sin_cos(-0.0)`` is ``(-0.0, 1.0)``.
+
+What is and is not proven: the bound above is a hand derivation, checked empirically (the largest measured error is
+about 1 % of ``E``) and by comparison with an independent ``decimal`` reference on many thousands of arguments,
+including every quadrant, the float neighbours of multiples of pi/2, huge and subnormal arguments and the hardest of
+200,000 random ones. It is not a machine-checked proof. Termination for every finite float follows from the
+transcendence of the sine and cosine of a nonzero rational (no result is ever exactly a rounding midpoint), so the
+precision cap is only a guard against a defect.
 """
 
 import math
@@ -117,8 +124,9 @@ def sin_cos(x: float) -> tuple[float, float]:
     """``(sin(x), cos(x))``, each correctly rounded to the nearest float, on every platform. ``x`` in radians.
 
     Raises:
-        ValueError: If ``x`` is NaN or infinite.
-        TypeError: If ``x`` is not a float or an int.
+        ValueError: If ``x`` is NaN or infinite (``math.sin`` returns NaN for NaN; the contracts never pass either).
+        TypeError: If ``x`` is not a float or an int (``bool`` is rejected).
+        OverflowError: If ``x`` is an int too large for a float, as with ``math.sin``.
     """
     if isinstance(x, bool) or not isinstance(x, (float, int)):
         raise TypeError(f"x must be a float, not {type(x).__name__}")
