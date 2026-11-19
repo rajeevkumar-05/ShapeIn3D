@@ -18,7 +18,9 @@ Fixtures (fixed parameters, so the same command measures the same triangles on e
     with a 1 mm gap: the facing caps are all at ``d2 = 1``.
 
 Each case runs once with the default ``ClearanceLimits`` and, if that stops early, once more with every counted limit
-raised to show what completion needs. Counts do not depend on the machine; timings do. The hierarchy construction is
+raised to show what completion needs. Timings depend on the machine. Counts are exact for given coordinates, but the
+sphere and cylinder coordinates come from the C library's sin and cos, so their counts may differ across platforms
+(the plates are exact everywhere). The hierarchy construction is
 timed separately with the private ``_MeshData`` (the same code the session runs).
 """
 

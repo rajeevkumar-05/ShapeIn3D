@@ -91,8 +91,9 @@ reports only; a single-output plan is not blocked.
 Optional Pydantic fields are serialized as `null`, which would change `model_dump()`, `model_dump_json()` and the
 pinned `interference.report`. A wrap serializer on the three assembly models omits the new keys when `None`. With
 `clearance=None`, serializations of `AssemblySpec`, `AssemblyPairResult`, `AssemblyVerificationReport` and
-`GenerationResult` are byte-identical to M014-T01, legacy JSON validates, signatures are unchanged, and schemas only gain
-optional properties. Confirmed in task 4 (see Implementation notes).
+`GenerationResult` are byte-identical to M014-T01, legacy JSON validates exactly as it did before (the owner-accepted
+`CheckResult` exception under Implementation notes), signatures are unchanged, and schemas only gain optional
+properties. Confirmed in task 4 (see Implementation notes).
 
 ## Performance tradeoffs
 
@@ -120,10 +121,42 @@ with bounds. Defaults stay provisional; the measured fixtures (see Implementatio
   `message`, which the forbid-extra contracts never accepted back, so such M014-T01 JSON did not and does not validate
   as is (it does without the `message` keys). The clearance report of the determinism set is pinned
   (`clearance.report`).
+- Compatibility, owner-accepted exception (Option A): JSON validation of M014-T01 objects is unchanged, including the
+  pre-existing limitation that the computed fields `CheckResult.message` and `VerificationReport.outcome`; contracts reject unknown input fields (`extra="forbid"`), so JSON holding them has never validated back unchanged (since fdd7db1, and at M014-T01, 1049ce2). `CheckResult`,
+  `ContractModel` and report serialization are not changed; changing shared report contracts is outside M014-T02.
+  Guaranteed with `clearance=None`: byte-identical `model_dump()`, `model_dump(mode="json")` and `model_dump_json()`
+  (10 assembly fixtures and `GenerationResult` digests from 1049ce2); serialization and validation schemas that keep
+  every M014-T01 property (`assembly_schemas_v1.json`); input validation that accepts and rejects exactly what it did.
+  Not guaranteed: that a dump holding a `CheckResult` validates back unchanged; it never did.
+- Serialization schemas: the wrap serializers have no return annotation, so the serialization-mode JSON schemas are the
+  models' own (an `-> Any` annotation had replaced them with `{}`; fixed in 007e5d8).
 - Measured (Windows, Python 3.12, default limits, all complete): two 9,800-face spheres 1 mm apart, 14,622 hierarchy
   nodes, 318 node pairs, 180 exact tests, about 0.25 s search plus 0.25 s building; two 7,200-triangle plates 1 mm
   apart offset by half a cell, 21,215 node pairs and 9 exact tests (0.15 s); two 1,024-face cylinders end to end,
-  4,508 node pairs and 16 exact tests (0.03 s). The provisional defaults are kept.
+  4,508 node pairs and 16 exact tests (0.03 s). The provisional defaults are kept. These counts were measured on
+  Windows only and are not a cross-platform contract (the sphere and cylinder use the C library's sin and cos);
+  cross-platform determinism is verified by the CI determinism tests on exact box geometry, and the plate and
+  cylinder fixtures run as automated tests on Ubuntu and Windows (owner-approved clarification of requirement 10.3).
+
+## Review disposition
+
+Final review of PR #23, owner decisions:
+
+- Finding 1 (serialization schemas collapsed to `{}`): fixed in 007e5d8, with a schema regression test.
+- Finding 2 (unused vertices count toward the bit preflight and scaling): accepted; conservative (can only make a
+  result indeterminate). Restricting both to referenced vertices is deferred.
+- Finding 3 (a hand-built `ClearanceMeasurement` can pair inconsistent `required` and `required_squared`): accepted;
+  values produced by the SDK are consistent. Stronger validation is deferred because the mesh unit is not stored.
+- Finding 4 (`minimum` accepts `Decimal`, `int` and decimal strings at runtime but is annotated `Decimal`): accepted;
+  typing ergonomics deferred.
+- Finding 5 (contains and contained pairs are measured for information and spend the shared budget): accepted by
+  design; budget-aware measurement deferred.
+- Finding 6 (evidence gaps): addressed by the `GenerationResult` fixture from 1049ce2, the automated adversarial
+  plate and cylinder tests, and the benchmark clarification above.
+- Finding 7 (M014-T01 JSON with computed fields does not validate back): accepted as a pre-existing limitation
+  (Option A, above).
+- Finding 8 (constructor `ValueError`): documented in the `GeometryGenerationWorkflow` Raises section; behaviour
+  unchanged.
 
 ## Known limitations
 

@@ -733,6 +733,63 @@ class SessionTests(unittest.TestCase):
         self.assertGreater(session.bvh_nodes, before)
 
 
+def _benchmark_module():  # type: ignore[no-untyped-def]
+    """``benchmarks/clearance_distance_benchmark.py``, whose fixture builders the adversarial tests reuse."""
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parent.parent / "benchmarks" / "clearance_distance_benchmark.py"
+    spec = importlib.util.spec_from_file_location("clearance_distance_benchmark", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class AdversarialFixtureTests(unittest.TestCase):
+    """Requirement 10.4: the design's adversarial fixtures, through ``minimum_distance`` with the default limits.
+
+    Each must give the exact ``d2 = 1`` or ``indeterminate`` with bounds around 1, and never a satisfied clearance that
+    was not proven. Work counters are not compared: the cylinder's coordinates come from ``math.sin``/``math.cos``
+    (the platform's C library), and the counters are a measurement, not a contract.
+    """
+
+    BENCHMARK = _benchmark_module()
+
+    def check(self, name: str, faces: int) -> None:
+        from shapein3d.geometry import InterferenceKind
+        from shapein3d.verification.clearance import ClearanceOutcome, decide
+
+        a, b = self.BENCHMARK.fixtures(name)
+        self.assertEqual((a.face_count, b.face_count), (faces, faces))
+        result = minimum_distance(a, b)
+        if result.status is COMPLETE:
+            self.assertEqual((result.exact_squared_distance, result.approximate_distance), ((1, 1), 1.0))
+            i, j = result.closest_faces  # type: ignore[misc]
+            self.assertEqual(face_pair_d2(a, i, b, j), 1)
+        else:
+            bracket(self, result, Fraction(1))
+        # equality satisfies; anything above 1 mm is never satisfied, complete or not
+        for r2, forbidden in (((1, 1), ClearanceOutcome.VIOLATED), ((10**30 + 1, 10**30), ClearanceOutcome.SATISFIED)):
+            self.assertIsNot(decide(InterferenceKind.SEPARATE, result, r2), forbidden)
+        # a search stopped early keeps valid bounds and proves nothing it cannot
+        stopped = minimum_distance(a, b, limits=ClearanceLimits(max_node_pairs=50))
+        self.assertEqual((stopped.status, stopped.reason), (INDETERMINATE, R.WORK_BUDGET))
+        bracket(self, stopped, Fraction(1))
+        self.assertIsNot(decide(InterferenceKind.SEPARATE, stopped, (10**30 + 1, 10**30)), ClearanceOutcome.SATISFIED)
+
+    def test_parallel_plates_offset_by_half_a_cell(self) -> None:
+        a, b = self.BENCHMARK.fixtures("plates")
+        self.assertEqual({v.z for v in a.vertices} | {v.z for v in b.vertices}, {0.0, 1.0})  # exactly 1 mm apart
+        self.assertEqual(min(v.x for v in b.vertices) - min(v.x for v in a.vertices), 0.5)  # offset by half a cell
+        self.check("plates", 7_200)
+
+    def test_coaxial_cylinders_end_to_end(self) -> None:
+        a, b = self.BENCHMARK.fixtures("cylinders")
+        self.assertEqual(min(v.z for v in b.vertices) - max(v.z for v in a.vertices), 1.0)  # an exact 1 mm gap
+        self.check("cylinders", 1_024)
+
+
 class HeapOrderTests(unittest.TestCase):
     def test_queue_keys_are_integers_and_node_ids(self) -> None:
         pushed: list[tuple[int, int, int]] = []

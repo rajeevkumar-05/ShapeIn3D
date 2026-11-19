@@ -1,0 +1,26 @@
+{
+  "generated_from": "1049ce2a984375dec540979d3b39fcb1b9b50738",
+  "text": "a 20 mm cube named alpha. a 20 mm cube named beta. place beta 5 mm to the right of alpha. a 10 mm cube named cap. place cap on top of alpha. move cap down 2 mm.",
+  "cases": {
+    "generation_with_assembly": {
+      "model_dump_repr_sha256": "90e39f1b40f1fded7394b501de4fa5c3691e21b1c21ea6ce07c901af565dbe7a",
+      "model_dump_json_mode_sha256": "0eb78e0db8a90da02d9fdea978759c7e6b5994ae04e2e118865308c143c4dcd8",
+      "model_dump_json_sha256": "9fe1c161f0e4f015452472c483c9a68790c38949e66e22c27ba571dc98171be3",
+      "model_dump_json_length": 18948,
+      "rejected_on_input": [
+        "message:extra_forbidden",
+        "outcome:extra_forbidden"
+      ]
+    },
+    "generation_without_assembly": {
+      "model_dump_repr_sha256": "99170cd0c5e4c1ec8dc9f415567a03baf5d9099d7968ead544fb09389306351c",
+      "model_dump_json_mode_sha256": "92bedd84b7e05c14e8a6bcba2f48de693b8ad44be66622657445bb7e81f0f1d0",
+      "model_dump_json_sha256": "94776be75ef3665920bfa262ca42631cec138deffffdb5ab20b5b8ad490f9711",
+      "model_dump_json_length": 16146,
+      "rejected_on_input": [
+        "message:extra_forbidden",
+        "outcome:extra_forbidden"
+      ]
+    }
+  }
+}

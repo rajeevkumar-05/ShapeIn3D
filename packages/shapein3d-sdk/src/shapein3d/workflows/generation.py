@@ -178,6 +178,12 @@ class GeometryGenerationWorkflow:
             ``unknown_spec_output``, like ``pairs``.
         assembly_blocks_export: Whether a failed or incomplete assembly report stops the run before export
             (default). False: report only; the report is kept and the outputs are exported.
+
+    Raises:
+        TypeError: If an argument has the wrong type (``specs``, ``export_format``, ``sink_factory``, ``assembly``,
+            ``assembly_blocks_export``), or ``sink_factory`` is given without ``export_format``.
+        ValueError: If ``assembly.clearance`` has an override for a pair that is not in an explicit
+            ``assembly.pairs`` (the rule of ``verify_assembly``, applied here before anything runs).
     """
 
     def __init__(

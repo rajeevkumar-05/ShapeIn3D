@@ -131,6 +131,56 @@ def write_schemas(path: Path) -> None:
     path.write_text(json.dumps({"generated_from": COMMIT, "schemas": schemas()}, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
+GENERATION_FILE = "assembly_generation_v1.json"
+GENERATION_TEXT = (
+    "a 20 mm cube named alpha. a 20 mm cube named beta. place beta 5 mm to the right of alpha. "
+    "a 10 mm cube named cap. place cap on top of alpha. move cap down 2 mm."
+)
+"""Boxes only (exact on every platform): alpha/beta separate, alpha/cap intersecting, beta/cap separate."""
+
+
+def _generation(assembly: bool) -> BaseModel:
+    from shapein3d.instructions import parse_instructions
+    from shapein3d.workflows import GeometryGenerationWorkflow
+
+    workflow = GeometryGenerationWorkflow(assembly=AssemblySpec() if assembly else None)
+    return workflow.run(parse_instructions(GENERATION_TEXT).document_or_raise())
+
+
+GENERATION_CASES: dict[str, Callable[[], BaseModel]] = {
+    "generation_with_assembly": lambda: _generation(True),  # assembly_interference_failed, report kept
+    "generation_without_assembly": lambda: _generation(False),
+}
+
+
+def generation_record(model: BaseModel) -> dict[str, object]:
+    """Digests of the three serializations (the full dumps hold every mesh, so only digests are stored) and how the
+    JSON validates: at M014-T01 a dump that holds a ``CheckResult`` or ``VerificationReport`` carries computed fields
+    (``message``, ``outcome``) that the forbid-extra contracts reject on input."""
+    import hashlib
+
+    from pydantic import ValidationError
+
+    text = model.model_dump_json()
+    try:
+        type(model).model_validate_json(text)
+        rejected: list[str] = []
+    except ValidationError as error:
+        rejected = sorted({f"{e['loc'][-1]}:{e['type']}" for e in error.errors()})
+    return {
+        "model_dump_repr_sha256": hashlib.sha256(repr(model.model_dump()).encode("utf-8")).hexdigest(),
+        "model_dump_json_mode_sha256": hashlib.sha256(json.dumps(model.model_dump(mode="json"), sort_keys=False).encode("utf-8")).hexdigest(),
+        "model_dump_json_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+        "model_dump_json_length": len(text),
+        "rejected_on_input": rejected,
+    }
+
+
+def write_generation(path: Path) -> None:
+    data = {"generated_from": COMMIT, "text": GENERATION_TEXT, "cases": {name: generation_record(build()) for name, build in GENERATION_CASES.items()}}
+    path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+
+
 def write(directory: Path) -> None:
     directory.mkdir(parents=True, exist_ok=True)
     for name, build in CASES.items():
@@ -141,5 +191,7 @@ def write(directory: Path) -> None:
 if __name__ == "__main__":
     if sys.argv[1:2] == ["--schemas"]:
         write_schemas(Path(sys.argv[2]))
+    elif sys.argv[1:2] == ["--generation"]:
+        write_generation(Path(sys.argv[2]))
     else:
         write(Path(sys.argv[1]))

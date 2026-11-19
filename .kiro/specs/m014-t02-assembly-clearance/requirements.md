@@ -142,6 +142,13 @@ most `2F - 1` nodes; this bound is reserved before building).
 1. WITH `clearance=None`, `model_dump()`, `model_dump(mode="json")` and `model_dump_json()` of `AssemblySpec`,
    `AssemblyPairResult`, `AssemblyVerificationReport` and `GenerationResult` SHALL be byte-identical to M014-T01, and
    M014-T01 JSON SHALL validate. The pinned determinism value `interference.report` SHALL be unchanged.
+   *Owner-accepted exception (recorded after review, the requirement text above is unchanged):* "M014-T01 JSON SHALL
+   validate" means it validates exactly as it did at M014-T01. JSON of a `CheckResult`, and of anything containing one
+   (`AssemblyPairResult`, a non-empty `AssemblyVerificationReport`, `VerificationReport`, `GenerationResult`), includes the
+   computed fields `CheckResult.message` and `VerificationReport.outcome`; contracts reject unknown input fields (`extra="forbid"`), so JSON holding them has never validated back unchanged (since fdd7db1, and at M014-T01, 1049ce2). The
+   limitation predates M014-T02, is unchanged by it, and changing shared report contracts is outside this milestone.
+   `AssemblySpec` JSON and assembly report JSON without pairs validate unchanged; without the computed fields the
+   assembly models validate to equal objects.
 2. Signatures of `verify_assembly`, `analyze_interference`, `InterferenceSession`, `GeometryGenerationWorkflow` and
    `GenerationResult` SHALL be unchanged; JSON schemas only gain optional properties.
 3. Every existing test SHALL pass unchanged, except additive public-API inventory updates.
@@ -154,6 +161,11 @@ most `2F - 1` nodes; this bound is reserved before building).
 3. Benchmark (task 2, measured before defaults are fixed): `a = tessellate_sphere(1.0,
    TessellationSettings(sphere_rings=50, sphere_sectors=100))` (9,800 faces), `b` = `a` translated by `+3.0` along X,
    unit mm. Counts recorded and identical on Ubuntu and Windows. No completion claim before measurement.
+   *Owner-approved clarification (recorded after review):* the benchmark counts were measured on Windows x64 (Python
+   3.12) only and are not compared across platforms: the sphere and cylinder coordinates come from `math.sin` and
+   `math.cos` (the platform's C library), so their counters are a measurement, not a cross-platform contract.
+   Cross-platform determinism is verified by the Ubuntu and Windows CI determinism tests on exact (box) geometry
+   (`clearance.report`, `clearance.summary`); the adversarial fixtures of 10.4 run as automated tests on both systems.
 4. Adversarial fixtures: (a) two parallel square plates of 60 x 60 quad grids (7,200 facing triangles each), exactly
    1 mm apart, the second offset by half a cell; (b) two coaxial `tessellate_cylinder(5, 10,
    TessellationSettings(cylinder_segments=256))` end to end, 1 mm apart. Each gives the exact `d2` or `indeterminate`

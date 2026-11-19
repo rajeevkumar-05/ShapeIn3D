@@ -552,6 +552,24 @@ class CompatibilityTests(unittest.TestCase):
             self.assertIn("clearance", schema["properties"])
             self.assertNotIn("clearance", schema.get("required", []))
 
+    def test_generation_results_serialize_as_at_m014_t01(self) -> None:
+        # Requirement 9.1 for GenerationResult: digests of model_dump() (repr), model_dump(mode="json") and
+        # model_dump_json(), stored from the M014-T01 sources (1049ce2), with and without an assembly step.
+        stored = json.loads((FIXTURES.parent / compat.GENERATION_FILE).read_text(encoding="utf-8"))
+        self.assertEqual((stored["generated_from"], stored["text"]), (compat.COMMIT, compat.GENERATION_TEXT))
+        self.assertEqual(set(stored["cases"]), set(compat.GENERATION_CASES))
+        for name, build in compat.GENERATION_CASES.items():
+            result = build()
+            with self.subTest(case=name):
+                self.assertEqual(compat.generation_record(result), stored["cases"][name])
+                self.assertNotIn('"clearance', result.model_dump_json())
+                # The accepted pre-existing limitation, recorded as observed at 1049ce2 and unchanged: the computed
+                # CheckResult.message and VerificationReport.outcome are rejected on input. No round trip is claimed
+                # for GenerationResult (GenerationFailure also has a real 'message' field).
+                self.assertEqual(stored["cases"][name]["rejected_on_input"], ["message:extra_forbidden", "outcome:extra_forbidden"])
+        with_assembly = compat.GENERATION_CASES["generation_with_assembly"]()
+        self.assertEqual(with_assembly.failure.code.value, "assembly_interference_failed")  # type: ignore[attr-defined]
+
     def test_json_schemas_only_gain_optional_clearance_properties(self) -> None:
         # Requirement 9.2, in both modes, against the schemas stored from the M014-T01 sources (1049ce2). The
         # serialization mode is the one a wrap serializer can silently replace.

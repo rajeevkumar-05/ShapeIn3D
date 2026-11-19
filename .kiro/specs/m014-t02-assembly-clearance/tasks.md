@@ -32,7 +32,8 @@ Each task ends with its focused tests, Ruff, the type baseline and the existing 
     shifted exactly to the pair's unit; child pairs whose `LB >= U2` are not queued; `queue_peak` counts reserved
     entries, so `max_queue_entries = queue_peak` is exactly enough. Tests: 51 in `test_geometry_distance.py`
     (300 random pairs against the brute force, 150 against the task 1 reference, every limit at its boundary).
-  - Measured (Windows, Python 3.12, default limits, all complete; counts are machine-independent):
+  - Measured (Windows x64, Python 3.12, default limits, all complete; Windows only, not compared across platforms: the
+    sphere and cylinder coordinates come from the C library's sin and cos):
     sphere 9,800 x 9,800 faces: `bvh_nodes` 14,622, `node_pairs` 318, `exact_tests` 180, `queue_peak` 233,
     B = 113 bits (bound 1,267), 0.25 s search + 0.25 s build. Plates 7,200 x 7,200: 8,190 / 21,215 / 9 / 21,215,
     `d2 = 1`, 0.15 s. Cylinders 1,024 x 1,024: 1,022 / 4,508 / 16 / 4,508, `d2 = 1`, 0.03 s. Equal bounds are
@@ -67,7 +68,9 @@ Each task ends with its focused tests, Ruff, the type baseline and the existing 
     `tests/assembly_compat_cases.py` from a `git archive` of 1049ce2) are byte-identical in `model_dump()` (repr),
     `model_dump(mode="json")` and `model_dump_json()`; `interference.report` unchanged. Pre-existing and unchanged:
     a dump that holds a `CheckResult` carries its computed `message` and does not validate back (the fixtures record
-    this per case). Tests: 43 in `tests/test_verification_clearance.py`; 521 tests of the affected suites pass.
+    this per case); owner-accepted exception to requirement 9.1, which predates M014-T02. Added after review: serialization
+    schemas kept (fix 007e5d8; `assembly_schemas_v1.json`), `GenerationResult` digests from 1049ce2
+    (`assembly_generation_v1.json`), adversarial plate and cylinder tests. Tests: 43 in `tests/test_verification_clearance.py`; 521 tests of the affected suites pass.
   - _Requirements: 7, 8, 9_
 
 - [x] 5. Workflow integration

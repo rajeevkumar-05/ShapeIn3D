@@ -234,8 +234,10 @@ Pydantic serializes optional fields as `null`, so new fields would change `model
 `AssemblySpec`, `AssemblyPairResult`, `AssemblyVerificationReport` and `GenerationResult`, and the pinned
 `interference.report`. Strategy: a `model_serializer(mode="wrap")` on the three assembly models removes exactly the
 new keys when their value is `None`. Guarantee with `clearance=None`: byte-identical `model_dump()`,
-`model_dump(mode="json")` and `model_dump_json()` to M014-T01; M014-T01 JSON validates; signatures unchanged; JSON
-schemas gain optional properties only. Task 4 verifies this against stored M014-T01 serializations; if the serializer
+`model_dump(mode="json")` and `model_dump_json()` to M014-T01; M014-T01 JSON validates as it did at M014-T01 (owner-accepted
+exception: dumps holding a `CheckResult` carry the computed `message`, and `VerificationReport` also `outcome`, which have never
+validated back unchanged; see requirement 9.1); signatures unchanged; JSON schemas, in validation and serialization mode,
+gain optional properties only. Task 4 verifies this against stored M014-T01 serializations; if the serializer
 cannot meet it with `ContractModel`, implementation stops and returns to the owner.
 
 ## 9. Benchmark and adversarial fixtures (measured in task 2; no claim before)
@@ -249,6 +251,9 @@ cannot meet it with `ContractModel`, implementation stops and returns to the own
   with a 1 mm gap: 256-triangle caps facing each other, all at `d2 = 1`.
 - After measurement the defaults are proposed to the owner; each fixture must give the exact `d2` or `indeterminate`
   with valid bounds, never a false `satisfied`.
+- Evidence (owner-approved clarification): counts measured on Windows x64 only (libm-dependent geometry, not compared
+  across platforms); the plate and cylinder fixtures run as automated tests (`AdversarialFixtureTests`) on Ubuntu and
+  Windows; cross-platform determinism rests on the exact box assembly pinned in the determinism report.
 
 ## 10. Test plan (written in the implementation tasks; none now)
 
