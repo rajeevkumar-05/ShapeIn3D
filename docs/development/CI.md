@@ -119,7 +119,7 @@ The smoke script checks that the SDK is imported from `site-packages`, imports e
 
 `python scripts/verify_distribution.py --work-dir DIR --keep` runs the same procedure directly and keeps the wheel and environments for inspection.
 
-The offline parts run in every test job: `tests/test_quickstart.py` (the example and its README copy), `tests/test_package_metadata.py` (one version source, metadata, no licence claim while `LICENSE` is empty) and `tests/test_public_api.py` (the public API snapshot and the generated [docs/sdk/PUBLIC_API.md](../sdk/PUBLIC_API.md)). Versioning and the release checklist are in [RELEASING.md](RELEASING.md).
+The offline parts run in every test job: `tests/test_quickstart.py` (the example and its README copy), `tests/test_package_metadata.py` (one version source, metadata, no licence claim while `LICENSE` is empty) `tests/test_public_api.py` (the public API snapshot and the generated [docs/sdk/PUBLIC_API.md](../sdk/PUBLIC_API.md) and `docs/sdk/reference/` pages) and `tests/test_docs.py` (every guide code block runs, documentation imports only public names, relative links and anchors resolve, the examples added for the guides run, and every example is listed in [docs/sdk/examples.md](../sdk/examples.md) with the extra it needs). Versioning and the release checklist are in [RELEASING.md](RELEASING.md).
 
 ## Cross-platform determinism
 

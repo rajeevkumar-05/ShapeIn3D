@@ -4,6 +4,8 @@ ShapeIn3D SDK is a local-first, deterministic 3D geometry library for Python: pa
 
 The SDK does not depend on any application. Applications depend on the SDK.
 
+**Documentation.** New users: [Installation](#installation), then the [Quickstart](#quickstart). Task guides, the examples index and the generated API reference are listed in the [SDK documentation index](../../docs/sdk/README.md). This README is the complete description of every module, its rules, limits and limitations.
+
 ## Status
 
 Early development (version 0.1.0).
@@ -148,7 +150,7 @@ wrote quickstart-out/plate.stl: 684 bytes, verified True
 wrote quickstart-out/pin.stl: 6484 bytes, verified True
 ```
 
-Next: [Generation workflow](#generation-workflow) (compile, execute, verify and export a geometry document), [Text instructions](#text-instructions), [Spatial composition](#spatial-composition), [Assembly interference](#assembly-interference) and [Assembly clearance](#assembly-clearance). Every public name is listed in [docs/sdk/PUBLIC_API.md](../../docs/sdk/PUBLIC_API.md).
+Next: the task guides, each with code the test suite runs: [Geometry](../../docs/sdk/guides/geometry.md), [Transformations](../../docs/sdk/guides/transformations.md), [Assemblies](../../docs/sdk/guides/assemblies.md), [Verification](../../docs/sdk/guides/verification.md) (integrity, dimensions and clearance), [Exporting](../../docs/sdk/guides/exporting.md) and [Error handling](../../docs/sdk/guides/error-handling.md). Runnable scripts are listed in [docs/sdk/examples.md](../../docs/sdk/examples.md). In this README: [Generation workflow](#generation-workflow) (compile, execute, verify and export a geometry document), [Text instructions](#text-instructions), [Spatial composition](#spatial-composition), [Assembly interference](#assembly-interference) and [Assembly clearance](#assembly-clearance). Every public name, with its signature and docstring, is in the generated [API reference](../../docs/sdk/PUBLIC_API.md).
 
 ## Contracts
 
@@ -2834,7 +2836,7 @@ The public import namespace is `shapein3d`. Source code lives under `src/shapein
 | `providers` | Provider-neutral request and response types, the provider errors and the `ObjectDetector` protocol. Applications supply the concrete adapters; the SDK contains no vendor adapter (see [Providers](#providers)). |
 | `compiler` | The geometry compiler: the geometry IR (`GeometryDocument`), graph, type and parameter validation, and deterministic `ExecutionPlan`s (implemented; plans are run by `executor`, see [Geometry compiler](#geometry-compiler)) |
 | `executor` | Running compiled plans: `execute_plan()` with a closed operation table, kernels and a geometry resolver supplied by the application, limits, provenance and structured diagnostics (implemented, see [Executing plans](#executing-plans)) |
-| `geometry` | Creating and measuring 3D geometry. `Mesh3D`, mesh validation, topology and integrity analysis, the geometry-kernel protocols, mesh simplification (`QuadricSimplificationKernel`) and mesh repair (`DeterministicRepairKernel`) are implemented; Booleans need the optional adapter, and there is no file format (see [Meshes and geometry kernels](#meshes-and-geometry-kernels) and [Mesh simplification](#mesh-simplification)). The 3D value contracts it consumes live in `contracts`. |
+| `geometry` | Creating and measuring 3D geometry. `Mesh3D`, mesh validation, topology and integrity analysis, the geometry-kernel protocols, mesh simplification (`QuadricSimplificationKernel`) and mesh repair (`DeterministicRepairKernel`) are implemented; Booleans need the optional adapter, and STL, OBJ and PLY bytes are read by `shapein3d.geometry.formats` (see [Meshes and geometry kernels](#meshes-and-geometry-kernels), [Mesh simplification](#mesh-simplification) and [Reading mesh files](#reading-mesh-files)). The 3D value contracts it consumes live in `contracts`. |
 | `verification` | Checking meshes: integrity checks and dimension checks against a `VerificationSpec`, with `not_run` for anything that cannot be decided (implemented, see [Verification](#verification)) |
 | `checkpoints` | Moving a saved workflow state forward (`apply_reviews()` and its errors implemented) |
 | `workflows` | End-to-end pipelines that combine the modules above (`DetectionWorkflow`, `GeometryGenerationWorkflow` and `generate_from_instructions` implemented; see [Detection workflow](#detection-workflow), [Generation workflow](#generation-workflow) and [Text instructions](#text-instructions)) |
