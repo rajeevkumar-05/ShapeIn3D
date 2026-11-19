@@ -1,6 +1,7 @@
 # Implementation Plan
 
-Status: **tasks 1-7 implemented and verified locally; task 8 (PR, CI, review) open.** Not merged. Stacked on M018.
+Status: **tasks 1-7 implemented and verified locally; task 8 (PR, CI, review) open.** Not merged. Integrated with `main` at
+386fda2 (M016, M017 and M018 merged).
 
 - [x] 1. Repository state: `main` at 1a18b60; M016 PR #25 open; M017 (de3f55d) and M018 (4cbee9d) pushed, no PR.
   Branch created from `origin/feat/m018-api-docs-onboarding`.

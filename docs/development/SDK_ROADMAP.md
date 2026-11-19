@@ -49,10 +49,11 @@ Recorded by the Kiro Web session that wrote FEAT-001 to FEAT-007, in its Linux e
 | M012B-T01 | feat/m012b-spatial-composition | Deterministic spatial composition: `PlaceNode`, placement statements, assemblies through the existing workflow. A foundational subtask of M012B, not design interpretation | Merged (PR #21, merge commit 7d0e1b3; all 10 CI jobs passed on 3c337a5 and in post-merge run 44355762836) |
 | M014-T01 | feat/m014-t01-assembly-interference | Exact assembly interference verification: `analyze_interference`, `locate_point`, `verify_assembly`, opt-in workflow step that blocks export | Merged (PR #22, merge commit 1049ce2; all 10 CI jobs passed on e6f0fde in run 44381527229 and on 1049ce2 in post-merge run 44386972870) |
 | M014-T02 | feat/m014-t02-assembly-clearance | Assembly clearance verification: exact minimum distance between components against a required clearance | Merged (PR #23, merge commit 377efc2; all 10 CI jobs passed on c3d9b57 in run 44511619807 and on 377efc2 in post-merge run 44512994622) |
-| M015 | feat/m015-deterministic-curved-geometry | Platform-independent curved geometry: correctly rounded sine and cosine (`contracts/_trig.py`) for every curved primitive and rotation; curved digests pinned in the exact determinism group | Merged (PR #24, merge commit 1a18b60; post-merge CI run 44530788926 passed) |
-| M017 | feat/m017-sdk-release-readiness | SDK release readiness and developer experience: single version source, metadata, public API inventory and policy, tested Quickstart, installed-package and sdist verification, release process | Implemented and verified locally; PR and CI pending (see the M017 section) |
-| M019 | feat/m019-real-world-workflows (stacked on M018) | Real-world modelling workflows: electronics mounting, panel enclosure and shelf frame, end to end with deliberate errors, independent export validation, integration tests, drawings and a performance baseline | Implemented and verified locally; PR and CI pending (see the M019 section) |
-| M018 | feat/m018-api-docs-onboarding (stacked on M017) | Public API documentation and developer onboarding: generated per-package API reference, six task guides with executed code, three new examples, documentation checks, onboarding links | Implemented and verified locally; PR and CI pending (see the M018 section) |
+| M015 | feat/m015-deterministic-curved-geometry | Platform-independent curved geometry: correctly rounded sine and cosine (`contracts/_trig.py`) for every curved primitive and rotation; curved digests pinned in the exact determinism group | Merged (PR #24, merge commit 1a18b60; all 10 CI jobs passed on 8396b7b in run 44527840359 and on 1a18b60 in post-merge run 44530788926) |
+| M016 | feat/m016-macos-platform-verification | macOS platform verification: macOS (Apple Silicon) test, determinism and distribution jobs in CI | Merged (PR #25, squash commit 2c1174e; all 13 CI jobs, including macOS, passed on 53d0ba2 in run 44537218242) |
+| M017 | feat/m017-sdk-release-readiness | SDK release readiness and developer experience: single version source, metadata, public API inventory and policy, tested Quickstart, installed-package and sdist verification, release process | Merged (PR #26, merge commit f45fa23; all 13 CI jobs passed on 3374c7b in run 44608715193) |
+| M018 | feat/m018-api-docs-onboarding | Public API documentation and developer onboarding: generated per-package API reference, six task guides with executed code, three new examples, documentation checks, onboarding links | Merged (PR #27, merge commit 386fda2; all 13 CI jobs passed on b223914 in run 44612460138) |
+| M019 | feat/m019-real-world-workflows (integrated with `main` at 386fda2) | Real-world modelling workflows: electronics mounting, panel enclosure and shelf frame, end to end with deliberate errors, independent export validation, integration tests, drawings and a performance baseline | Implemented and verified locally; PR and CI pending (see the M019 section) |
 
 ## Distribution verification (FEAT-007)
 
@@ -159,7 +160,7 @@ None were needed. The seven PRs merged without conflicts, and no code or test wa
 - The SDK ships no storage implementation; applications own storage. The API, command-line packages and the two applications are outside the SDK scope.
 - GLB exports keep the Z-up frame (`axes_converted` is false in the file's extras).
 - `GenerationResult.model_dump_json()` fails when an export holds bytes that are not valid UTF-8 (binary STL, binary PLY, GLB). Use `model_dump()`.
-- Curved coordinates and rotations used the platform's `math.sin`/`math.cos` up to M014-T02, and CI showed 8 of 11 curved determinism entries differing between Ubuntu and Windows (run 44512994622). M015 (merged, 1a18b60) replaced them with correctly rounded integer arithmetic; Ubuntu and Windows agree on every curved entry.
+- Curved coordinates and rotations used the platform's `math.sin`/`math.cos` up to M014-T02, and CI showed 8 of 11 curved determinism entries differing between Ubuntu and Windows (run 44512994622). M015 (merged, 1a18b60) replaced them with correctly rounded integer arithmetic; Ubuntu and Windows now agree on every curved entry. macOS is compared from M016 on.
 - When one of several export sinks fails, the earlier sinks have already received their bytes. The result reports which outputs were written; delivery is not atomic.
 - `shapein3d.geometry` and `shapein3d.geometry.simplification` both export `mesh_digest`, `measure_mesh` and `MeshMeasurements`, and these are different objects with different results (see the README section "Mesh simplification").
 - The `geometry-mesh` and `images` extras were verified on Windows x64 (ADR-001) and Linux x86_64 (this document), Python 3.12 only.
@@ -276,9 +277,26 @@ Dependencies and sequencing: depends on nothing unmerged. It precedes any milest
 
 Limitations: a coordinate can differ by one ulp from pre-M015 results where a platform's C library was not correctly rounded; `math.atan2` remains in two measurements that are not geometry (repair winding numbers, simplification quality angles); the M014-T02 benchmark counts were not re-measured.
 
+## M016: macOS platform verification
+
+Branch `feat/m016-macos-platform-verification`, based on `main` at 1a18b60 (M015 merged). Kiro specification: `.kiro/specs/m016-macos-platform-verification/`. Status: **Merged** (PR #25, squash-merged as 2c1174e on 19 November 2026; GitHub Actions run 44537218242 on the PR head 53d0ba2: 13 of 13 jobs passed). No architectural decision, API, behaviour or dependency change.
+
+| Area | Implementation | Status |
+|---|---|---|
+| Tests | `Tests (macOS, base)` and `Tests (macOS, full)` on `macos-latest` (Apple Silicon arm64), Python 3.12, the complete suite with the same skip policy | Passed (run 44537218242) |
+| Determinism | The macOS full job writes a determinism report; the comparison job checks Windows and macOS against Ubuntu, runs both comparisons and fails on any exact difference | Passed: `Cross-platform determinism (Ubuntu, Windows and macOS)` (run 44537218242) |
+| Distribution | `Distribution (macOS)`: wheel build, fresh installs without extras and with geometry-mesh, smoke checks | Passed (run 44537218242) |
+| Regression test | `tests/test_ci_workflow.py`: the macOS jobs, the macOS comparison and the failure handling cannot be dropped silently | Passed locally and in every test job of run 44537218242 |
+
+Evidence recorded before the first run: the workflow parses and expands to 8 test and 3 distribution jobs (13 jobs in total, from 10); PyPI lists macOS arm64 cp312 wheels for every pinned compiled dependency (numpy 2.5.5, manifold3d 3.5.5, pillow 13.0.0, pydantic-core 2.50.4); the SDK's only platform branch (`verify_distribution.py`, `Scripts` versus `bin`) covers macOS.
+
+CI evidence: run 44537218242 (event `pull_request`, head 53d0ba2) completed with 13 of 13 jobs successful: lint and type check; tests on Ubuntu and Windows in the base, images and full configurations; `Tests (macOS, base)` and `Tests (macOS, full)`; `Distribution (Ubuntu)`, `Distribution (Windows)` and `Distribution (macOS)`; and `Cross-platform determinism (Ubuntu, Windows and macOS)`. The squash commit 2c1174e has the same tree as 53d0ba2.
+
+Limitations: Python 3.12 only (the project's tested policy); Apple Silicon (arm64) only, Intel macOS not tested; the `images` configuration is not run on macOS (a subset of `full`); macOS runner minutes are billed at a higher rate.
+
 ## M017: SDK release readiness and developer experience
 
-Branch `feat/m017-sdk-release-readiness`, based on `main` at 1a18b60. Kiro specification: `.kiro/specs/m017-sdk-release-readiness/`. Status: **Implemented and verified locally; PR and CI pending.** Not merged, not released. Independent of M016 (PR #25), which adds macOS to CI.
+Branch `feat/m017-sdk-release-readiness`, based on `main` at 1a18b60 and integrated with `main` at 2c1174e (M016 squash-merged) by a merge commit. Kiro specification: `.kiro/specs/m017-sdk-release-readiness/`. Status: **Merged** (PR #26, merge commit f45fa23 on 19 November 2026; GitHub Actions run 44608715193 on the PR head 3374c7b: 13 of 13 jobs passed). Not released. M016 (PR #25, macOS CI) was merged first; the branch contained it through the integration merge 474f91d.
 
 | Area | Implementation | Status |
 |---|---|---|
@@ -289,13 +307,14 @@ Branch `feat/m017-sdk-release-readiness`, based on `main` at 1a18b60. Kiro speci
 | Distribution | `verify_distribution.py`: installed-location and version check, Quickstart from the installed wheel, sdist contents, wheel-from-sdist equality | Verified locally; runs in the existing distribution jobs |
 | Releases | [RELEASING.md](RELEASING.md): version, stability policy, checklist, blockers | Documented |
 
-Release blockers (owner): licence, authors, PyPI name; macOS evidence (M016).
+Release blockers (owner): licence, authors, PyPI name. macOS evidence is no longer a blocker: M016 passed in run 44537218242.
 
 ## M018: Public API documentation and developer onboarding
 
-Branch `feat/m018-api-docs-onboarding`, stacked on `feat/m017-sdk-release-readiness` (de3f55d) because it extends M017's
-`scripts/public_api.py` and snapshot; M017 has no pull request yet. Kiro specification: `.kiro/specs/m018-api-docs-onboarding/`.
-Status: **Implemented and verified locally; PR and CI pending.** Documentation only: no public name, signature or
+Branch `feat/m018-api-docs-onboarding`, created on M017's commit de3f55d because it extends M017's `scripts/public_api.py`
+and snapshot, and integrated by a merge commit with `main` at f45fa23 (M016 and M017 merged). Kiro specification: `.kiro/specs/m018-api-docs-onboarding/`.
+Status: **Merged** (PR #27, merge commit 386fda2 on 19 November 2026; GitHub Actions run 44612460138 on the PR head
+b223914: 13 of 13 jobs passed). Documentation only: no public name, signature or
 runtime behaviour changed (four constants gained attribute docstrings, which are string statements).
 
 | Area | Implementation | Status |
@@ -313,8 +332,8 @@ guide; 32 are reference-only. All 409 inventoried names have a reference entry a
 
 ## M019: Real-world modelling workflows
 
-Branch `feat/m019-real-world-workflows`, stacked on `feat/m018-api-docs-onboarding` (4cbee9d; M018 and M017 have no pull
-request yet). Kiro specification: `.kiro/specs/m019-real-world-workflows/`. Status: **Implemented and verified locally;
+Branch `feat/m019-real-world-workflows`, created on M018's commit 4cbee9d and integrated by a merge commit with `main` at
+386fda2 (M016, M017 and M018 merged). Kiro specification: `.kiro/specs/m019-real-world-workflows/`. Status: **Implemented and verified locally;
 PR and CI pending.** Examples, tests, a benchmark and documentation only; no SDK source change.
 
 | Workflow | Geometry operations | Verification demonstrated | Deliberate error detected | Export formats validated |

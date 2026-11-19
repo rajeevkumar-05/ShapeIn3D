@@ -270,7 +270,7 @@ The project does not yet have a contributor guide. The current development pract
 - Existing tests are not weakened to make a change pass.
 - Ruff and mypy pass (`python -m ruff check --config pyproject.toml . ../../examples` and `python scripts/check_types.py`, from `packages/shapein3d-sdk`).
 
-GitHub Actions runs the same checks on every pull request to `main`: lint and strict type checking, the complete test suite on Ubuntu and Windows with no extra, with `images`, and with `images` and `geometry-mesh`, a cross-platform determinism comparison, and wheel verification in fresh environments. [docs/development/CI.md](docs/development/CI.md) describes each job, the local commands, the expected skips and the checks to require before merging.
+GitHub Actions runs the same checks on every pull request to `main`: lint and strict type checking, the complete test suite on Ubuntu and Windows with no extra, with `images`, and with `images` and `geometry-mesh`, and on macOS (Apple Silicon, M016) with no extra and with every extra, a cross-platform determinism comparison of all three systems, and wheel verification in fresh environments. [docs/development/CI.md](docs/development/CI.md) describes each job, the local commands, the expected skips and the checks to require before merging.
 
 ## License
 

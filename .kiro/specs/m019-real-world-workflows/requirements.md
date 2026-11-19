@@ -7,8 +7,8 @@ and clearance (M014-T02), verification, export with read-back, the geometry IR w
 generation workflow, and the documentation (M018). M019 shows that these parts combine into complete, reproducible
 engineering workflows, using public APIs only and without new geometry algorithms.
 
-Branch `feat/m019-real-world-workflows`, stacked on `feat/m018-api-docs-onboarding` (4cbee9d), which is stacked on
-`feat/m017-sdk-release-readiness` (de3f55d). M017 and M018 have no pull request; M016 is PR #25 (open). M019 needs
+Branch `feat/m019-real-world-workflows`, created on `feat/m018-api-docs-onboarding` (4cbee9d) and integrated by a merge
+commit with `main` at 386fda2, after M016 (PR #25, 2c1174e), M017 (PR #26, f45fa23) and M018 (PR #27, 386fda2) merged. M019 needs
 M018's documentation index, examples index and `tests/test_docs.py`.
 
 ## Capability assessment (what the workflows may use)
