@@ -50,6 +50,14 @@ tagged release. This document is the process for when one is made (M017). It doe
   conditions). Without a licence the package must not be published. `pyproject.toml` declares none, and
   `tests/test_package_metadata.py` keeps it that way until `LICENSE` is filled in.
 - **Authors and maintainers** are not declared in `pyproject.toml`; only the owner can name them.
-- **Platform evidence.** CI covers Python 3.12 on Ubuntu and Windows x64; macOS (M016, PR #25) is pending its first
-  recorded run. Other Python versions are not tested.
 - **Package name on PyPI** (`shapein3d-sdk`) has not been checked for availability or reserved.
+
+## Platform evidence (verified)
+
+- **macOS (M016).** PR #25 was squash-merged into `main` as `2c1174e` on 19 November 2026. GitHub Actions run
+  44537218242 on the PR head `53d0ba2` passed all 13 jobs, including `Tests (macOS, base)`, `Tests (macOS, full)`,
+  `Distribution (macOS)` and `Cross-platform determinism (Ubuntu, Windows and macOS)`, as well as every Ubuntu and
+  Windows test and distribution job and lint and type check.
+- **Covered:** Python 3.12 on Ubuntu x64, Windows x64 and macOS on Apple Silicon (arm64, `macos-latest`).
+- **Not covered:** other Python versions, Intel macOS, and Linux or Windows on ARM. The separate `images`
+  configuration is not run on macOS (`full` installs Pillow too).

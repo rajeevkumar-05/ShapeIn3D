@@ -50,7 +50,7 @@ Recorded by the Kiro Web session that wrote FEAT-001 to FEAT-007, in its Linux e
 | M014-T01 | feat/m014-t01-assembly-interference | Exact assembly interference verification: `analyze_interference`, `locate_point`, `verify_assembly`, opt-in workflow step that blocks export | Merged (PR #22, merge commit 1049ce2; all 10 CI jobs passed on e6f0fde in run 44381527229 and on 1049ce2 in post-merge run 44386972870) |
 | M014-T02 | feat/m014-t02-assembly-clearance | Assembly clearance verification: exact minimum distance between components against a required clearance | Merged (PR #23, merge commit 377efc2; all 10 CI jobs passed on c3d9b57 in run 44511619807 and on 377efc2 in post-merge run 44512994622) |
 | M015 | feat/m015-deterministic-curved-geometry | Platform-independent curved geometry: correctly rounded sine and cosine (`contracts/_trig.py`) for every curved primitive and rotation; curved digests pinned in the exact determinism group | Merged (PR #24, merge commit 1a18b60; all 10 CI jobs passed on 8396b7b in run 44527840359 and on 1a18b60 in post-merge run 44530788926) |
-| M016 | feat/m016-macos-platform-verification | macOS platform verification: macOS (Apple Silicon) test, determinism and distribution jobs in CI | CI configuration and regression test implemented; macOS evidence pending the first workflow run (see the M016 section) |
+| M016 | feat/m016-macos-platform-verification | macOS platform verification: macOS (Apple Silicon) test, determinism and distribution jobs in CI | Merged (PR #25, squash commit 2c1174e; all 13 CI jobs, including macOS, passed on 53d0ba2 in run 44537218242) |
 | M017 | feat/m017-sdk-release-readiness | SDK release readiness and developer experience: single version source, metadata, public API inventory and policy, tested Quickstart, installed-package and sdist verification, release process | Implemented and verified locally; PR and CI pending (see the M017 section) |
 
 ## Distribution verification (FEAT-007)
@@ -277,18 +277,20 @@ Limitations: a coordinate can differ by one ulp from pre-M015 results where a pl
 
 ## M016: macOS platform verification
 
-Branch `feat/m016-macos-platform-verification`, based on `main` at 1a18b60 (M015 merged). Kiro specification: `.kiro/specs/m016-macos-platform-verification/`. Status: **CI configuration and regression test implemented; macOS evidence pending the first workflow run.** Not merged. No architectural decision, API, behaviour or dependency change.
+Branch `feat/m016-macos-platform-verification`, based on `main` at 1a18b60 (M015 merged). Kiro specification: `.kiro/specs/m016-macos-platform-verification/`. Status: **Merged** (PR #25, squash-merged as 2c1174e on 19 November 2026; GitHub Actions run 44537218242 on the PR head 53d0ba2: 13 of 13 jobs passed). No architectural decision, API, behaviour or dependency change.
 
 | Area | Implementation | Status |
 |---|---|---|
-| Tests | `Tests (macOS, base)` and `Tests (macOS, full)` on `macos-latest` (Apple Silicon arm64), Python 3.12, the complete suite with the same skip policy | Pending first run |
-| Determinism | The macOS full job writes a determinism report; the comparison job checks Windows and macOS against Ubuntu, runs both comparisons and fails on any exact difference | Pending first run |
-| Distribution | `Distribution (macOS)`: wheel build, fresh installs without extras and with geometry-mesh, smoke checks | Pending first run |
-| Regression test | `tests/test_ci_workflow.py`: the macOS jobs, the macOS comparison and the failure handling cannot be dropped silently | Passes locally |
+| Tests | `Tests (macOS, base)` and `Tests (macOS, full)` on `macos-latest` (Apple Silicon arm64), Python 3.12, the complete suite with the same skip policy | Passed (run 44537218242) |
+| Determinism | The macOS full job writes a determinism report; the comparison job checks Windows and macOS against Ubuntu, runs both comparisons and fails on any exact difference | Passed: `Cross-platform determinism (Ubuntu, Windows and macOS)` (run 44537218242) |
+| Distribution | `Distribution (macOS)`: wheel build, fresh installs without extras and with geometry-mesh, smoke checks | Passed (run 44537218242) |
+| Regression test | `tests/test_ci_workflow.py`: the macOS jobs, the macOS comparison and the failure handling cannot be dropped silently | Passed locally and in every test job of run 44537218242 |
 
-Evidence before the first run: the workflow parses and expands to 8 test and 3 distribution jobs (13 jobs in total, from 10); PyPI lists macOS arm64 cp312 wheels for every pinned compiled dependency (numpy 2.5.5, manifold3d 3.5.5, pillow 13.0.0, pydantic-core 2.50.4); the SDK's only platform branch (`verify_distribution.py`, `Scripts` versus `bin`) covers macOS. Nothing has been run on macOS yet.
+Evidence recorded before the first run: the workflow parses and expands to 8 test and 3 distribution jobs (13 jobs in total, from 10); PyPI lists macOS arm64 cp312 wheels for every pinned compiled dependency (numpy 2.5.5, manifold3d 3.5.5, pillow 13.0.0, pydantic-core 2.50.4); the SDK's only platform branch (`verify_distribution.py`, `Scripts` versus `bin`) covers macOS.
 
-Limitations: Python 3.12 only (the project's tested policy); Intel macOS not tested; the `images` configuration is not run on macOS (a subset of `full`); macOS runner minutes are billed at a higher rate.
+CI evidence: run 44537218242 (event `pull_request`, head 53d0ba2) completed with 13 of 13 jobs successful: lint and type check; tests on Ubuntu and Windows in the base, images and full configurations; `Tests (macOS, base)` and `Tests (macOS, full)`; `Distribution (Ubuntu)`, `Distribution (Windows)` and `Distribution (macOS)`; and `Cross-platform determinism (Ubuntu, Windows and macOS)`. The squash commit 2c1174e has the same tree as 53d0ba2.
+
+Limitations: Python 3.12 only (the project's tested policy); Apple Silicon (arm64) only, Intel macOS not tested; the `images` configuration is not run on macOS (a subset of `full`); macOS runner minutes are billed at a higher rate.
 
 ## M017: SDK release readiness and developer experience
 
@@ -303,7 +305,7 @@ Branch `feat/m017-sdk-release-readiness`, based on `main` at 1a18b60 and integra
 | Distribution | `verify_distribution.py`: installed-location and version check, Quickstart from the installed wheel, sdist contents, wheel-from-sdist equality | Verified locally; runs in the existing distribution jobs |
 | Releases | [RELEASING.md](RELEASING.md): version, stability policy, checklist, blockers | Documented |
 
-Release blockers (owner): licence, authors, PyPI name; macOS evidence (M016).
+Release blockers (owner): licence, authors, PyPI name. macOS evidence is no longer a blocker: M016 passed in run 44537218242.
 
 ## Commit log
 
