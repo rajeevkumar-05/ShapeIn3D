@@ -1,0 +1,580 @@
+{
+  "generated_from": "1049ce2a984375dec540979d3b39fcb1b9b50738",
+  "model_dump_repr": "{'components': ('base', 'lid', 'peg', 'shell', 'spacer'), 'touching_is_failure': True, 'pairs': ({'first': 'base', 'second': 'lid', 'analysis': {'kind': <InterferenceKind.TOUCHING: 'touching'>, 'status': <AnalysisStatus.COMPLETE: 'complete'>, 'reason': None, 'face_count_a': 12, 'face_count_b': 12, 'skipped_degenerate_face_count': 0, 'candidate_pair_count': 84, 'crossing_count': 0, 'overlapping_count': 0, 'face_contact_count': 2, 'touching_count': 60, 'unseparated_contact_count': 0, 'crossing_examples': (), 'overlapping_examples': (), 'face_contact_examples': ((2, 1), (3, 0)), 'touching_examples': ((2, 0), (2, 4), (2, 5), (2, 7), (2, 8), (2, 9), (2, 10), (2, 11), (3, 1), (3, 4)), 'a_is_valid_solid': True, 'b_is_valid_solid': True, 'a_vertices_inside_b': 0, 'a_vertices_outside_b': 4, 'b_vertices_inside_a': 0, 'b_vertices_outside_a': 4}, 'check': {'code': <CheckCode.ASSEMBLY_INTERFERENCE: 'assembly_interference'>, 'status': <CheckStatus.FAILED: 'failed'>, 'severity': <CheckSeverity.ERROR: 'error'>, 'count': 62, 'reason': None, 'failure_class': <FailureClass.EXECUTION_ERROR: 'execution_error'>, 'expected': None, 'actual': None, 'allowed_deviation': None, 'unit': None, 'message': 'The components do not occupy the same space: failed'}}, {'first': 'base', 'second': 'peg', 'analysis': {'kind': <InterferenceKind.INTERSECTING: 'intersecting'>, 'status': <AnalysisStatus.COMPLETE: 'complete'>, 'reason': None, 'face_count_a': 12, 'face_count_b': 12, 'skipped_degenerate_face_count': 0, 'candidate_pair_count': 16, 'crossing_count': 8, 'overlapping_count': 0, 'face_contact_count': 0, 'touching_count': 4, 'unseparated_contact_count': 0, 'crossing_examples': ((2, 4), (2, 5), (2, 10), (2, 11), (3, 6), (3, 7), (3, 8), (3, 9)), 'overlapping_examples': (), 'face_contact_examples': (), 'touching_examples': ((2, 7), (2, 8), (3, 5), (3, 10)), 'a_is_valid_solid': None, 'b_is_valid_solid': None, 'a_vertices_inside_b': 0, 'a_vertices_outside_b': 0, 'b_vertices_inside_a': 0, 'b_vertices_outside_a': 0}, 'check': {'code': <CheckCode.ASSEMBLY_INTERFERENCE: 'assembly_interference'>, 'status': <CheckStatus.FAILED: 'failed'>, 'severity': <CheckSeverity.ERROR: 'error'>, 'count': 8, 'reason': None, 'failure_class': <FailureClass.EXECUTION_ERROR: 'execution_error'>, 'expected': None, 'actual': None, 'allowed_deviation': None, 'unit': None, 'message': 'The components do not occupy the same space: failed'}}, {'first': 'base', 'second': 'shell', 'analysis': {'kind': <InterferenceKind.CONTAINED: 'contained'>, 'status': <AnalysisStatus.COMPLETE: 'complete'>, 'reason': None, 'face_count_a': 12, 'face_count_b': 12, 'skipped_degenerate_face_count': 0, 'candidate_pair_count': 0, 'crossing_count': 0, 'overlapping_count': 0, 'face_contact_count': 0, 'touching_count': 0, 'unseparated_contact_count': 0, 'crossing_examples': (), 'overlapping_examples': (), 'face_contact_examples': (), 'touching_examples': (), 'a_is_valid_solid': True, 'b_is_valid_solid': True, 'a_vertices_inside_b': 8, 'a_vertices_outside_b': 0, 'b_vertices_inside_a': 0, 'b_vertices_outside_a': 8}, 'check': {'code': <CheckCode.ASSEMBLY_INTERFERENCE: 'assembly_interference'>, 'status': <CheckStatus.FAILED: 'failed'>, 'severity': <CheckSeverity.ERROR: 'error'>, 'count': 1, 'reason': None, 'failure_class': <FailureClass.EXECUTION_ERROR: 'execution_error'>, 'expected': None, 'actual': None, 'allowed_deviation': None, 'unit': None, 'message': 'The components do not occupy the same space: failed'}}, {'first': 'base', 'second': 'spacer', 'analysis': {'kind': <InterferenceKind.SEPARATE: 'separate'>, 'status': <AnalysisStatus.COMPLETE: 'complete'>, 'reason': None, 'face_count_a': 12, 'face_count_b': 12, 'skipped_degenerate_face_count': 0, 'candidate_pair_count': 0, 'crossing_count': 0, 'overlapping_count': 0, 'face_contact_count': 0, 'touching_count': 0, 'unseparated_contact_count': 0, 'crossing_examples': (), 'overlapping_examples': (), 'face_contact_examples': (), 'touching_examples': (), 'a_is_valid_solid': None, 'b_is_valid_solid': None, 'a_vertices_inside_b': 0, 'a_vertices_outside_b': 0, 'b_vertices_inside_a': 0, 'b_vertices_outside_a': 0}, 'check': {'code': <CheckCode.ASSEMBLY_INTERFERENCE: 'assembly_interference'>, 'status': <CheckStatus.PASSED: 'passed'>, 'severity': <CheckSeverity.ERROR: 'error'>, 'count': 0, 'reason': None, 'failure_class': None, 'expected': None, 'actual': None, 'allowed_deviation': None, 'unit': None, 'message': 'The components do not occupy the same space: passed'}}, {'first': 'lid', 'second': 'peg', 'analysis': {'kind': <InterferenceKind.INTERSECTING: 'intersecting'>, 'status': <AnalysisStatus.COMPLETE: 'complete'>, 'reason': None, 'face_count_a': 12, 'face_count_b': 12, 'skipped_degenerate_face_count': 0, 'candidate_pair_count': 16, 'crossing_count': 8, 'overlapping_count': 0, 'face_contact_count': 0, 'touching_count': 4, 'unseparated_contact_count': 0, 'crossing_examples': ((0, 6), (0, 7), (0, 8), (0, 9), (1, 4), (1, 5), (1, 10), (1, 11)), 'overlapping_examples': (), 'face_contact_examples': (), 'touching_examples': ((0, 5), (0, 10), (1, 7), (1, 8)), 'a_is_valid_solid': None, 'b_is_valid_solid': None, 'a_vertices_inside_b': 0, 'a_vertices_outside_b': 0, 'b_vertices_inside_a': 0, 'b_vertices_outside_a': 0}, 'check': {'code': <CheckCode.ASSEMBLY_INTERFERENCE: 'assembly_interference'>, 'status': <CheckStatus.FAILED: 'failed'>, 'severity': <CheckSeverity.ERROR: 'error'>, 'count': 8, 'reason': None, 'failure_class': <FailureClass.EXECUTION_ERROR: 'execution_error'>, 'expected': None, 'actual': None, 'allowed_deviation': None, 'unit': None, 'message': 'The components do not occupy the same space: failed'}}, {'first': 'lid', 'second': 'shell', 'analysis': {'kind': <InterferenceKind.CONTAINED: 'contained'>, 'status': <AnalysisStatus.COMPLETE: 'complete'>, 'reason': None, 'face_count_a': 12, 'face_count_b': 12, 'skipped_degenerate_face_count': 0, 'candidate_pair_count': 0, 'crossing_count': 0, 'overlapping_count': 0, 'face_contact_count': 0, 'touching_count': 0, 'unseparated_contact_count': 0, 'crossing_examples': (), 'overlapping_examples': (), 'face_contact_examples': (), 'touching_examples': (), 'a_is_valid_solid': True, 'b_is_valid_solid': True, 'a_vertices_inside_b': 8, 'a_vertices_outside_b': 0, 'b_vertices_inside_a': 0, 'b_vertices_outside_a': 8}, 'check': {'code': <CheckCode.ASSEMBLY_INTERFERENCE: 'assembly_interference'>, 'status': <CheckStatus.FAILED: 'failed'>, 'severity': <CheckSeverity.ERROR: 'error'>, 'count': 1, 'reason': None, 'failure_class': <FailureClass.EXECUTION_ERROR: 'execution_error'>, 'expected': None, 'actual': None, 'allowed_deviation': None, 'unit': None, 'message': 'The components do not occupy the same space: failed'}}, {'first': 'lid', 'second': 'spacer', 'analysis': {'kind': <InterferenceKind.SEPARATE: 'separate'>, 'status': <AnalysisStatus.COMPLETE: 'complete'>, 'reason': None, 'face_count_a': 12, 'face_count_b': 12, 'skipped_degenerate_face_count': 0, 'candidate_pair_count': 0, 'crossing_count': 0, 'overlapping_count': 0, 'face_contact_count': 0, 'touching_count': 0, 'unseparated_contact_count': 0, 'crossing_examples': (), 'overlapping_examples': (), 'face_contact_examples': (), 'touching_examples': (), 'a_is_valid_solid': None, 'b_is_valid_solid': None, 'a_vertices_inside_b': 0, 'a_vertices_outside_b': 0, 'b_vertices_inside_a': 0, 'b_vertices_outside_a': 0}, 'check': {'code': <CheckCode.ASSEMBLY_INTERFERENCE: 'assembly_interference'>, 'status': <CheckStatus.PASSED: 'passed'>, 'severity': <CheckSeverity.ERROR: 'error'>, 'count': 0, 'reason': None, 'failure_class': None, 'expected': None, 'actual': None, 'allowed_deviation': None, 'unit': None, 'message': 'The components do not occupy the same space: passed'}}, {'first': 'peg', 'second': 'shell', 'analysis': {'kind': <InterferenceKind.CONTAINED: 'contained'>, 'status': <AnalysisStatus.COMPLETE: 'complete'>, 'reason': None, 'face_count_a': 12, 'face_count_b': 12, 'skipped_degenerate_face_count': 0, 'candidate_pair_count': 0, 'crossing_count': 0, 'overlapping_count': 0, 'face_contact_count': 0, 'touching_count': 0, 'unseparated_contact_count': 0, 'crossing_examples': (), 'overlapping_examples': (), 'face_contact_examples': (), 'touching_examples': (), 'a_is_valid_solid': True, 'b_is_valid_solid': True, 'a_vertices_inside_b': 8, 'a_vertices_outside_b': 0, 'b_vertices_inside_a': 0, 'b_vertices_outside_a': 8}, 'check': {'code': <CheckCode.ASSEMBLY_INTERFERENCE: 'assembly_interference'>, 'status': <CheckStatus.FAILED: 'failed'>, 'severity': <CheckSeverity.ERROR: 'error'>, 'count': 1, 'reason': None, 'failure_class': <FailureClass.EXECUTION_ERROR: 'execution_error'>, 'expected': None, 'actual': None, 'allowed_deviation': None, 'unit': None, 'message': 'The components do not occupy the same space: failed'}}, {'first': 'peg', 'second': 'spacer', 'analysis': {'kind': <InterferenceKind.SEPARATE: 'separate'>, 'status': <AnalysisStatus.COMPLETE: 'complete'>, 'reason': None, 'face_count_a': 12, 'face_count_b': 12, 'skipped_degenerate_face_count': 0, 'candidate_pair_count': 0, 'crossing_count': 0, 'overlapping_count': 0, 'face_contact_count': 0, 'touching_count': 0, 'unseparated_contact_count': 0, 'crossing_examples': (), 'overlapping_examples': (), 'face_contact_examples': (), 'touching_examples': (), 'a_is_valid_solid': None, 'b_is_valid_solid': None, 'a_vertices_inside_b': 0, 'a_vertices_outside_b': 0, 'b_vertices_inside_a': 0, 'b_vertices_outside_a': 0}, 'check': {'code': <CheckCode.ASSEMBLY_INTERFERENCE: 'assembly_interference'>, 'status': <CheckStatus.PASSED: 'passed'>, 'severity': <CheckSeverity.ERROR: 'error'>, 'count': 0, 'reason': None, 'failure_class': None, 'expected': None, 'actual': None, 'allowed_deviation': None, 'unit': None, 'message': 'The components do not occupy the same space: passed'}}, {'first': 'shell', 'second': 'spacer', 'analysis': {'kind': <InterferenceKind.SEPARATE: 'separate'>, 'status': <AnalysisStatus.COMPLETE: 'complete'>, 'reason': None, 'face_count_a': 12, 'face_count_b': 12, 'skipped_degenerate_face_count': 0, 'candidate_pair_count': 0, 'crossing_count': 0, 'overlapping_count': 0, 'face_contact_count': 0, 'touching_count': 0, 'unseparated_contact_count': 0, 'crossing_examples': (), 'overlapping_examples': (), 'face_contact_examples': (), 'touching_examples': (), 'a_is_valid_solid': None, 'b_is_valid_solid': None, 'a_vertices_inside_b': 0, 'a_vertices_outside_b': 0, 'b_vertices_inside_a': 0, 'b_vertices_outside_a': 0}, 'check': {'code': <CheckCode.ASSEMBLY_INTERFERENCE: 'assembly_interference'>, 'status': <CheckStatus.PASSED: 'passed'>, 'severity': <CheckSeverity.ERROR: 'error'>, 'count': 0, 'reason': None, 'failure_class': None, 'expected': None, 'actual': None, 'allowed_deviation': None, 'unit': None, 'message': 'The components do not occupy the same space: passed'}}), 'analysed_pair_count': 10, 'unanalysed_pair_count': 0}",
+  "model_dump_json_mode": {
+    "components": [
+      "base",
+      "lid",
+      "peg",
+      "shell",
+      "spacer"
+    ],
+    "touching_is_failure": true,
+    "pairs": [
+      {
+        "first": "base",
+        "second": "lid",
+        "analysis": {
+          "kind": "touching",
+          "status": "complete",
+          "reason": null,
+          "face_count_a": 12,
+          "face_count_b": 12,
+          "skipped_degenerate_face_count": 0,
+          "candidate_pair_count": 84,
+          "crossing_count": 0,
+          "overlapping_count": 0,
+          "face_contact_count": 2,
+          "touching_count": 60,
+          "unseparated_contact_count": 0,
+          "crossing_examples": [],
+          "overlapping_examples": [],
+          "face_contact_examples": [
+            [
+              2,
+              1
+            ],
+            [
+              3,
+              0
+            ]
+          ],
+          "touching_examples": [
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              2,
+              5
+            ],
+            [
+              2,
+              7
+            ],
+            [
+              2,
+              8
+            ],
+            [
+              2,
+              9
+            ],
+            [
+              2,
+              10
+            ],
+            [
+              2,
+              11
+            ],
+            [
+              3,
+              1
+            ],
+            [
+              3,
+              4
+            ]
+          ],
+          "a_is_valid_solid": true,
+          "b_is_valid_solid": true,
+          "a_vertices_inside_b": 0,
+          "a_vertices_outside_b": 4,
+          "b_vertices_inside_a": 0,
+          "b_vertices_outside_a": 4
+        },
+        "check": {
+          "code": "assembly_interference",
+          "status": "failed",
+          "severity": "error",
+          "count": 62,
+          "reason": null,
+          "failure_class": "execution_error",
+          "expected": null,
+          "actual": null,
+          "allowed_deviation": null,
+          "unit": null,
+          "message": "The components do not occupy the same space: failed"
+        }
+      },
+      {
+        "first": "base",
+        "second": "peg",
+        "analysis": {
+          "kind": "intersecting",
+          "status": "complete",
+          "reason": null,
+          "face_count_a": 12,
+          "face_count_b": 12,
+          "skipped_degenerate_face_count": 0,
+          "candidate_pair_count": 16,
+          "crossing_count": 8,
+          "overlapping_count": 0,
+          "face_contact_count": 0,
+          "touching_count": 4,
+          "unseparated_contact_count": 0,
+          "crossing_examples": [
+            [
+              2,
+              4
+            ],
+            [
+              2,
+              5
+            ],
+            [
+              2,
+              10
+            ],
+            [
+              2,
+              11
+            ],
+            [
+              3,
+              6
+            ],
+            [
+              3,
+              7
+            ],
+            [
+              3,
+              8
+            ],
+            [
+              3,
+              9
+            ]
+          ],
+          "overlapping_examples": [],
+          "face_contact_examples": [],
+          "touching_examples": [
+            [
+              2,
+              7
+            ],
+            [
+              2,
+              8
+            ],
+            [
+              3,
+              5
+            ],
+            [
+              3,
+              10
+            ]
+          ],
+          "a_is_valid_solid": null,
+          "b_is_valid_solid": null,
+          "a_vertices_inside_b": 0,
+          "a_vertices_outside_b": 0,
+          "b_vertices_inside_a": 0,
+          "b_vertices_outside_a": 0
+        },
+        "check": {
+          "code": "assembly_interference",
+          "status": "failed",
+          "severity": "error",
+          "count": 8,
+          "reason": null,
+          "failure_class": "execution_error",
+          "expected": null,
+          "actual": null,
+          "allowed_deviation": null,
+          "unit": null,
+          "message": "The components do not occupy the same space: failed"
+        }
+      },
+      {
+        "first": "base",
+        "second": "shell",
+        "analysis": {
+          "kind": "contained",
+          "status": "complete",
+          "reason": null,
+          "face_count_a": 12,
+          "face_count_b": 12,
+          "skipped_degenerate_face_count": 0,
+          "candidate_pair_count": 0,
+          "crossing_count": 0,
+          "overlapping_count": 0,
+          "face_contact_count": 0,
+          "touching_count": 0,
+          "unseparated_contact_count": 0,
+          "crossing_examples": [],
+          "overlapping_examples": [],
+          "face_contact_examples": [],
+          "touching_examples": [],
+          "a_is_valid_solid": true,
+          "b_is_valid_solid": true,
+          "a_vertices_inside_b": 8,
+          "a_vertices_outside_b": 0,
+          "b_vertices_inside_a": 0,
+          "b_vertices_outside_a": 8
+        },
+        "check": {
+          "code": "assembly_interference",
+          "status": "failed",
+          "severity": "error",
+          "count": 1,
+          "reason": null,
+          "failure_class": "execution_error",
+          "expected": null,
+          "actual": null,
+          "allowed_deviation": null,
+          "unit": null,
+          "message": "The components do not occupy the same space: failed"
+        }
+      },
+      {
+        "first": "base",
+        "second": "spacer",
+        "analysis": {
+          "kind": "separate",
+          "status": "complete",
+          "reason": null,
+          "face_count_a": 12,
+          "face_count_b": 12,
+          "skipped_degenerate_face_count": 0,
+          "candidate_pair_count": 0,
+          "crossing_count": 0,
+          "overlapping_count": 0,
+          "face_contact_count": 0,
+          "touching_count": 0,
+          "unseparated_contact_count": 0,
+          "crossing_examples": [],
+          "overlapping_examples": [],
+          "face_contact_examples": [],
+          "touching_examples": [],
+          "a_is_valid_solid": null,
+          "b_is_valid_solid": null,
+          "a_vertices_inside_b": 0,
+          "a_vertices_outside_b": 0,
+          "b_vertices_inside_a": 0,
+          "b_vertices_outside_a": 0
+        },
+        "check": {
+          "code": "assembly_interference",
+          "status": "passed",
+          "severity": "error",
+          "count": 0,
+          "reason": null,
+          "failure_class": null,
+          "expected": null,
+          "actual": null,
+          "allowed_deviation": null,
+          "unit": null,
+          "message": "The components do not occupy the same space: passed"
+        }
+      },
+      {
+        "first": "lid",
+        "second": "peg",
+        "analysis": {
+          "kind": "intersecting",
+          "status": "complete",
+          "reason": null,
+          "face_count_a": 12,
+          "face_count_b": 12,
+          "skipped_degenerate_face_count": 0,
+          "candidate_pair_count": 16,
+          "crossing_count": 8,
+          "overlapping_count": 0,
+          "face_contact_count": 0,
+          "touching_count": 4,
+          "unseparated_contact_count": 0,
+          "crossing_examples": [
+            [
+              0,
+              6
+            ],
+            [
+              0,
+              7
+            ],
+            [
+              0,
+              8
+            ],
+            [
+              0,
+              9
+            ],
+            [
+              1,
+              4
+            ],
+            [
+              1,
+              5
+            ],
+            [
+              1,
+              10
+            ],
+            [
+              1,
+              11
+            ]
+          ],
+          "overlapping_examples": [],
+          "face_contact_examples": [],
+          "touching_examples": [
+            [
+              0,
+              5
+            ],
+            [
+              0,
+              10
+            ],
+            [
+              1,
+              7
+            ],
+            [
+              1,
+              8
+            ]
+          ],
+          "a_is_valid_solid": null,
+          "b_is_valid_solid": null,
+          "a_vertices_inside_b": 0,
+          "a_vertices_outside_b": 0,
+          "b_vertices_inside_a": 0,
+          "b_vertices_outside_a": 0
+        },
+        "check": {
+          "code": "assembly_interference",
+          "status": "failed",
+          "severity": "error",
+          "count": 8,
+          "reason": null,
+          "failure_class": "execution_error",
+          "expected": null,
+          "actual": null,
+          "allowed_deviation": null,
+          "unit": null,
+          "message": "The components do not occupy the same space: failed"
+        }
+      },
+      {
+        "first": "lid",
+        "second": "shell",
+        "analysis": {
+          "kind": "contained",
+          "status": "complete",
+          "reason": null,
+          "face_count_a": 12,
+          "face_count_b": 12,
+          "skipped_degenerate_face_count": 0,
+          "candidate_pair_count": 0,
+          "crossing_count": 0,
+          "overlapping_count": 0,
+          "face_contact_count": 0,
+          "touching_count": 0,
+          "unseparated_contact_count": 0,
+          "crossing_examples": [],
+          "overlapping_examples": [],
+          "face_contact_examples": [],
+          "touching_examples": [],
+          "a_is_valid_solid": true,
+          "b_is_valid_solid": true,
+          "a_vertices_inside_b": 8,
+          "a_vertices_outside_b": 0,
+          "b_vertices_inside_a": 0,
+          "b_vertices_outside_a": 8
+        },
+        "check": {
+          "code": "assembly_interference",
+          "status": "failed",
+          "severity": "error",
+          "count": 1,
+          "reason": null,
+          "failure_class": "execution_error",
+          "expected": null,
+          "actual": null,
+          "allowed_deviation": null,
+          "unit": null,
+          "message": "The components do not occupy the same space: failed"
+        }
+      },
+      {
+        "first": "lid",
+        "second": "spacer",
+        "analysis": {
+          "kind": "separate",
+          "status": "complete",
+          "reason": null,
+          "face_count_a": 12,
+          "face_count_b": 12,
+          "skipped_degenerate_face_count": 0,
+          "candidate_pair_count": 0,
+          "crossing_count": 0,
+          "overlapping_count": 0,
+          "face_contact_count": 0,
+          "touching_count": 0,
+          "unseparated_contact_count": 0,
+          "crossing_examples": [],
+          "overlapping_examples": [],
+          "face_contact_examples": [],
+          "touching_examples": [],
+          "a_is_valid_solid": null,
+          "b_is_valid_solid": null,
+          "a_vertices_inside_b": 0,
+          "a_vertices_outside_b": 0,
+          "b_vertices_inside_a": 0,
+          "b_vertices_outside_a": 0
+        },
+        "check": {
+          "code": "assembly_interference",
+          "status": "passed",
+          "severity": "error",
+          "count": 0,
+          "reason": null,
+          "failure_class": null,
+          "expected": null,
+          "actual": null,
+          "allowed_deviation": null,
+          "unit": null,
+          "message": "The components do not occupy the same space: passed"
+        }
+      },
+      {
+        "first": "peg",
+        "second": "shell",
+        "analysis": {
+          "kind": "contained",
+          "status": "complete",
+          "reason": null,
+          "face_count_a": 12,
+          "face_count_b": 12,
+          "skipped_degenerate_face_count": 0,
+          "candidate_pair_count": 0,
+          "crossing_count": 0,
+          "overlapping_count": 0,
+          "face_contact_count": 0,
+          "touching_count": 0,
+          "unseparated_contact_count": 0,
+          "crossing_examples": [],
+          "overlapping_examples": [],
+          "face_contact_examples": [],
+          "touching_examples": [],
+          "a_is_valid_solid": true,
+          "b_is_valid_solid": true,
+          "a_vertices_inside_b": 8,
+          "a_vertices_outside_b": 0,
+          "b_vertices_inside_a": 0,
+          "b_vertices_outside_a": 8
+        },
+        "check": {
+          "code": "assembly_interference",
+          "status": "failed",
+          "severity": "error",
+          "count": 1,
+          "reason": null,
+          "failure_class": "execution_error",
+          "expected": null,
+          "actual": null,
+          "allowed_deviation": null,
+          "unit": null,
+          "message": "The components do not occupy the same space: failed"
+        }
+      },
+      {
+        "first": "peg",
+        "second": "spacer",
+        "analysis": {
+          "kind": "separate",
+          "status": "complete",
+          "reason": null,
+          "face_count_a": 12,
+          "face_count_b": 12,
+          "skipped_degenerate_face_count": 0,
+          "candidate_pair_count": 0,
+          "crossing_count": 0,
+          "overlapping_count": 0,
+          "face_contact_count": 0,
+          "touching_count": 0,
+          "unseparated_contact_count": 0,
+          "crossing_examples": [],
+          "overlapping_examples": [],
+          "face_contact_examples": [],
+          "touching_examples": [],
+          "a_is_valid_solid": null,
+          "b_is_valid_solid": null,
+          "a_vertices_inside_b": 0,
+          "a_vertices_outside_b": 0,
+          "b_vertices_inside_a": 0,
+          "b_vertices_outside_a": 0
+        },
+        "check": {
+          "code": "assembly_interference",
+          "status": "passed",
+          "severity": "error",
+          "count": 0,
+          "reason": null,
+          "failure_class": null,
+          "expected": null,
+          "actual": null,
+          "allowed_deviation": null,
+          "unit": null,
+          "message": "The components do not occupy the same space: passed"
+        }
+      },
+      {
+        "first": "shell",
+        "second": "spacer",
+        "analysis": {
+          "kind": "separate",
+          "status": "complete",
+          "reason": null,
+          "face_count_a": 12,
+          "face_count_b": 12,
+          "skipped_degenerate_face_count": 0,
+          "candidate_pair_count": 0,
+          "crossing_count": 0,
+          "overlapping_count": 0,
+          "face_contact_count": 0,
+          "touching_count": 0,
+          "unseparated_contact_count": 0,
+          "crossing_examples": [],
+          "overlapping_examples": [],
+          "face_contact_examples": [],
+          "touching_examples": [],
+          "a_is_valid_solid": null,
+          "b_is_valid_solid": null,
+          "a_vertices_inside_b": 0,
+          "a_vertices_outside_b": 0,
+          "b_vertices_inside_a": 0,
+          "b_vertices_outside_a": 0
+        },
+        "check": {
+          "code": "assembly_interference",
+          "status": "passed",
+          "severity": "error",
+          "count": 0,
+          "reason": null,
+          "failure_class": null,
+          "expected": null,
+          "actual": null,
+          "allowed_deviation": null,
+          "unit": null,
+          "message": "The components do not occupy the same space: passed"
+        }
+      }
+    ],
+    "analysed_pair_count": 10,
+    "unanalysed_pair_count": 0
+  },
+  "model_dump_json": "{\"components\":[\"base\",\"lid\",\"peg\",\"shell\",\"spacer\"],\"touching_is_failure\":true,\"pairs\":[{\"first\":\"base\",\"second\":\"lid\",\"analysis\":{\"kind\":\"touching\",\"status\":\"complete\",\"reason\":null,\"face_count_a\":12,\"face_count_b\":12,\"skipped_degenerate_face_count\":0,\"candidate_pair_count\":84,\"crossing_count\":0,\"overlapping_count\":0,\"face_contact_count\":2,\"touching_count\":60,\"unseparated_contact_count\":0,\"crossing_examples\":[],\"overlapping_examples\":[],\"face_contact_examples\":[[2,1],[3,0]],\"touching_examples\":[[2,0],[2,4],[2,5],[2,7],[2,8],[2,9],[2,10],[2,11],[3,1],[3,4]],\"a_is_valid_solid\":true,\"b_is_valid_solid\":true,\"a_vertices_inside_b\":0,\"a_vertices_outside_b\":4,\"b_vertices_inside_a\":0,\"b_vertices_outside_a\":4},\"check\":{\"code\":\"assembly_interference\",\"status\":\"failed\",\"severity\":\"error\",\"count\":62,\"reason\":null,\"failure_class\":\"execution_error\",\"expected\":null,\"actual\":null,\"allowed_deviation\":null,\"unit\":null,\"message\":\"The components do not occupy the same space: failed\"}},{\"first\":\"base\",\"second\":\"peg\",\"analysis\":{\"kind\":\"intersecting\",\"status\":\"complete\",\"reason\":null,\"face_count_a\":12,\"face_count_b\":12,\"skipped_degenerate_face_count\":0,\"candidate_pair_count\":16,\"crossing_count\":8,\"overlapping_count\":0,\"face_contact_count\":0,\"touching_count\":4,\"unseparated_contact_count\":0,\"crossing_examples\":[[2,4],[2,5],[2,10],[2,11],[3,6],[3,7],[3,8],[3,9]],\"overlapping_examples\":[],\"face_contact_examples\":[],\"touching_examples\":[[2,7],[2,8],[3,5],[3,10]],\"a_is_valid_solid\":null,\"b_is_valid_solid\":null,\"a_vertices_inside_b\":0,\"a_vertices_outside_b\":0,\"b_vertices_inside_a\":0,\"b_vertices_outside_a\":0},\"check\":{\"code\":\"assembly_interference\",\"status\":\"failed\",\"severity\":\"error\",\"count\":8,\"reason\":null,\"failure_class\":\"execution_error\",\"expected\":null,\"actual\":null,\"allowed_deviation\":null,\"unit\":null,\"message\":\"The components do not occupy the same space: failed\"}},{\"first\":\"base\",\"second\":\"shell\",\"analysis\":{\"kind\":\"contained\",\"status\":\"complete\",\"reason\":null,\"face_count_a\":12,\"face_count_b\":12,\"skipped_degenerate_face_count\":0,\"candidate_pair_count\":0,\"crossing_count\":0,\"overlapping_count\":0,\"face_contact_count\":0,\"touching_count\":0,\"unseparated_contact_count\":0,\"crossing_examples\":[],\"overlapping_examples\":[],\"face_contact_examples\":[],\"touching_examples\":[],\"a_is_valid_solid\":true,\"b_is_valid_solid\":true,\"a_vertices_inside_b\":8,\"a_vertices_outside_b\":0,\"b_vertices_inside_a\":0,\"b_vertices_outside_a\":8},\"check\":{\"code\":\"assembly_interference\",\"status\":\"failed\",\"severity\":\"error\",\"count\":1,\"reason\":null,\"failure_class\":\"execution_error\",\"expected\":null,\"actual\":null,\"allowed_deviation\":null,\"unit\":null,\"message\":\"The components do not occupy the same space: failed\"}},{\"first\":\"base\",\"second\":\"spacer\",\"analysis\":{\"kind\":\"separate\",\"status\":\"complete\",\"reason\":null,\"face_count_a\":12,\"face_count_b\":12,\"skipped_degenerate_face_count\":0,\"candidate_pair_count\":0,\"crossing_count\":0,\"overlapping_count\":0,\"face_contact_count\":0,\"touching_count\":0,\"unseparated_contact_count\":0,\"crossing_examples\":[],\"overlapping_examples\":[],\"face_contact_examples\":[],\"touching_examples\":[],\"a_is_valid_solid\":null,\"b_is_valid_solid\":null,\"a_vertices_inside_b\":0,\"a_vertices_outside_b\":0,\"b_vertices_inside_a\":0,\"b_vertices_outside_a\":0},\"check\":{\"code\":\"assembly_interference\",\"status\":\"passed\",\"severity\":\"error\",\"count\":0,\"reason\":null,\"failure_class\":null,\"expected\":null,\"actual\":null,\"allowed_deviation\":null,\"unit\":null,\"message\":\"The components do not occupy the same space: passed\"}},{\"first\":\"lid\",\"second\":\"peg\",\"analysis\":{\"kind\":\"intersecting\",\"status\":\"complete\",\"reason\":null,\"face_count_a\":12,\"face_count_b\":12,\"skipped_degenerate_face_count\":0,\"candidate_pair_count\":16,\"crossing_count\":8,\"overlapping_count\":0,\"face_contact_count\":0,\"touching_count\":4,\"unseparated_contact_count\":0,\"crossing_examples\":[[0,6],[0,7],[0,8],[0,9],[1,4],[1,5],[1,10],[1,11]],\"overlapping_examples\":[],\"face_contact_examples\":[],\"touching_examples\":[[0,5],[0,10],[1,7],[1,8]],\"a_is_valid_solid\":null,\"b_is_valid_solid\":null,\"a_vertices_inside_b\":0,\"a_vertices_outside_b\":0,\"b_vertices_inside_a\":0,\"b_vertices_outside_a\":0},\"check\":{\"code\":\"assembly_interference\",\"status\":\"failed\",\"severity\":\"error\",\"count\":8,\"reason\":null,\"failure_class\":\"execution_error\",\"expected\":null,\"actual\":null,\"allowed_deviation\":null,\"unit\":null,\"message\":\"The components do not occupy the same space: failed\"}},{\"first\":\"lid\",\"second\":\"shell\",\"analysis\":{\"kind\":\"contained\",\"status\":\"complete\",\"reason\":null,\"face_count_a\":12,\"face_count_b\":12,\"skipped_degenerate_face_count\":0,\"candidate_pair_count\":0,\"crossing_count\":0,\"overlapping_count\":0,\"face_contact_count\":0,\"touching_count\":0,\"unseparated_contact_count\":0,\"crossing_examples\":[],\"overlapping_examples\":[],\"face_contact_examples\":[],\"touching_examples\":[],\"a_is_valid_solid\":true,\"b_is_valid_solid\":true,\"a_vertices_inside_b\":8,\"a_vertices_outside_b\":0,\"b_vertices_inside_a\":0,\"b_vertices_outside_a\":8},\"check\":{\"code\":\"assembly_interference\",\"status\":\"failed\",\"severity\":\"error\",\"count\":1,\"reason\":null,\"failure_class\":\"execution_error\",\"expected\":null,\"actual\":null,\"allowed_deviation\":null,\"unit\":null,\"message\":\"The components do not occupy the same space: failed\"}},{\"first\":\"lid\",\"second\":\"spacer\",\"analysis\":{\"kind\":\"separate\",\"status\":\"complete\",\"reason\":null,\"face_count_a\":12,\"face_count_b\":12,\"skipped_degenerate_face_count\":0,\"candidate_pair_count\":0,\"crossing_count\":0,\"overlapping_count\":0,\"face_contact_count\":0,\"touching_count\":0,\"unseparated_contact_count\":0,\"crossing_examples\":[],\"overlapping_examples\":[],\"face_contact_examples\":[],\"touching_examples\":[],\"a_is_valid_solid\":null,\"b_is_valid_solid\":null,\"a_vertices_inside_b\":0,\"a_vertices_outside_b\":0,\"b_vertices_inside_a\":0,\"b_vertices_outside_a\":0},\"check\":{\"code\":\"assembly_interference\",\"status\":\"passed\",\"severity\":\"error\",\"count\":0,\"reason\":null,\"failure_class\":null,\"expected\":null,\"actual\":null,\"allowed_deviation\":null,\"unit\":null,\"message\":\"The components do not occupy the same space: passed\"}},{\"first\":\"peg\",\"second\":\"shell\",\"analysis\":{\"kind\":\"contained\",\"status\":\"complete\",\"reason\":null,\"face_count_a\":12,\"face_count_b\":12,\"skipped_degenerate_face_count\":0,\"candidate_pair_count\":0,\"crossing_count\":0,\"overlapping_count\":0,\"face_contact_count\":0,\"touching_count\":0,\"unseparated_contact_count\":0,\"crossing_examples\":[],\"overlapping_examples\":[],\"face_contact_examples\":[],\"touching_examples\":[],\"a_is_valid_solid\":true,\"b_is_valid_solid\":true,\"a_vertices_inside_b\":8,\"a_vertices_outside_b\":0,\"b_vertices_inside_a\":0,\"b_vertices_outside_a\":8},\"check\":{\"code\":\"assembly_interference\",\"status\":\"failed\",\"severity\":\"error\",\"count\":1,\"reason\":null,\"failure_class\":\"execution_error\",\"expected\":null,\"actual\":null,\"allowed_deviation\":null,\"unit\":null,\"message\":\"The components do not occupy the same space: failed\"}},{\"first\":\"peg\",\"second\":\"spacer\",\"analysis\":{\"kind\":\"separate\",\"status\":\"complete\",\"reason\":null,\"face_count_a\":12,\"face_count_b\":12,\"skipped_degenerate_face_count\":0,\"candidate_pair_count\":0,\"crossing_count\":0,\"overlapping_count\":0,\"face_contact_count\":0,\"touching_count\":0,\"unseparated_contact_count\":0,\"crossing_examples\":[],\"overlapping_examples\":[],\"face_contact_examples\":[],\"touching_examples\":[],\"a_is_valid_solid\":null,\"b_is_valid_solid\":null,\"a_vertices_inside_b\":0,\"a_vertices_outside_b\":0,\"b_vertices_inside_a\":0,\"b_vertices_outside_a\":0},\"check\":{\"code\":\"assembly_interference\",\"status\":\"passed\",\"severity\":\"error\",\"count\":0,\"reason\":null,\"failure_class\":null,\"expected\":null,\"actual\":null,\"allowed_deviation\":null,\"unit\":null,\"message\":\"The components do not occupy the same space: passed\"}},{\"first\":\"shell\",\"second\":\"spacer\",\"analysis\":{\"kind\":\"separate\",\"status\":\"complete\",\"reason\":null,\"face_count_a\":12,\"face_count_b\":12,\"skipped_degenerate_face_count\":0,\"candidate_pair_count\":0,\"crossing_count\":0,\"overlapping_count\":0,\"face_contact_count\":0,\"touching_count\":0,\"unseparated_contact_count\":0,\"crossing_examples\":[],\"overlapping_examples\":[],\"face_contact_examples\":[],\"touching_examples\":[],\"a_is_valid_solid\":null,\"b_is_valid_solid\":null,\"a_vertices_inside_b\":0,\"a_vertices_outside_b\":0,\"b_vertices_inside_a\":0,\"b_vertices_outside_a\":0},\"check\":{\"code\":\"assembly_interference\",\"status\":\"passed\",\"severity\":\"error\",\"count\":0,\"reason\":null,\"failure_class\":null,\"expected\":null,\"actual\":null,\"allowed_deviation\":null,\"unit\":null,\"message\":\"The components do not occupy the same space: passed\"}}],\"analysed_pair_count\":10,\"unanalysed_pair_count\":0}",
+  "validates": false
+}

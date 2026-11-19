@@ -4,7 +4,8 @@ These tests prove behaviour instead of checking that a key is absent:
 
 - ``OfflineExecutionTests`` runs real workloads (importing every module, text-to-geometry generation of every
   shape, transforms, spatial composition of assemblies (placement by the bounds of executed geometry, with no
-  optional engine), assembly interference verification (exact, with export blocked on interference), verification,
+  optional engine), assembly interference verification (exact, with export blocked on interference), assembly
+  clearance (exact minimum distance, a violation blocking export, report-only export), verification,
   export and read-back, and every geometry example of the README: integrity,
   simplification, repair, measurements, readers, compiler, executor, verification, exporters, the generation
   workflow and, when installed, the local Boolean engine) in a fresh interpreter whose Python audit hook
@@ -64,7 +65,7 @@ ALLOWED_EXTRAS_WITH_CLOUD_SDKS = frozenset({"bedrock"})
 README_SECTIONS = (
     "Geometry integrity", "Mesh simplification", "Mesh repair", "Measurements", "Reading mesh files", "Geometry compiler",
     "Executing plans", "Verification", "Exporting meshes", "Generation workflow", "Text instructions", "Spatial composition",
-    "Assembly interference",
+    "Assembly interference", "Assembly clearance",
 )  # fmt: skip
 
 GUARD = r"""
@@ -149,6 +150,22 @@ blocked = generate_from_instructions(
 interference.append(blocked.generation.failure.code.value)
 interference.append(all(o.export is None for o in blocked.generation.outputs))
 
+from shapein3d.geometry import minimum_distance
+from shapein3d.verification import ClearanceOverride, ClearanceRequirement
+clearance = []
+spaced = "a 20 mm cube named c1. a 20 mm cube named c2. place c2 5 mm to the right of c1. a 10 mm cube named c3. place c3 3 mm to the right of c2."
+parts = generate_from_instructions(spaced).generation.execution.outputs
+meshes = {o.name: o.mesh for o in parts}
+clearance.append(minimum_distance(meshes["c2"], meshes["c3"]).exact_squared_distance)
+requirement = ClearanceRequirement(minimum="4", unit=LengthUnit.MM, overrides=(ClearanceOverride(pair=("c3", "c2"), minimum="3.5"),))
+checked = verify_assembly(meshes, AssemblySpec(clearance=requirement))
+clearance.append([(p.first, p.second, p.kind.value, p.clearance.outcome.value) for p in checked.pairs])
+clearance.append(checked.outcome.value)
+for blocks in (True, False):
+    run = generate_from_instructions(spaced, workflow=GeometryGenerationWorkflow(
+        export_format=ExportFormat.STL, assembly=AssemblySpec(clearance=requirement), assembly_blocks_export=blocks))
+    clearance.append([run.generation.failure and run.generation.failure.code.value, sum(o.export is not None for o in run.generation.outputs)])
+
 text = open(README_PATH, encoding="utf-8").read().replace("\r\n", "\n")
 examples = 0
 for title in SECTIONS:
@@ -170,7 +187,7 @@ if WITH_ENGINES:
 
 cloud = sorted(m for m in sys.modules if m.split(".")[0] in CLOUD)
 print(json.dumps({"modules": len(modules), "generated": generated, "examples": examples, "engine": engine, "cloud_modules": cloud, "blocked": BLOCKED,
-                  "assemblies": assemblies, "interference": interference}))
+                  "assemblies": assemblies, "interference": interference, "clearance": clearance}))
 """
 
 
@@ -207,6 +224,11 @@ class OfflineExecutionTests(unittest.TestCase):
         self.assertEqual(report["interference"], [  # assembly interference: exact, local, export blocked on failure
             [["base", "lid", "intersecting"], ["base", "post", "touching"], ["lid", "post", "separate"]],
             "contained", "assembly_interference_failed", True,
+        ])  # fmt: skip
+        self.assertEqual(report["clearance"], [  # assembly clearance (M014-T02): exact distance, local, export blocked on violation
+            [9, 1],
+            [["c1", "c2", "separate", "satisfied"], ["c1", "c3", "separate", "satisfied"], ["c2", "c3", "separate", "violated"]],
+            "failed", ["assembly_clearance_failed", 0], [None, 3],
         ])  # fmt: skip
         self.assertGreaterEqual(report["examples"], 13)  # type: ignore[operator]
         self.assertEqual(report["engine"], ENGINES)

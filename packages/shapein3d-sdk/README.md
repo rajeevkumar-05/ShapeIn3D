@@ -2208,7 +2208,7 @@ Every check has a stable code, a status and fixed-text `message` (the code and s
 | `volume_sanity` | the volume is not positive or exceeds its bounding box | no |
 | `surface_area_sanity` | the area is zero or too small to enclose the volume | no |
 
-The dimension checks `extent_x`, `extent_y`, `extent_z`, `volume`, `surface_area`, `vertex_count` and `face_count` exist for each constraint the specification sets. `specification_consistency` is added when the constraints can contradict each other. `assembly_interference` is never part of a mesh report: it is the per-pair check of `verify_assembly` (see [Assembly interference](#assembly-interference)).
+The dimension checks `extent_x`, `extent_y`, `extent_z`, `volume`, `surface_area`, `vertex_count` and `face_count` exist for each constraint the specification sets. `specification_consistency` is added when the constraints can contradict each other. `assembly_interference` is never part of a mesh report: it is the per-pair check of `verify_assembly` (see [Assembly interference](#assembly-interference)). Neither is `assembly_clearance`, the separate per-pair check `verify_assembly` adds when `AssemblySpec.clearance` sets a `ClearanceRequirement` (exact minimum distance against a required clearance; `not_run` with `clearance_undetermined` when it cannot be proven either way).
 
 ### Statuses and "not run"
 
@@ -2354,7 +2354,7 @@ Every output of the plan is verified; an output named in `specs` is also checked
 | --- | --- |
 | `compile` | `compilation_failed` |
 | `execute` | `execution_failed` |
-| `verify` | `unknown_spec_output`, `verification_failed`, `verification_incomplete`, `assembly_interference_failed`, `assembly_verification_incomplete` |
+| `verify` | `unknown_spec_output`, `verification_failed`, `verification_incomplete`, `assembly_interference_failed`, `assembly_clearance_failed`, `assembly_verification_incomplete` |
 | `export` | `export_failed` |
 
 The two `assembly_` codes exist only when the workflow is given `assembly=AssemblySpec(...)`: after every output is verified, `verify_assembly` checks the outputs, by name, for interference, and the report is `result.assembly`. A `failed` report (interference, or touching under `touching_is_failure`) or an `incomplete` one (an indeterminate or unanalysed pair) stops the run before anything is encoded or written; a plan with a single output has no pair to check and is not blocked; with `assembly_blocks_export=False` the report is kept and the outputs are exported anyway. Pairs listed in the spec must name plan outputs (`unknown_spec_output` otherwise). Without `assembly` the workflow is unchanged. See [Assembly interference](#assembly-interference).
@@ -2602,7 +2602,100 @@ By default every unordered pair of distinct components is checked; `AssemblySpec
 
 ### Exact coordinates, and what is not provided
 
-The stored coordinates are what is classified. Transforms and tessellation round coordinates, so two surfaces that touch in exact arithmetic can come out a float step apart (`separate`) or overlapping by one (`intersecting`); a placement by the bounds of exactly representable boxes keeps exact contact. There is no tolerance in this version. The decision rules are of triangle pairs and vertices, and pass-through contacts are reported as indeterminate rather than guessed; the tests compare the decisions with an exhaustive pair search and with sampled volumes, but no formal proof is claimed for every degenerate polyhedral configuration. Not provided: minimum clearance (a distance measurement, the candidate milestone M014-T02), interference volumes, cavities and multi-shell solids, collision avoidance, physics, load and manufacturability analysis.
+The stored coordinates are what is classified. Transforms and tessellation round coordinates, so two surfaces that touch in exact arithmetic can come out a float step apart (`separate`) or overlapping by one (`intersecting`); a placement by the bounds of exactly representable boxes keeps exact contact. There is no tolerance in this version. The decision rules are of triangle pairs and vertices, and pass-through contacts are reported as indeterminate rather than guessed; the tests compare the decisions with an exhaustive pair search and with sampled volumes, but no formal proof is claimed for every degenerate polyhedral configuration. Not provided here: interference volumes, cavities and multi-shell solids, collision avoidance, physics, load and manufacturability analysis. Minimum clearance (a distance measurement) is the next section.
+
+## Assembly clearance
+
+Interference asks whether two components share space; clearance asks whether their surfaces are at least a required distance apart. `shapein3d.geometry.minimum_distance(a, b)` measures the exact minimum distance between two meshes' surfaces, and `verify_assembly` checks it for every requested pair when `AssemblySpec(clearance=ClearanceRequirement(...))` is given. Each pair then has two separate checks: `assembly_interference` (unchanged) and `assembly_clearance`. Pure Python, deterministic, local, no tolerance (ADR-006).
+
+```python
+from decimal import Decimal
+
+from shapein3d.contracts import LengthUnit, Vector3D
+from shapein3d.geometry import ClearanceLimits, minimum_distance, tessellate_box
+from shapein3d.verification import (
+    AssemblySpec,
+    CheckStatus,
+    ClearanceOutcome,
+    ClearanceOverride,
+    ClearanceRequirement,
+    VerificationOutcome,
+    verify_assembly,
+)
+from shapein3d.workflows import GenerationFailureCode, GeometryGenerationWorkflow, generate_from_instructions
+
+
+def cube(size, x):  # a cube of `size` mm centred on (x, 0, 0)
+    mesh = tessellate_box(size, size, size)
+    return mesh.model_copy(update={"vertices": tuple(Vector3D(x=v.x + x, y=v.y, z=v.z) for v in mesh.vertices)})
+
+
+left, middle, right = cube(20, 0), cube(20, 25), cube(10, 43)  # gaps: left/middle 5 mm, middle/right 3 mm
+
+distance = minimum_distance(middle, right)  # exact, in the meshes' unit squared
+assert distance.exact_squared_distance == (9, 1) and distance.approximate_distance == 3.0
+
+# 0.4 cm is exactly 4 mm. middle/right are 3 mm apart: a violation.
+requirement = ClearanceRequirement(minimum=Decimal("0.4"), unit=LengthUnit.CM)
+report = verify_assembly({"left": left, "middle": middle, "right": right}, AssemblySpec(clearance=requirement))
+outcomes = {(p.first, p.second): p.clearance.outcome for p in report.pairs}
+assert outcomes[("left", "middle")] is ClearanceOutcome.SATISFIED
+assert outcomes[("middle", "right")] is ClearanceOutcome.VIOLATED
+assert report.outcome is VerificationOutcome.FAILED and report.failed == ()  # interference passed; clearance failed
+
+# A per-pair override (in the requirement's unit) takes precedence; equality satisfies.
+relaxed = ClearanceRequirement(minimum="0.4", unit=LengthUnit.CM, overrides=(ClearanceOverride(pair=("right", "middle"), minimum="0.3"),))
+assert verify_assembly({"left": left, "middle": middle, "right": right}, AssemblySpec(clearance=relaxed)).verified
+
+# A measurement that a limit stops is undetermined, never a pass.
+tight = ClearanceRequirement(minimum=4, unit=LengthUnit.MM, limits=ClearanceLimits(max_rational_bits=1))
+pair = verify_assembly({"left": left, "middle": middle}, AssemblySpec(clearance=tight)).pairs[0]
+assert pair.clearance.outcome is ClearanceOutcome.UNDETERMINED and pair.clearance_check.status is CheckStatus.NOT_RUN
+
+# In the generation workflow a clearance violation blocks export with its own code.
+text = (
+    "a 20 mm cube named alpha. a 20 mm cube named beta. place beta 5 mm to the right of alpha. "
+    "a 10 mm cube named gamma. place gamma 3 mm to the right of beta."
+)
+blocked = generate_from_instructions(text, workflow=GeometryGenerationWorkflow(assembly=AssemblySpec(clearance=requirement)))
+assert blocked.generation.failure.code is GenerationFailureCode.ASSEMBLY_CLEARANCE_FAILED
+```
+
+### Required values and units
+
+`ClearanceRequirement(minimum, unit, overrides=(), limits=ClearanceLimits())`. `minimum` is a `Decimal`, an `int` or a decimal string (`"0.2"`); a `float`, a `bool`, NaN, an infinity, a negative value, more than 100 digits or an exponent beyond ±100 is rejected (`ValidationError`), because the float `0.2` is not the decimal 0.2. JSON carries the value as a decimal string. `unit` is required (`mm`, `cm`, `m`, `in`, `ft`). The value is converted exactly into the meshes' unit: `R = Fraction(minimum) * unit_factor(unit, mesh_unit)`, so `Decimal("0.2")` cm is exactly 2 mm and 1 in is exactly 127/5 mm. Nothing is rounded.
+
+`ClearanceOverride(pair=(name, name), minimum=...)` sets the minimum of one unordered pair, in the requirement's unit; pairs are stored as `(smaller, larger)` and sorted. A self-pair or a pair listed twice is a `ValidationError`; an override naming an unknown component, or a pair excluded by an explicit `AssemblySpec.pairs`, raises `ValueError` in `verify_assembly` (in the workflow: `unknown_spec_output`, and `ValueError` from the constructor for an excluded pair). There are no rules or inheritance beyond "override, else the default".
+
+### Decision
+
+The search reports exact bounds `L2 <= d2 <= U2` of the squared distance as reduced fractions (`lower_squared_distance`, `upper_squared_distance`; `exact_squared_distance` only when complete). The comparison is with `R2 = R * R`, exact; `approximate_distance` is a correctly rounded float for display and never decides anything.
+
+| Interference | Clearance outcome | `assembly_clearance` status |
+|---|---|---|
+| `intersecting`, `contains`, `contained` | `violated` for every `R`, including 0 | `failed` (`execution_error`) |
+| `touching` | `satisfied` if `R = 0`, else `violated` | `passed` / `failed` |
+| `separate` | `violated` if `U2 < R2`; `satisfied` if `L2 >= R2`; else `undetermined` | `passed` / `failed` / `not_run` |
+| `indeterminate` | `violated` if `U2 < R2`; else `undetermined` | `failed` / `not_run` |
+| different units, or the pair was not analysed | `undetermined` | `not_run` (`clearance_undetermined`, or `pair_limit`) |
+
+`undetermined` carries the reason `clearance_undetermined` and, when a limit or `numeric_range` caused it, the failure class `kernel_limit`. An incomplete search still proves what its bounds prove: `L2 >= R2` satisfies and `U2 < R2` violates without the exact value. `touching_is_failure` applies to the interference check only.
+
+### How the distance is measured
+
+Every coordinate of both meshes is an integer in one common power-of-two unit (exact for floats). Each face is the shape it really is: a triangle, or the segment or point a zero-area face is; nothing is skipped. Two shapes that meet (an exact contact test) are at 0; otherwise the distance is the minimum of the vertex-to-triangle and edge-to-edge distances, as exact fractions. A bounding-volume hierarchy of each mesh (faces in a canonical order, median splits, leaves of at most 4 faces) is searched best first with the exact squared distance between integer boxes as the lower bound; the queue order `(bound, node of a, node of b)` is total and platform-independent, and a pair is pruned only when its bound is at least `U2`. Results, counters and closest faces do not depend on the order of vertices or faces.
+
+### Limits
+
+`ClearanceLimits` bounds the work by counts, never by time: `max_faces` (100,000 per mesh), `max_bvh_nodes` (400,000), `max_node_pairs` (2,000,000) and `max_exact_tests` (200,000), shared by all measurements of one `verify_assembly` call (one `ClearanceSession`, which also builds each component's hierarchy once), `max_queue_entries` (1,000,000 per measurement) and `max_rational_bits` (20,000 bits per integer, checked from the coordinates before any arithmetic). Every limit is checked before the step it bounds, so a stopped search keeps valid bounds. The defaults are provisional; measured on Windows (Python 3.12): two 9,800-face spheres 1 mm apart need 318 node pairs and 180 exact tests (about 0.5 s with the hierarchies), two parallel 7,200-triangle plates 21,215 node pairs and 9 exact tests.
+
+### Reports and the workflow
+
+`AssemblyPairResult.clearance` is a `ClearanceMeasurement` (`required`, `unit`, `overridden`, `required_squared`, `basis`, `distance`, `outcome`) and `clearance_check` its `CheckResult`; `AssemblyVerificationReport.clearance` is the requirement used, and `clearance_failed` and `clearance_not_run` list pairs. `outcome` covers both checks of every pair: `failed` if any failed, `incomplete` if any is `not_run` or there is no pair, else `verified`. In `GeometryGenerationWorkflow(assembly=AssemblySpec(clearance=...))` a failed interference check stops the run with `assembly_interference_failed`, otherwise a failed clearance check with `assembly_clearance_failed`, otherwise an incomplete report with `assembly_verification_incomplete`; nothing is exported. With `assembly_blocks_export=False` the report is kept unchanged and the outputs are exported. A plan with one output has no pair and is not blocked. Without `clearance`, every result and its serialization are exactly those of M014-T01.
+
+### What it is not
+
+The distance is between the stored, tessellated surfaces: a sphere's facets, not the ideal sphere. It is the Euclidean surface distance only: no swept or directional clearance, no motion, collision avoidance, tolerance stack-up or physics. There is no threshold-only fast path yet; the minimum is always measured. Adversarial inputs with many equally distant faces (two finely tessellated parallel plates) cost node pairs in proportion to the tied pairs, bounded by the limits.
 
 ## Installation
 

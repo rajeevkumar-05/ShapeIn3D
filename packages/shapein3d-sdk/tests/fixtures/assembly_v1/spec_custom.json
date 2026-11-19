@@ -1,0 +1,27 @@
+{
+  "generated_from": "1049ce2a984375dec540979d3b39fcb1b9b50738",
+  "model_dump_repr": "{'pairs': (('base', 'lid'), ('base', 'peg')), 'touching_is_failure': True, 'limits': {'max_pairs': 7, 'max_faces': 100000, 'max_bbox_checks': 30000000, 'max_pair_tests': 500000, 'max_grid_entries': 2000000, 'max_point_tests': 5000000}}",
+  "model_dump_json_mode": {
+    "pairs": [
+      [
+        "base",
+        "lid"
+      ],
+      [
+        "base",
+        "peg"
+      ]
+    ],
+    "touching_is_failure": true,
+    "limits": {
+      "max_pairs": 7,
+      "max_faces": 100000,
+      "max_bbox_checks": 30000000,
+      "max_pair_tests": 500000,
+      "max_grid_entries": 2000000,
+      "max_point_tests": 5000000
+    }
+  },
+  "model_dump_json": "{\"pairs\":[[\"base\",\"lid\"],[\"base\",\"peg\"]],\"touching_is_failure\":true,\"limits\":{\"max_pairs\":7,\"max_faces\":100000,\"max_bbox_checks\":30000000,\"max_pair_tests\":500000,\"max_grid_entries\":2000000,\"max_point_tests\":5000000}}",
+  "validates": true
+}

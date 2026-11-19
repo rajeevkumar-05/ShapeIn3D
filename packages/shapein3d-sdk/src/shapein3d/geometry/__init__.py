@@ -13,6 +13,8 @@ does not contain an engine.
 - ``analyze_interference`` and ``locate_point`` (``shapein3d.geometry.interference``): exact interference
   between two meshes (separate, touching, intersecting, contains, contained or indeterminate) and exact
   point-in-solid location, under deterministic ``InterferenceLimits``.
+- ``minimum_distance`` and ``ClearanceSession`` (``shapein3d.geometry.distance``): the exact minimum distance between
+  the surfaces of two meshes as squared-distance bounds (``DistanceAnalysis``), under deterministic ``ClearanceLimits``.
 - ``GeometryKernel`` and the per-operation protocols: how an engine describes
   itself (``KernelInfo``, ``KernelCapability``) and what it can do.
 - The request and result contracts in ``operations`` and the guarded calls
@@ -101,6 +103,7 @@ from shapein3d.geometry.interference import (
     analyze_interference,
     locate_point,
 )
+from shapein3d.geometry.distance import ClearanceLimits, ClearanceSession, DistanceAnalysis, minimum_distance
 from shapein3d.geometry.formats import (
     MeshFileFormat,
     MeshReadError,
@@ -188,8 +191,11 @@ from shapein3d.geometry.validation import (
 __all__ = [
     "AnalysisStatus",
     "COORDINATE_CONVENTION",
+    "ClearanceLimits",
+    "ClearanceSession",
     "DeterministicRepairKernel",
     "DeterministicTransformKernel",
+    "DistanceAnalysis",
     "GeometryKernel",
     "GeometryKernelError",
     "GeometryKernelErrorCode",
@@ -292,6 +298,7 @@ __all__ = [
     "mesh_digest",
     "mesh_signed_volume",
     "mesh_volume_sign",
+    "minimum_distance",
     "non_manifold_vertices",
     "read_mesh",
     "read_obj",

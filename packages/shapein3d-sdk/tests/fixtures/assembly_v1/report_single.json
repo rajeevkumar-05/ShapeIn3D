@@ -1,0 +1,15 @@
+{
+  "generated_from": "1049ce2a984375dec540979d3b39fcb1b9b50738",
+  "model_dump_repr": "{'components': ('only',), 'touching_is_failure': False, 'pairs': (), 'analysed_pair_count': 0, 'unanalysed_pair_count': 0}",
+  "model_dump_json_mode": {
+    "components": [
+      "only"
+    ],
+    "touching_is_failure": false,
+    "pairs": [],
+    "analysed_pair_count": 0,
+    "unanalysed_pair_count": 0
+  },
+  "model_dump_json": "{\"components\":[\"only\"],\"touching_is_failure\":false,\"pairs\":[],\"analysed_pair_count\":0,\"unanalysed_pair_count\":0}",
+  "validates": true
+}

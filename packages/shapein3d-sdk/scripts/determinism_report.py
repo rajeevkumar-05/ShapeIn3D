@@ -11,7 +11,7 @@ Each entry is the SHA-256 of bytes the SDK produces, or the ``repr`` of measured
     ``math.fsum``, ``repr`` of floats and ``struct``: box tessellation, translation and scaling, unit
     conversion, the canonical mesh encoding and digest, plan compilation and its digest, every exporter,
     the readers, the measurements, parsing and placing an assembly of boxes (spatial composition), and the
-    exact interference report of such an assembly. They must be bit-identical on every platform. The tests pin them
+    exact interference and clearance reports of such an assembly. They must be bit-identical on every platform. The tests pin them
     (``tests/test_cross_platform_determinism.py``), and ``--compare`` fails if two platforms disagree.
 ``libm``
     Results that call ``math.sin`` or ``math.cos`` (sphere and cylinder tessellation, rotations). CPython
@@ -155,6 +155,7 @@ def exact_entries() -> dict[str, Callable[[], str]]:
     _exports("exact_plan.part", part, entries)
     entries.update(assembly_entries())
     entries.update(interference_entries())
+    entries.update(clearance_entries())
     return entries
 
 
@@ -177,6 +178,47 @@ def interference_entries() -> dict[str, Callable[[], str]]:
     return {
         "interference.report": lambda: _sha(report.model_dump_json().encode("utf-8")),
         "interference.kinds": lambda: " ".join(f"{p.first}/{p.second}={p.kind.value}" for p in report.pairs),
+    }
+
+
+CLEARANCE_MINIMUM = "2.5"
+"""Default required clearance (mm) of the clearance entries. base/shelf are exactly 2.5 mm apart, which satisfies it;
+their override of 2.6 mm is violated. The pairs cover intersecting, touching, contains and separate."""
+
+
+def clearance_report(reverse: bool = False):  # type: ignore[no-untyped-def]
+    """The INTERFERENCE_TEXT assembly verified with a clearance requirement and one override. Exact (M014-T02)."""
+    from decimal import Decimal
+
+    from shapein3d.contracts import LengthUnit
+    from shapein3d.executor import execute_plan
+    from shapein3d.instructions import parse_instructions
+    from shapein3d.verification import AssemblySpec, ClearanceOverride, ClearanceRequirement, verify_assembly
+
+    plan = _plan(parse_instructions(INTERFERENCE_TEXT).document_or_raise())
+    executed = execute_plan(plan).raise_for_errors()
+    components = [(o.name, o.mesh) for o in executed.outputs]
+    requirement = ClearanceRequirement(
+        minimum=Decimal(CLEARANCE_MINIMUM), unit=LengthUnit.MM, overrides=(ClearanceOverride(pair=("shelf", "base"), minimum=Decimal("2.6")),)
+    )
+    return verify_assembly(components[::-1] if reverse else components, AssemblySpec(clearance=requirement))
+
+
+def clearance_entries() -> dict[str, Callable[[], str]]:
+    report = clearance_report()
+
+    def summary() -> str:
+        parts = []
+        for p in report.pairs:
+            m = p.clearance
+            d = m.distance
+            bounds = "-" if d is None else f"{d.lower_squared_distance}..{d.upper_squared_distance}:{d.node_pairs}/{d.exact_tests}/{d.queue_peak}"
+            parts.append(f"{p.first}/{p.second}={p.kind.value}:{m.required}:{m.outcome.value}:{bounds}")
+        return " ".join(parts) + f" outcome={report.outcome.value}"
+
+    return {
+        "clearance.report": lambda: _sha(report.model_dump_json().encode("utf-8")),
+        "clearance.summary": summary,
     }
 
 
