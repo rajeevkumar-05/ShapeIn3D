@@ -135,7 +135,7 @@ Bases: [`ExportError`](shapein3d.core.md#exporterror)
 
 Related: [`MeshExportErrorCode`](#meshexporterrorcode)
 
-Documentation: [Exceptions and error codes](../guides/error-handling.md); used in [error-handling.md](../../../docs/sdk/guides/error-handling.md), [examples/exporting/export_formats.py](../../../examples/exporting/export_formats.py)
+Documentation: [Exceptions and error codes](../guides/error-handling.md); used in [error-handling.md](../../../docs/sdk/guides/error-handling.md), [examples/exporting/export_formats.py](../../../examples/exporting/export_formats.py), [examples/real-world-workflows/_workflow_tools.py](../../../examples/real-world-workflows/_workflow_tools.py)
 
 ### `MeshExportErrorCode`
 
@@ -197,7 +197,7 @@ is converted only if ``options.unit`` asks for it (GLB always converts to metres
 
 Related: [`ExportFormat`](shapein3d.contracts.md#exportformat), [`ExportLimits`](#exportlimits), [`ExportOptions`](#exportoptions), [`ExportedMesh`](#exportedmesh), [`Mesh3D`](shapein3d.geometry.md#mesh3d)
 
-Documentation: [Import and export of mesh files](../guides/exporting.md); used in [error-handling.md](../../../docs/sdk/guides/error-handling.md), [exporting.md](../../../docs/sdk/guides/exporting.md), [examples/exporting/export_formats.py](../../../examples/exporting/export_formats.py), [examples/quickstart/quickstart.py](../../../examples/quickstart/quickstart.py), [examples/spatial-composition/compose_assembly.py](../../../examples/spatial-composition/compose_assembly.py)
+Documentation: [Import and export of mesh files](../guides/exporting.md); used in [error-handling.md](../../../docs/sdk/guides/error-handling.md), [exporting.md](../../../docs/sdk/guides/exporting.md), [examples/exporting/export_formats.py](../../../examples/exporting/export_formats.py), [examples/quickstart/quickstart.py](../../../examples/quickstart/quickstart.py), [examples/real-world-workflows/_workflow_tools.py](../../../examples/real-world-workflows/_workflow_tools.py), [examples/real-world-workflows/panel_enclosure.py](../../../examples/real-world-workflows/panel_enclosure.py), [examples/spatial-composition/compose_assembly.py](../../../examples/spatial-composition/compose_assembly.py)
 
 ### `export_mesh_to_sink`
 

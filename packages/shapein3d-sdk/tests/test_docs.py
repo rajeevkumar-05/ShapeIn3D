@@ -30,7 +30,8 @@ PACKAGE_DIR = Path(__file__).resolve().parent.parent
 REPO = PACKAGE_DIR.parent.parent
 DOCS = REPO / "docs" / "sdk"
 GUIDES = sorted((DOCS / "guides").glob("*.md"))
-EXAMPLES = sorted(p for p in (REPO / "examples").glob("*/*.py"))
+EXAMPLE_SOURCES = sorted((REPO / "examples").glob("*/*.py"))  # every script, helper modules included
+EXAMPLES = [p for p in EXAMPLE_SOURCES if not p.name.startswith("_")]  # runnable examples; `_name.py` is a helper
 SNAPSHOT = json.loads((PACKAGE_DIR / "tests" / "fixtures" / "public_api.json").read_text(encoding="utf-8"))
 READMES = [REPO / "README.md", PACKAGE_DIR / "README.md"]
 GUIDE_NAMES = ("geometry", "transformations", "assemblies", "verification", "exporting", "error-handling")
@@ -103,7 +104,7 @@ class PublicImportTests(unittest.TestCase):
         sources = []
         for path in [*READMES, *GUIDES, *sorted(DOCS.glob("*.md"))]:
             sources += [(f"{path.relative_to(REPO)} block {i}", block) for i, block in enumerate(python_blocks(path))]
-        sources += [(str(path.relative_to(REPO)), read(path)) for path in EXAMPLES]
+        sources += [(str(path.relative_to(REPO)), read(path)) for path in EXAMPLE_SOURCES]
         return sources
 
     def test_documentation_imports_only_public_names(self) -> None:
@@ -226,10 +227,12 @@ class ExampleTests(unittest.TestCase):
             with self.subTest(example=relative):
                 self.assertTrue(row, "not listed in docs/sdk/examples.md")
                 source = read(example)
-                needs_engine = "geometry-mesh" in (ast.get_docstring(ast.parse(source)) or "")
-                self.assertEqual("geometry-mesh" in row, needs_engine, "the extra in the table and the docstring differ")
-                if "TrimeshManifoldKernel" in source or "shapein3d.geometry.adapters" in source:
-                    self.assertTrue(needs_engine, "uses the optional engine without saying so")
+                # An example uses the optional engine when it imports it; a docstring may also mention the extra
+                # only to explain a limitation (for example, that holes would need a Boolean).
+                uses_engine = "TrimeshManifoldKernel" in source or "shapein3d.geometry.adapters" in source
+                self.assertEqual("geometry-mesh" in row, uses_engine, "the table and the example's use of the engine differ")
+                if uses_engine:
+                    self.assertIn("geometry-mesh", ast.get_docstring(ast.parse(source)) or "", "uses the optional engine without saying so")
 
     def test_every_mentioned_extra_exists(self) -> None:
         extras = set(tomllib.loads(read(PACKAGE_DIR / "pyproject.toml"))["project"]["optional-dependencies"])

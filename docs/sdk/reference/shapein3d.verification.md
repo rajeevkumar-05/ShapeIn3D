@@ -55,7 +55,7 @@ Bases: [`ContractModel`](shapein3d.contracts.md#contractmodel)
 
 Related: [`InterferenceLimits`](shapein3d.geometry.md#interferencelimits), [`ClearanceRequirement`](#clearancerequirement)
 
-Documentation: [Assemblies: composition and interference](../guides/assemblies.md); used in [assemblies.md](../../../docs/sdk/guides/assemblies.md), [verification.md](../../../docs/sdk/guides/verification.md), [examples/assembly-clearance/verify_clearance.py](../../../examples/assembly-clearance/verify_clearance.py), [examples/assembly-verification/verify_assembly.py](../../../examples/assembly-verification/verify_assembly.py), [examples/quickstart/quickstart.py](../../../examples/quickstart/quickstart.py)
+Documentation: [Assemblies: composition and interference](../guides/assemblies.md); used in [assemblies.md](../../../docs/sdk/guides/assemblies.md), [verification.md](../../../docs/sdk/guides/verification.md), [examples/assembly-clearance/verify_clearance.py](../../../examples/assembly-clearance/verify_clearance.py), [examples/assembly-verification/verify_assembly.py](../../../examples/assembly-verification/verify_assembly.py), [examples/quickstart/quickstart.py](../../../examples/quickstart/quickstart.py), [examples/real-world-workflows/electronics_mounting.py](../../../examples/real-world-workflows/electronics_mounting.py), [examples/real-world-workflows/panel_enclosure.py](../../../examples/real-world-workflows/panel_enclosure.py), [examples/real-world-workflows/shelf_frame.py](../../../examples/real-world-workflows/shelf_frame.py)
 
 ### `AssemblyVerificationReport`
 
@@ -91,7 +91,7 @@ Members:
 
 Related: [`AssemblyPairResult`](#assemblypairresult), [`CheckStatus`](#checkstatus), [`ClearanceRequirement`](#clearancerequirement), [`VerificationOutcome`](#verificationoutcome)
 
-Documentation: [Assemblies: composition and interference](../guides/assemblies.md)
+Documentation: [Assemblies: composition and interference](../guides/assemblies.md); used in [examples/real-world-workflows/electronics_mounting.py](../../../examples/real-world-workflows/electronics_mounting.py), [examples/real-world-workflows/panel_enclosure.py](../../../examples/real-world-workflows/panel_enclosure.py), [examples/real-world-workflows/shelf_frame.py](../../../examples/real-world-workflows/shelf_frame.py)
 
 ### `CHECK_LABELS`
 
@@ -138,7 +138,7 @@ Bases: `StrEnum`
 | `ASSEMBLY_INTERFERENCE` | `'assembly_interference'` |
 | `ASSEMBLY_CLEARANCE` | `'assembly_clearance'` |
 
-Documentation: [Verification: integrity, dimensions and clearance](../guides/verification.md); used in [verification.md](../../../docs/sdk/guides/verification.md)
+Documentation: [Verification: integrity, dimensions and clearance](../guides/verification.md); used in [verification.md](../../../docs/sdk/guides/verification.md), [examples/real-world-workflows/panel_enclosure.py](../../../examples/real-world-workflows/panel_enclosure.py)
 
 ### `CheckResult`
 
@@ -170,7 +170,7 @@ Members:
 
 Related: [`LengthUnit`](shapein3d.contracts.md#lengthunit), [`CheckCode`](#checkcode), [`CheckSeverity`](#checkseverity), [`CheckStatus`](#checkstatus), [`FailureClass`](#failureclass), [`NotRunReason`](#notrunreason)
 
-Documentation: [Verification: integrity, dimensions and clearance](../guides/verification.md)
+Documentation: [Verification: integrity, dimensions and clearance](../guides/verification.md); used in [examples/real-world-workflows/panel_enclosure.py](../../../examples/real-world-workflows/panel_enclosure.py)
 
 ### `CheckSeverity`
 
@@ -257,7 +257,7 @@ The minimum clearance of one unordered pair of components, in the requirement's 
 
 Bases: [`ContractModel`](shapein3d.contracts.md#contractmodel)
 
-Documentation: [Verification: integrity, dimensions and clearance](../guides/verification.md); used in [verification.md](../../../docs/sdk/guides/verification.md), [examples/assembly-clearance/verify_clearance.py](../../../examples/assembly-clearance/verify_clearance.py)
+Documentation: [Verification: integrity, dimensions and clearance](../guides/verification.md); used in [verification.md](../../../docs/sdk/guides/verification.md), [examples/assembly-clearance/verify_clearance.py](../../../examples/assembly-clearance/verify_clearance.py), [examples/real-world-workflows/electronics_mounting.py](../../../examples/real-world-workflows/electronics_mounting.py)
 
 ### `ClearanceRequirement`
 
@@ -283,7 +283,7 @@ Members:
 
 Related: [`LengthUnit`](shapein3d.contracts.md#lengthunit), [`ClearanceLimits`](shapein3d.geometry.md#clearancelimits), [`ClearanceOverride`](#clearanceoverride)
 
-Documentation: [Verification: integrity, dimensions and clearance](../guides/verification.md); used in [verification.md](../../../docs/sdk/guides/verification.md), [examples/assembly-clearance/verify_clearance.py](../../../examples/assembly-clearance/verify_clearance.py), [examples/quickstart/quickstart.py](../../../examples/quickstart/quickstart.py)
+Documentation: [Verification: integrity, dimensions and clearance](../guides/verification.md); used in [verification.md](../../../docs/sdk/guides/verification.md), [examples/assembly-clearance/verify_clearance.py](../../../examples/assembly-clearance/verify_clearance.py), [examples/quickstart/quickstart.py](../../../examples/quickstart/quickstart.py), [examples/real-world-workflows/electronics_mounting.py](../../../examples/real-world-workflows/electronics_mounting.py), [examples/real-world-workflows/panel_enclosure.py](../../../examples/real-world-workflows/panel_enclosure.py), [examples/real-world-workflows/shelf_frame.py](../../../examples/real-world-workflows/shelf_frame.py)
 
 ### `FailureClass`
 
@@ -337,7 +337,7 @@ Bases: [`ContractModel`](shapein3d.contracts.md#contractmodel)
 
 Related: [`Tolerance`](#tolerance)
 
-Documentation: [Verification: integrity, dimensions and clearance](../guides/verification.md); used in [error-handling.md](../../../docs/sdk/guides/error-handling.md), [verification.md](../../../docs/sdk/guides/verification.md), [examples/parametric-model-generation/generate_bracket.py](../../../examples/parametric-model-generation/generate_bracket.py), [examples/quickstart/quickstart.py](../../../examples/quickstart/quickstart.py)
+Documentation: [Verification: integrity, dimensions and clearance](../guides/verification.md); used in [error-handling.md](../../../docs/sdk/guides/error-handling.md), [verification.md](../../../docs/sdk/guides/verification.md), [examples/parametric-model-generation/generate_bracket.py](../../../examples/parametric-model-generation/generate_bracket.py), [examples/quickstart/quickstart.py](../../../examples/quickstart/quickstart.py), [examples/real-world-workflows/electronics_mounting.py](../../../examples/real-world-workflows/electronics_mounting.py), [examples/real-world-workflows/panel_enclosure.py](../../../examples/real-world-workflows/panel_enclosure.py), [examples/real-world-workflows/shelf_frame.py](../../../examples/real-world-workflows/shelf_frame.py)
 
 ### `Tolerance`
 
@@ -351,7 +351,7 @@ How far a measured value may be from the expected one. Both parts are required.
 
 Bases: [`ContractModel`](shapein3d.contracts.md#contractmodel)
 
-Documentation: [Verification: integrity, dimensions and clearance](../guides/verification.md); used in [error-handling.md](../../../docs/sdk/guides/error-handling.md), [verification.md](../../../docs/sdk/guides/verification.md), [examples/parametric-model-generation/generate_bracket.py](../../../examples/parametric-model-generation/generate_bracket.py), [examples/quickstart/quickstart.py](../../../examples/quickstart/quickstart.py)
+Documentation: [Verification: integrity, dimensions and clearance](../guides/verification.md); used in [error-handling.md](../../../docs/sdk/guides/error-handling.md), [verification.md](../../../docs/sdk/guides/verification.md), [examples/parametric-model-generation/generate_bracket.py](../../../examples/parametric-model-generation/generate_bracket.py), [examples/quickstart/quickstart.py](../../../examples/quickstart/quickstart.py), [examples/real-world-workflows/electronics_mounting.py](../../../examples/real-world-workflows/electronics_mounting.py), [examples/real-world-workflows/panel_enclosure.py](../../../examples/real-world-workflows/panel_enclosure.py), [examples/real-world-workflows/shelf_frame.py](../../../examples/real-world-workflows/shelf_frame.py)
 
 ### `VerificationOutcome`
 
@@ -400,7 +400,7 @@ Members:
 
 Related: [`ContentDigest`](shapein3d.contracts.md#contentdigest), [`LengthUnit`](shapein3d.contracts.md#lengthunit), [`CheckCode`](#checkcode), [`CheckResult`](#checkresult), [`CheckStatus`](#checkstatus), [`FailureClass`](#failureclass), [`VerificationOutcome`](#verificationoutcome)
 
-Documentation: [Verification: integrity, dimensions and clearance](../guides/verification.md)
+Documentation: [Verification: integrity, dimensions and clearance](../guides/verification.md); used in [examples/real-world-workflows/electronics_mounting.py](../../../examples/real-world-workflows/electronics_mounting.py), [examples/real-world-workflows/panel_enclosure.py](../../../examples/real-world-workflows/panel_enclosure.py)
 
 ### `VerificationSpec`
 
@@ -426,7 +426,7 @@ Bases: [`ContractModel`](shapein3d.contracts.md#contractmodel)
 
 Related: [`LengthUnit`](shapein3d.contracts.md#lengthunit), [`ScalarConstraint`](#scalarconstraint)
 
-Documentation: [Verification: integrity, dimensions and clearance](../guides/verification.md); used in [error-handling.md](../../../docs/sdk/guides/error-handling.md), [verification.md](../../../docs/sdk/guides/verification.md), [examples/parametric-model-generation/generate_bracket.py](../../../examples/parametric-model-generation/generate_bracket.py), [examples/quickstart/quickstart.py](../../../examples/quickstart/quickstart.py)
+Documentation: [Verification: integrity, dimensions and clearance](../guides/verification.md); used in [error-handling.md](../../../docs/sdk/guides/error-handling.md), [verification.md](../../../docs/sdk/guides/verification.md), [examples/parametric-model-generation/generate_bracket.py](../../../examples/parametric-model-generation/generate_bracket.py), [examples/quickstart/quickstart.py](../../../examples/quickstart/quickstart.py), [examples/real-world-workflows/electronics_mounting.py](../../../examples/real-world-workflows/electronics_mounting.py), [examples/real-world-workflows/panel_enclosure.py](../../../examples/real-world-workflows/panel_enclosure.py), [examples/real-world-workflows/shelf_frame.py](../../../examples/real-world-workflows/shelf_frame.py)
 
 ### `check_mesh_integrity`
 
@@ -471,7 +471,7 @@ The ``CheckResult`` values for the constraints of ``spec`` that are set. See the
 
 Related: [`Mesh3D`](shapein3d.geometry.md#mesh3d), [`CheckResult`](#checkresult), [`VerificationSpec`](#verificationspec)
 
-Documentation: [Verification: integrity, dimensions and clearance](../guides/verification.md)
+Documentation: [Verification: integrity, dimensions and clearance](../guides/verification.md); used in [examples/real-world-workflows/panel_enclosure.py](../../../examples/real-world-workflows/panel_enclosure.py)
 
 ### `verify_assembly`
 
@@ -503,7 +503,7 @@ Check the components of an assembly for interference. See the module documentati
 
 Related: [`IntegrityLimits`](shapein3d.geometry.md#integritylimits), [`Mesh3D`](shapein3d.geometry.md#mesh3d), [`AssemblySpec`](#assemblyspec), [`AssemblyVerificationReport`](#assemblyverificationreport)
 
-Documentation: [Assemblies: composition and interference](../guides/assemblies.md); used in [assemblies.md](../../../docs/sdk/guides/assemblies.md), [verification.md](../../../docs/sdk/guides/verification.md), [examples/assembly-clearance/verify_clearance.py](../../../examples/assembly-clearance/verify_clearance.py), [examples/assembly-verification/verify_assembly.py](../../../examples/assembly-verification/verify_assembly.py), [examples/quickstart/quickstart.py](../../../examples/quickstart/quickstart.py)
+Documentation: [Assemblies: composition and interference](../guides/assemblies.md); used in [assemblies.md](../../../docs/sdk/guides/assemblies.md), [verification.md](../../../docs/sdk/guides/verification.md), [examples/assembly-clearance/verify_clearance.py](../../../examples/assembly-clearance/verify_clearance.py), [examples/assembly-verification/verify_assembly.py](../../../examples/assembly-verification/verify_assembly.py), [examples/quickstart/quickstart.py](../../../examples/quickstart/quickstart.py), [examples/real-world-workflows/electronics_mounting.py](../../../examples/real-world-workflows/electronics_mounting.py), [examples/real-world-workflows/panel_enclosure.py](../../../examples/real-world-workflows/panel_enclosure.py), [examples/real-world-workflows/shelf_frame.py](../../../examples/real-world-workflows/shelf_frame.py)
 
 ### `verify_mesh`
 
@@ -540,4 +540,4 @@ only the integrity of the mesh is verified.
 
 Related: [`IntegrityLimits`](shapein3d.geometry.md#integritylimits), [`Mesh3D`](shapein3d.geometry.md#mesh3d), [`VerificationReport`](#verificationreport), [`VerificationSpec`](#verificationspec)
 
-Documentation: [Verification: integrity, dimensions and clearance](../guides/verification.md); used in [verification.md](../../../docs/sdk/guides/verification.md), [examples/quickstart/quickstart.py](../../../examples/quickstart/quickstart.py)
+Documentation: [Verification: integrity, dimensions and clearance](../guides/verification.md); used in [verification.md](../../../docs/sdk/guides/verification.md), [examples/quickstart/quickstart.py](../../../examples/quickstart/quickstart.py), [examples/real-world-workflows/electronics_mounting.py](../../../examples/real-world-workflows/electronics_mounting.py), [examples/real-world-workflows/panel_enclosure.py](../../../examples/real-world-workflows/panel_enclosure.py)

@@ -149,7 +149,7 @@ ShapeIn3D/
 │                             reference), licence provenance audit; api and user-guides are placeholders
 ├── examples/                 Runnable scripts, listed in docs/sdk/examples.md (quickstart, geometry-basics,
 │                             transformations, spatial-composition, assembly-verification, assembly-clearance,
-│                             exporting, text-to-geometry, parametric-model-generation); basic-reference-analysis and
+│                             exporting, real-world-workflows, text-to-geometry, parametric-model-generation); basic-reference-analysis and
 │                             component-discovery are placeholders
 ├── infrastructure/           Placeholders
 ├── scripts/                  Placeholder
@@ -232,7 +232,7 @@ To check the clearance between an assembly's parts against a required distance (
 .venv/bin/python examples/assembly-clearance/verify_clearance.py --minimum 2.5
 ```
 
-After the Quickstart, the [SDK documentation index](docs/sdk/README.md) leads to task guides for [geometry](docs/sdk/guides/geometry.md), [transformations](docs/sdk/guides/transformations.md), [assemblies](docs/sdk/guides/assemblies.md), [verification and clearance](docs/sdk/guides/verification.md), [exporting](docs/sdk/guides/exporting.md) and [error handling](docs/sdk/guides/error-handling.md), each with code that the test suite runs; [docs/sdk/examples.md](docs/sdk/examples.md) lists every example script and the extra it needs; and the [API reference](docs/sdk/PUBLIC_API.md) gives the signature and documentation of every public name.
+After the Quickstart, the [SDK documentation index](docs/sdk/README.md) leads to task guides for [geometry](docs/sdk/guides/geometry.md), [transformations](docs/sdk/guides/transformations.md), [assemblies](docs/sdk/guides/assemblies.md), [verification and clearance](docs/sdk/guides/verification.md), [exporting](docs/sdk/guides/exporting.md) and [error handling](docs/sdk/guides/error-handling.md), each with code that the test suite runs; [Real-world modelling workflows](docs/sdk/REAL_WORLD_WORKFLOWS.md) shows three complete engineering examples (an electronics mounting, a panel enclosure and a shelf frame), from design parameters to verified and independently validated export files, including deliberate errors that the checks catch; [docs/sdk/examples.md](docs/sdk/examples.md) lists every example script and the extra it needs; and the [API reference](docs/sdk/PUBLIC_API.md) gives the signature and documentation of every public name.
 
 Examples of using the detection workflow, the generation workflow, the checkpoint API and the provider boundary are in the SDK README: [Detection workflow](packages/shapein3d-sdk/README.md#detection-workflow), [Generation workflow](packages/shapein3d-sdk/README.md#generation-workflow), [Checkpoints](packages/shapein3d-sdk/README.md#checkpoints) and [Providers](packages/shapein3d-sdk/README.md#providers).
 
@@ -247,6 +247,7 @@ Examples of using the detection workflow, the generation workflow, the checkpoin
 | [docs/sdk/README.md](docs/sdk/README.md) | SDK documentation index: where to start, the task guides (geometry, transformations, assemblies, verification, exporting, error handling) and what has no guide yet |
 | [docs/sdk/PUBLIC_API.md](docs/sdk/PUBLIC_API.md) | Every public name of the SDK, by category and by package, with per-package pages of signatures, docstrings and members (generated from the source, checked in CI) |
 | [docs/sdk/examples.md](docs/sdk/examples.md) | Every example script, what it shows and the extra it needs |
+| [docs/sdk/REAL_WORLD_WORKFLOWS.md](docs/sdk/REAL_WORLD_WORKFLOWS.md) | Three end-to-end engineering workflows: problem, assumptions, parts, APIs, verification, deliberate errors, expected output, drawings, performance baseline and limitations |
 | [docs/development/RELEASING.md](docs/development/RELEASING.md) | Version source, API stability policy, release checklist and the open release blockers |
 | [docs/development/CI.md](docs/development/CI.md) | Continuous integration: jobs, installation configurations, local commands, expected skips, lint, type checking, determinism and required checks |
 | [examples/parametric-model-generation](examples/parametric-model-generation/generate_bracket.py) | Runnable example: a parametric bracket compiled, executed, verified and exported to STL |

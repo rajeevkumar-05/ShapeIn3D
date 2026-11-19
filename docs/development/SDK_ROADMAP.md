@@ -51,6 +51,7 @@ Recorded by the Kiro Web session that wrote FEAT-001 to FEAT-007, in its Linux e
 | M014-T02 | feat/m014-t02-assembly-clearance | Assembly clearance verification: exact minimum distance between components against a required clearance | Merged (PR #23, merge commit 377efc2; all 10 CI jobs passed on c3d9b57 in run 44511619807 and on 377efc2 in post-merge run 44512994622) |
 | M015 | feat/m015-deterministic-curved-geometry | Platform-independent curved geometry: correctly rounded sine and cosine (`contracts/_trig.py`) for every curved primitive and rotation; curved digests pinned in the exact determinism group | Merged (PR #24, merge commit 1a18b60; post-merge CI run 44530788926 passed) |
 | M017 | feat/m017-sdk-release-readiness | SDK release readiness and developer experience: single version source, metadata, public API inventory and policy, tested Quickstart, installed-package and sdist verification, release process | Implemented and verified locally; PR and CI pending (see the M017 section) |
+| M019 | feat/m019-real-world-workflows (stacked on M018) | Real-world modelling workflows: electronics mounting, panel enclosure and shelf frame, end to end with deliberate errors, independent export validation, integration tests, drawings and a performance baseline | Implemented and verified locally; PR and CI pending (see the M019 section) |
 | M018 | feat/m018-api-docs-onboarding (stacked on M017) | Public API documentation and developer onboarding: generated per-package API reference, six task guides with executed code, three new examples, documentation checks, onboarding links | Implemented and verified locally; PR and CI pending (see the M018 section) |
 
 ## Distribution verification (FEAT-007)
@@ -309,6 +310,27 @@ Coverage of the 74 names that M017 found missing from the SDK README (75 package
 packages): every one has a generated reference entry with its signature and docstring; 42 are also explained in a
 guide; 32 are reference-only. All 409 inventoried names have a reference entry and a source docstring (verified by
 `test_docs.py`); that is not a claim that every name has a guide. The remaining gaps are listed in the M018 specification.
+
+## M019: Real-world modelling workflows
+
+Branch `feat/m019-real-world-workflows`, stacked on `feat/m018-api-docs-onboarding` (4cbee9d; M018 and M017 have no pull
+request yet). Kiro specification: `.kiro/specs/m019-real-world-workflows/`. Status: **Implemented and verified locally;
+PR and CI pending.** Examples, tests, a benchmark and documentation only; no SDK source change.
+
+| Workflow | Geometry operations | Verification demonstrated | Deliberate error detected | Export formats validated |
+|---|---|---|---|---|
+| A. Electronics mounting | boxes, tubes, a cylinder; rotation about Z and translation | integrity, drawing extents, transform footprint, interference (45 pairs, 11 designed contacts), keep-out clearances with overrides | capacitor too tall (interference); cover too low (clearance only) | STL, OBJ, PLY, GLB (40 files) |
+| B. Panel enclosure | boxes; merge into one mesh | cut-list extents and volume, envelope (`dimension_checks`), 12 seams and 2 seats, 5 mm internal clearance | 130 mm pack collides with the terminal block | STL cut list, GLB and PLY; STEP refused |
+| C. Shelf frame | IR: `BoxNode`, `TranslateNode`, `PlaceNode`; compile and execute | plan digest, board extents, assembly check inside `GeometryGenerationWorkflow`, clear heights | over-long shelves: `assembly_interference_failed`, no file written | STL through sinks |
+
+Every written file is checked from disk (size, SHA-256, `read_mesh` read-back or a glTF container parse with face count
+and bounds). `tests/test_real_world_workflows.py` (20 tests) covers the three workflows end to end with pinned mesh and
+plan digests and regenerated drawings. Results and the performance baseline are in
+[docs/sdk/REAL_WORLD_WORKFLOWS.md](../sdk/REAL_WORLD_WORKFLOWS.md); the validation record is in the M019 specification.
+
+Limitations: no Booleans in the base workflows (no holes, cut-outs or hollow sections); geometric fit only (no
+tolerance stack-up, loads or manufacturability); digests pinned on Windows and expected, not yet shown, to match on
+Ubuntu in CI; drawings are outlines, not renderings.
 ## Commit log
 
 Stacked branches, each created from the tip of the previous one. Listed with `git log --oneline <previous>..<branch>`.

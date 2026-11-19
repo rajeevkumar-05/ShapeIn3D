@@ -25,6 +25,12 @@ and write mesh files. The core needs no AI service, API key, account or network 
 The guides use public imports only, and every code block in them is executed by the test suite
 (`packages/shapein3d-sdk/tests/test_docs.py`) with the base installation.
 
+## Real-world workflows
+
+[Real-world modelling workflows](REAL_WORLD_WORKFLOWS.md): three complete engineering examples (an electronics
+mounting, a panel enclosure, a shelf frame), each from design parameters to verified, exported and independently
+validated files, with a deliberate error detected, drawings, a performance baseline and the limits of what is checked.
+
 ## Reference
 
 - [API reference](PUBLIC_API.md): every public name by category and by package, with signatures, docstrings,

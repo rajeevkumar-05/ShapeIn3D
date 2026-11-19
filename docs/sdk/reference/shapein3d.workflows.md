@@ -131,7 +131,7 @@ Members:
 
 Related: [`CompilerDiagnostic`](shapein3d.compiler.md#compilerdiagnostic), [`ExecutionPlan`](shapein3d.compiler.md#executionplan), [`ExecutionResult`](shapein3d.executor.md#executionresult), [`AssemblyVerificationReport`](shapein3d.verification.md#assemblyverificationreport), [`GeneratedOutput`](#generatedoutput), [`GenerationFailure`](#generationfailure)
 
-Documentation: [Geometry IR, compiler, executor, text instructions and generation workflows](../../../packages/shapein3d-sdk/README.md#geometry-compiler)
+Documentation: [Geometry IR, compiler, executor, text instructions and generation workflows](../../../packages/shapein3d-sdk/README.md#geometry-compiler); used in [examples/real-world-workflows/shelf_frame.py](../../../examples/real-world-workflows/shelf_frame.py)
 
 ### `GenerationStage`
 
@@ -201,7 +201,7 @@ Members:
 
 Related: [`CompilerLimits`](shapein3d.compiler.md#compilerlimits), [`ExportFormat`](shapein3d.contracts.md#exportformat), [`ExecutionLimits`](shapein3d.executor.md#executionlimits), [`ExecutionSettings`](shapein3d.executor.md#executionsettings), [`GeometryResolver`](shapein3d.executor.md#geometryresolver), [`ExportLimits`](shapein3d.exporters.md#exportlimits), [`ExportOptions`](shapein3d.exporters.md#exportoptions), [`ExportSink`](shapein3d.exporters.md#exportsink), [`GeometryKernel`](shapein3d.geometry.md#geometrykernel), [`IntegrityLimits`](shapein3d.geometry.md#integritylimits), [`AssemblySpec`](shapein3d.verification.md#assemblyspec), [`VerificationSpec`](shapein3d.verification.md#verificationspec), [`GenerationResult`](#generationresult)
 
-Documentation: [Geometry IR, compiler, executor, text instructions and generation workflows](../../../packages/shapein3d-sdk/README.md#geometry-compiler); used in [assemblies.md](../../../docs/sdk/guides/assemblies.md), [error-handling.md](../../../docs/sdk/guides/error-handling.md), [examples/parametric-model-generation/generate_bracket.py](../../../examples/parametric-model-generation/generate_bracket.py), [examples/spatial-composition/compose_assembly.py](../../../examples/spatial-composition/compose_assembly.py), [examples/text-to-geometry/generate_from_text.py](../../../examples/text-to-geometry/generate_from_text.py)
+Documentation: [Geometry IR, compiler, executor, text instructions and generation workflows](../../../packages/shapein3d-sdk/README.md#geometry-compiler); used in [assemblies.md](../../../docs/sdk/guides/assemblies.md), [error-handling.md](../../../docs/sdk/guides/error-handling.md), [examples/parametric-model-generation/generate_bracket.py](../../../examples/parametric-model-generation/generate_bracket.py), [examples/real-world-workflows/shelf_frame.py](../../../examples/real-world-workflows/shelf_frame.py), [examples/spatial-composition/compose_assembly.py](../../../examples/spatial-composition/compose_assembly.py), [examples/text-to-geometry/generate_from_text.py](../../../examples/text-to-geometry/generate_from_text.py)
 
 ### `InstructionGenerationResult`
 
