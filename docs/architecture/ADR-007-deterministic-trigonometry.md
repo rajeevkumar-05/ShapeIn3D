@@ -1,7 +1,7 @@
 # ADR-007: Correctly rounded trigonometry for platform-independent curved geometry
 
-- Status: **Accepted and implemented** (M015), on branch `feat/m015-deterministic-curved-geometry` (PR #24), awaiting
-  review and merge.
+- Status: **Accepted, implemented and merged** (M015, PR #24, merge commit 1a18b60; post-merge CI run 44530788926
+  passed). macOS joins the determinism comparison with M016.
 - Date: 2026-11-19
 - Scope: `shapein3d.contracts` (new private module `_trig`), `geometry.primitives` (sphere, cylinder, cone, tube),
   `contracts.spatial.Transform3D.from_axis_angle`. Specification: `.kiro/specs/m015-deterministic-curved-geometry/`.

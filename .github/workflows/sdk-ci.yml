@@ -71,6 +71,16 @@ jobs:
             extras: "[images]"
           - config: full
             extras: "[images,geometry-mesh]"
+          # macOS (M016): base (no optional dependency) and full (every extra, plus the determinism report). The
+          # images configuration is a subset of full, so it is not repeated on the costlier macOS runners.
+          - os: macos-latest
+            os-name: macOS
+            config: base
+            extras: ""
+          - os: macos-latest
+            os-name: macOS
+            config: full
+            extras: "[images,geometry-mesh]"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -112,7 +122,7 @@ jobs:
           retention-days: 14
 
   determinism:
-    name: Cross-platform determinism (Ubuntu and Windows)
+    name: Cross-platform determinism (Ubuntu, Windows and macOS)
     needs: tests
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
@@ -129,11 +139,18 @@ jobs:
           pattern: determinism-*
           path: ${{ runner.temp }}/determinism
           merge-multiple: true
+      # Each report is compared with Ubuntu's; every exact entry must be identical on all three systems. Both
+      # comparisons always run (a Windows difference does not hide the macOS result), and the step fails if either does.
       - name: Compare the reports (fails if an exact result differs)
         run: |
-          python scripts/determinism_report.py --compare \
-            "$RUNNER_TEMP/determinism/determinism-ubuntu-latest.json" \
-            "$RUNNER_TEMP/determinism/determinism-windows-latest.json" | tee -a "$GITHUB_STEP_SUMMARY"
+          set -o pipefail
+          status=0
+          for other in windows-latest macos-latest; do
+            python scripts/determinism_report.py --compare \
+              "$RUNNER_TEMP/determinism/determinism-ubuntu-latest.json" \
+              "$RUNNER_TEMP/determinism/determinism-$other.json" | tee -a "$GITHUB_STEP_SUMMARY" || status=1
+          done
+          exit "$status"
 
   distribution:
     name: Distribution (${{ matrix.os-name }})
@@ -142,12 +159,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
         include:
           - os: ubuntu-latest
             os-name: Ubuntu
           - os: windows-latest
             os-name: Windows
+          - os: macos-latest
+            os-name: macOS
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
