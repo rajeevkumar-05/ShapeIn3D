@@ -498,6 +498,14 @@ class SessionTests(unittest.TestCase):
 # -- task 4: M014-T01 compatibility ------------------------------------------------------------------------
 
 
+ENUM_ADDITIONS = {
+    "CheckCode": {"assembly_clearance"},
+    "NotRunReason": {"clearance_undetermined"},
+    "GenerationFailureCode": {"assembly_clearance_failed"},  # placed before assembly_verification_incomplete (README table order)
+}
+"""Enumeration values added by M014-T02; every M014-T01 value is kept."""
+
+
 class CompatibilityTests(unittest.TestCase):
     def test_fixture_set(self) -> None:
         self.assertEqual(sorted(p.stem for p in FIXTURES.glob("*.json")), sorted(compat.CASES))
@@ -543,6 +551,46 @@ class CompatibilityTests(unittest.TestCase):
             schema = model.model_json_schema()
             self.assertIn("clearance", schema["properties"])
             self.assertNotIn("clearance", schema.get("required", []))
+
+    def test_json_schemas_only_gain_optional_clearance_properties(self) -> None:
+        # Requirement 9.2, in both modes, against the schemas stored from the M014-T01 sources (1049ce2). The
+        # serialization mode is the one a wrap serializer can silently replace.
+        stored = json.loads((FIXTURES.parent / compat.SCHEMA_FILE).read_text(encoding="utf-8"))
+        self.assertEqual(stored["generated_from"], compat.COMMIT)
+        added = {"AssemblySpec": {"clearance"}, "AssemblyPairResult": {"clearance", "clearance_check"}, "AssemblyVerificationReport": {"clearance"}}
+        current = compat.schemas()
+        self.assertEqual(set(current), set(stored["schemas"]))
+        for key, old in stored["schemas"].items():
+            new = current[key]
+            with self.subTest(schema=key):
+                self.assertEqual(old.get("type"), "object")
+                self.assertEqual(new.get("type"), "object")
+                self.assertGreater(len(old["properties"]), 0)
+                # every definition, at the top and nested (GenerationResult holds the assembly models in $defs)
+                old_defs = {"": old, **old.get("$defs", {})}
+                new_defs = {"": new, **new.get("$defs", {})}
+                for name, definition in old_defs.items():
+                    target = new_defs.get(name)
+                    self.assertIsNotNone(target, name)
+                    assert target is not None
+                    for field in ("type", "title", "additionalProperties", "required"):
+                        self.assertEqual(target.get(field), definition.get(field), (name, field))
+                    if "enum" in definition:  # enumerations keep every value and order and gain only the approved members
+                        old_values, new_values = definition["enum"], target["enum"]
+                        self.assertEqual(new_values[: len(old_values)] if name != "GenerationFailureCode" else [v for v in new_values if v in old_values], old_values, name)
+                        self.assertEqual(set(new_values) - set(old_values), ENUM_ADDITIONS.get(name, set()), name)
+                    old_props, new_props = definition.get("properties", {}), target.get("properties", {})
+                    for prop, value in old_props.items():
+                        self.assertEqual(new_props.get(prop), value, (name, prop))  # present and unchanged
+                    model = name or key.split(".")[0]
+                    self.assertEqual(set(new_props) - set(old_props), added.get(model, set()), name)
+                    for prop in added.get(model, set()):
+                        self.assertNotIn(prop, target.get("required", []))
+                        self.assertIn({"type": "null"}, new_props[prop]["anyOf"])
+        nested = current["GenerationResult.serialization"]["$defs"]  # type: ignore[index]
+        for name in ("AssemblyVerificationReport", "AssemblyPairResult"):
+            self.assertEqual(nested[name]["type"], "object")
+            self.assertIn("clearance", nested[name]["properties"])
 
     def test_new_fields_are_omitted_only_when_none(self) -> None:
         report = verify_assembly(PARTS, AssemblySpec(clearance=requirement("1")))

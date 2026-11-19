@@ -111,6 +111,26 @@ def serializations(model: BaseModel) -> dict[str, object]:
     }
 
 
+SCHEMA_MODELS = ("AssemblySpec", "AssemblyPairResult", "AssemblyVerificationReport", "GenerationResult")
+SCHEMA_FILE = "assembly_schemas_v1.json"
+"""The JSON schemas of the M014-T01 models, in both modes, stored next to (not in) ``fixtures/assembly_v1``."""
+
+
+def schemas() -> dict[str, object]:
+    from shapein3d import verification, workflows
+
+    out: dict[str, object] = {}
+    for name in SCHEMA_MODELS:
+        model = getattr(verification, name, None) or getattr(workflows, name)
+        for mode in ("validation", "serialization"):
+            out[f"{name}.{mode}"] = model.model_json_schema(mode=mode)
+    return out
+
+
+def write_schemas(path: Path) -> None:
+    path.write_text(json.dumps({"generated_from": COMMIT, "schemas": schemas()}, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
 def write(directory: Path) -> None:
     directory.mkdir(parents=True, exist_ok=True)
     for name, build in CASES.items():
@@ -119,4 +139,7 @@ def write(directory: Path) -> None:
 
 
 if __name__ == "__main__":
-    write(Path(sys.argv[1]))
+    if sys.argv[1:2] == ["--schemas"]:
+        write_schemas(Path(sys.argv[2]))
+    else:
+        write(Path(sys.argv[1]))

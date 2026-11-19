@@ -90,7 +90,13 @@ _MEASURED_KINDS = frozenset({InterferenceKind.SEPARATE, InterferenceKind.CONTAIN
 
 
 def _without_none(data: Any, keys: tuple[str, ...]) -> Any:
-    """``data`` without the M014-T02 ``keys`` whose value is None, so M014-T01 output stays byte-identical."""
+    """``data`` without the M014-T02 ``keys`` whose value is None, so M014-T01 output stays byte-identical.
+
+    The wrap serializers that call it have no return annotation on purpose: Pydantic takes a serializer's return
+    annotation as the serialization JSON schema, so ``-> Any`` would replace the model's schema with ``{}``. Without
+    one, the serialization schema stays the model's own. (``Field(exclude_if=...)`` would also work but needs
+    Pydantic 2.12, above the declared minimum.)
+    """
     if isinstance(data, dict):
         for key in keys:
             if key in data and data[key] is None:
@@ -117,7 +123,7 @@ class AssemblySpec(ContractModel):
     )
 
     @model_serializer(mode="wrap")
-    def _compatible(self, handler: SerializerFunctionWrapHandler) -> Any:
+    def _compatible(self, handler: SerializerFunctionWrapHandler):  # type: ignore[no-untyped-def]  # see _without_none
         return _without_none(handler(self), ("clearance",))
 
     @field_validator("pairs")
@@ -152,7 +158,7 @@ class AssemblyPairResult(ContractModel):
     )
 
     @model_serializer(mode="wrap")
-    def _compatible(self, handler: SerializerFunctionWrapHandler) -> Any:
+    def _compatible(self, handler: SerializerFunctionWrapHandler):  # type: ignore[no-untyped-def]  # see _without_none
         return _without_none(handler(self), ("clearance", "clearance_check"))
 
     @model_validator(mode="after")
@@ -187,7 +193,7 @@ class AssemblyVerificationReport(ContractModel):
     clearance: ClearanceRequirement | None = Field(default=None, description="The clearance requirement the pairs were checked against, if any.")
 
     @model_serializer(mode="wrap")
-    def _compatible(self, handler: SerializerFunctionWrapHandler) -> Any:
+    def _compatible(self, handler: SerializerFunctionWrapHandler):  # type: ignore[no-untyped-def]  # see _without_none
         return _without_none(handler(self), ("clearance",))
 
     @model_validator(mode="after")
