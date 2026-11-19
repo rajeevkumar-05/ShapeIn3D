@@ -48,7 +48,7 @@ Recorded by the Kiro Web session that wrote FEAT-001 to FEAT-007, in its Linux e
 | LF-001 | feat/local-first-geometry | Local-first, zero paid API architecture; cone and tube primitives; rule-based text-to-geometry | Merged (PR #20, merge commit fb2ada8; all 10 CI jobs passed on 37b2b21 and on fb2ada8) |
 | M012B-T01 | feat/m012b-spatial-composition | Deterministic spatial composition: `PlaceNode`, placement statements, assemblies through the existing workflow. A foundational subtask of M012B, not design interpretation | Merged (PR #21, merge commit 7d0e1b3; all 10 CI jobs passed on 3c337a5 and in post-merge run 44355762836) |
 | M014-T01 | feat/m014-t01-assembly-interference | Exact assembly interference verification: `analyze_interference`, `locate_point`, `verify_assembly`, opt-in workflow step that blocks export | Merged (PR #22, merge commit 1049ce2; all 10 CI jobs passed on e6f0fde in run 44381527229 and on 1049ce2 in post-merge run 44386972870) |
-| M014-T02 | feat/m014-t02-assembly-clearance | Assembly clearance verification: exact minimum distance between components against a required clearance | Implemented and locally verified (tasks 1-8); GitHub CI and owner review pending |
+| M014-T02 | feat/m014-t02-assembly-clearance | Assembly clearance verification: exact minimum distance between components against a required clearance | Implemented; verified locally and in GitHub CI (PR #23, run 44436866327, all 10 jobs passed); owner review pending, not merged |
 
 ## Distribution verification (FEAT-007)
 
@@ -150,7 +150,7 @@ None were needed. The seven PRs merged without conflicts, and no code or test wa
 - Real provider adapter (M012A): the owner chose Amazon Bedrock. Implemented on its own branch (local commit 70a8db5), not pushed or reviewed. It is an optional extra and is never required: the core must work without any provider (ADR-003).
 - Design interpretation workflow (M012B), including multi-view reconstruction (M012B-T02): Blocked, needs owner decision. Text in the fixed vocabulary of `shapein3d.instructions` is supported locally (LF-001), and so is positioning parts relative to one another in that vocabulary (M012B-T01, a foundational subtask); free-form text, images, multi-view reconstruction and provider-backed design intelligence are not.
 - STEP export (M011B): Blocked, needs owner decision.
-- Assembly clearance (M014-T02): implemented on its branch and verified locally; awaiting CI and review. Distances are of the stored, tessellated surfaces; no swept or motion clearance; no threshold-only fast path.
+- Assembly clearance (M014-T02): implemented on its branch, verified locally and in GitHub CI (PR #23, run 44436866327); owner review pending, not merged. Distances are of the stored, tessellated surfaces; no swept or motion clearance; no threshold-only fast path.
 - Ingestion does not fetch URLs.
 - The SDK ships no storage implementation; applications own storage. The API, command-line packages and the two applications are outside the SDK scope.
 - GLB exports keep the Z-up frame (`axes_converted` is false in the file's extras).
@@ -237,7 +237,7 @@ Limitations: exact on stored (possibly rounded) coordinates with no tolerance; v
 
 ## M014-T02: Assembly clearance verification
 
-Branch `feat/m014-t02-assembly-clearance`, based on `main` at 1049ce2 (PR #22 merged). Decision: [ADR-006](../architecture/ADR-006-assembly-clearance-verification.md) (accepted, implemented). Kiro specification: `.kiro/specs/m014-t02-assembly-clearance/` (revision 3; tasks 1-8 ticked with evidence). Status: **Implemented; verified locally on Windows x64 in the base, images and full configurations; GitHub Actions (Ubuntu and Windows) and owner review pending.** Not merged.
+Branch `feat/m014-t02-assembly-clearance`, based on `main` at 1049ce2 (PR #22 merged). Decision: [ADR-006](../architecture/ADR-006-assembly-clearance-verification.md) (accepted, implemented). Kiro specification: `.kiro/specs/m014-t02-assembly-clearance/` (revision 3; tasks 1-7 ticked with evidence; task 8 open until owner review). Pull request: [#23](https://github.com/rajeevkumar-05/ShapeIn3D/pull/23). Status: **Implemented; verified locally on Windows x64 in the base, images and full configurations; GitHub Actions passed on Ubuntu and Windows (SDK CI run [44436866327](https://github.com/rajeevkumar-05/ShapeIn3D/actions/runs/44436866327) on a9388b9, all 10 jobs); owner review pending.** Not merged.
 
 | Area | Implementation | Status |
 |---|---|---|
@@ -246,9 +246,9 @@ Branch `feat/m014-t02-assembly-clearance`, based on `main` at 1049ce2 (PR #22 me
 | Requirements (task 3) | `verification.ClearanceRequirement`, `ClearanceOverride`, `ClearanceOutcome`, `ClearanceMeasurement`, `decide`; exact decimals in an explicit unit (D5) | Tested |
 | Assembly (task 4) | `AssemblySpec.clearance`, per-pair `clearance` and `assembly_clearance` check, report outcome over both checks; wrap serializers keep M014-T01 output byte-identical | Tested against 10 fixtures generated from 1049ce2 |
 | Workflow (task 5) | `assembly_clearance_failed` between `assembly_interference_failed` and `assembly_verification_incomplete`; export blocked by default, report-only kept | Tested |
-| Determinism and offline (task 6) | `clearance.report` (a6d09e2b...a77a) and `clearance.summary` pinned; `interference.report` unchanged; clearance workload in the offline test | Verified on Windows (base and full identical); Linux pending (CI) |
+| Determinism and offline (task 6) | `clearance.report` (a6d09e2b...a77a) and `clearance.summary` pinned; `interference.report` unchanged; clearance workload in the offline test | Verified on Windows (base and full identical) and in CI run 44436866327 (Ubuntu and Windows, cross-platform comparison passed) |
 | Documentation and example (task 7) | SDK README "Assembly clearance" (tested example), root README, SDK-ARCHITECTURE, ADR-006 accepted, `examples/assembly-clearance/verify_clearance.py` | Example runs with no extra; tested |
-| Quality gates (task 8) | Full suite in three configurations, Ruff, type baseline, compileall, wheel installs | Local results in the PR description; CI pending |
+| Quality gates (task 8) | Full suite in three configurations, Ruff, type baseline, compileall, wheel installs | Local results in the PR description; GitHub Actions run 44436866327 on a9388b9: all 10 jobs passed (tests on Ubuntu and Windows in three configurations, distribution on both, lint and type check, cross-platform determinism). Owner review pending |
 
 Benchmarks (Windows, Python 3.12, default limits, all complete): spheres 9,800 x 9,800 faces 1 mm apart: 318 node pairs, 180 exact tests; plates 7,200 x 7,200: 21,215 node pairs, 9 exact tests; cylinders 1,024 x 1,024: 4,508 node pairs, 16 exact tests.
 

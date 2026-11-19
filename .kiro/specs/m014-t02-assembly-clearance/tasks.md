@@ -1,6 +1,7 @@
 # Implementation Plan
 
-Status: **revision 3, approved; implementation in progress.** Tasks 1-7 are implemented and task 8 is verified locally; task 8 stays open until GitHub CI passes and the PR is reviewed.
+Status: **revision 3, approved; tasks 1-7 complete; CI passed; owner review pending.** Task 8 is verified locally and in
+GitHub Actions (PR #23, run 44436866327, all 10 jobs passed) and stays open until the owner has reviewed PR #23. Not merged.
 Each task ends with its focused tests, Ruff, the type baseline and the existing suites that touch the changed modules; task 8 runs everything.
 
 - [x] 1. Exact shape-pair squared distance
@@ -91,7 +92,8 @@ Each task ends with its focused tests, Ruff, the type baseline and the existing 
     `clearance.summary` pinned (the INTERFERENCE_TEXT boxes, 2.5 mm default, 2.6 mm override for base/shelf);
     `interference.report` unchanged. `--compare` of base and full reports: every exact entry identical (engine
     entries absent in base, as before). Offline workload extended with a clearance run (distance, report, blocked and
-    report-only export). Base and images installs: 99 passed, 2 skipped (engine-only, pre-existing). Ubuntu: CI, task 8.
+    report-only export). Base and images installs: 99 passed, 2 skipped (engine-only, pre-existing). Ubuntu and Windows: passed in CI
+    run 44436866327, including the cross-platform determinism comparison.
   - _Requirements: 3.5, 11_
 
 - [x] 7. Example and documentation
@@ -110,4 +112,8 @@ Each task ends with its focused tests, Ruff, the type baseline and the existing 
   - Local (Windows x64, Python 3.12): base 4,016 passed / 266 skipped, images 4,153 / 129, full 4,281 / 1 (every skip
     expected per `check_test_environment.py`); Ruff clean; no new type errors (33 baseline); compileall clean;
     distribution verification (wheel contents, fresh installs without extras and with geometry-mesh, smoke script with a
-    clearance check) 7 passed; determinism base vs full identical. Pending: GitHub CI and review.
+    clearance check) 7 passed; determinism base vs full identical.
+  - GitHub Actions: PR #23, workflow SDK CI, run 44436866327 (https://github.com/rajeevkumar-05/ShapeIn3D/actions/runs/44436866327) on commit
+    a9388b9911f899d469d424eb604b3948c90fd944: success, all 10 jobs passed (Tests on Ubuntu and Windows in the base, images
+    and full configurations, Distribution on Ubuntu and Windows, Lint and type check, Cross-platform determinism).
+  - Open: owner review of PR #23 (not merged).
