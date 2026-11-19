@@ -131,7 +131,7 @@ Results that use only IEEE 754 basic operations, exact rational arithmetic, `mat
 
 ## Quality gates
 
-`.github/workflows/sdk-ci.yml` enforces the import rules and the rest of the test suite in three installation configurations on Ubuntu and Windows, Ruff, strict mypy with a shrinking baseline, and wheel verification in fresh environments. See [CI.md](../development/CI.md).
+`.github/workflows/sdk-ci.yml` enforces the import rules and the rest of the test suite in three installation configurations on Ubuntu and Windows and two on macOS (M016), Ruff, strict mypy with a shrinking baseline, and wheel verification in fresh environments. See [CI.md](../development/CI.md).
 
 ## Known limitations
 
