@@ -56,7 +56,7 @@ Modules that produce contract data: upload ingestion (media inputs), image prepa
 - Ingestion does not fetch URLs; applications supply bytes.
 - The SDK ships no storage implementation. Applications own storage and supply readers and sinks.
 - GLB exports keep the SDK's right-handed +Z-up frame. The file's `asset.extras.shapein3d` records `axes_converted` as false, so a viewer that assumes glTF's Y-up convention shows the model rotated.
-- Sphere and cylinder vertex coordinates can differ in their last bits between platforms, because they come from the platform's `math` library. Mesh digests of curved shapes are therefore stable on one platform and may differ across platforms.
+- Curved coordinates (spheres, cylinders, cones, tubes) and rotations use sine and cosine that the SDK rounds correctly itself, in integer arithmetic, instead of the platform's `math` library, so they and their mesh digests are bit-identical across platforms (M015, ADR-007; verified on Ubuntu and Windows in CI). Digests of curved shapes computed with SDK versions before M015 can differ by one ulp in some coordinates on some platforms.
 - `GenerationResult.model_dump_json()` fails when an export contains bytes that are not valid UTF-8 (binary STL, binary PLY and GLB). Use `model_dump()` and store the bytes separately.
 - Mesh Booleans need the optional `geometry-mesh` extra. Without it they fail with the structured code `kernel_unavailable`.
 - The SDK is synchronous and reads no file or network except through application-supplied readers and sinks.
@@ -2098,7 +2098,7 @@ The table `OPERATION_TABLE` is closed: exactly the operations of `shapein3d.comp
 
 ### Tessellation
 
-`TessellationSettings` sets `sphere_rings` (2 to 256, default 16), `sphere_sectors` (3 to 512, default 32) and `cylinder_segments` (3 to 1024, default 32). Spheres and cylinders are inscribed polyhedra, so their volume is a little below the exact shape's; the box is exact. `tessellate_box`, `tessellate_sphere` and `tessellate_cylinder` return closed, edge-manifold, outward-wound meshes (positive volume) in the unit you pass. Coordinates come from `math.sin` and `math.cos`, so the last bit of a coordinate can differ on a platform with another maths library; on one platform results are identical.
+`TessellationSettings` sets `sphere_rings` (2 to 256, default 16), `sphere_sectors` (3 to 512, default 32) and `cylinder_segments` (3 to 1024, default 32). Spheres and cylinders are inscribed polyhedra, so their volume is a little below the exact shape's; the box is exact. `tessellate_box`, `tessellate_sphere` and `tessellate_cylinder` return closed, edge-manifold, outward-wound meshes (positive volume) in the unit you pass. Sines and cosines are correctly rounded by the SDK (not taken from the platform's `math` library), so coordinates are bit-identical on every platform (ADR-007).
 
 ### Checks on every step
 

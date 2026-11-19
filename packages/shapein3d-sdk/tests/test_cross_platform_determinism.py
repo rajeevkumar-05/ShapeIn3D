@@ -5,17 +5,18 @@ The SDK's results fall into three groups (see ``scripts/determinism_report.py``,
 1. Bit-exact on every platform. Results that use only IEEE 754 basic operations, exact rational
    arithmetic, ``math.fsum``, float ``repr`` and ``struct``: box tessellation, translation and scaling,
    unit conversion, the canonical mesh digest, plan compilation, exporters, readers and measurements, and
-   spatial composition of boxes from text (parse, place, execute) and the exact interference report of an
-   assembly. ``ExactResultTests`` pins their SHA-256 digests; the same values must come out on Windows and Linux.
-2. Bounded. Sphere and cylinder tessellation and rotations call ``math.sin`` and ``math.cos``, which
-   CPython takes from the platform's C library, so their last bit may differ between platforms. Their
-   digests are NOT pinned. ``LibmBoundTests`` checks them against a reference computed with ``decimal``
-   (no C library involved), within an error bound derived below.
+   spatial composition of boxes from text (parse, place, execute), the exact interference and clearance
+   reports of an assembly, and since M015 (ADR-007) sphere and cylinder tessellation and rotations, whose sines
+   and cosines the SDK rounds correctly itself instead of calling the platform's C library.
+   ``ExactResultTests`` pins their SHA-256 digests; the same values must come out on Windows and Linux.
+2. Bounded (C library). Empty since M015. ``LibmBoundTests`` still checks curved coordinates and rotations
+   against a reference computed with ``decimal``, within the error bound derived below; it was the bound
+   for ``math.sin`` and ``math.cos`` and remains a second, independent check of the correctly rounded values.
 3. Engine-dependent. Manifold3D Boolean results are checked by measurement within a tolerance
    (``EngineToleranceTests``); their bytes are not pinned.
 
 ``RepeatabilityTests`` runs the report in fresh interpreters with different hash seeds: on one platform
-every group, including 2 and 3, must give identical bytes.
+every group must give identical bytes.
 """
 
 import importlib.util
@@ -79,6 +80,18 @@ PINNED_EXACT = {
     "exact_plan.part.stl_read_back": "71cdc6a1bd7089d3b3a6d4c4212b377fcb3f70cea6513c1c65cd4f1d715acb3e",
     "interference.kinds": "base/block_1=intersecting base/part=touching base/shelf=separate block_1/part=contains block_1/shelf=separate part/shelf=separate",
     "interference.report": "38fc3ce41a690ee0a6fdca3c0c6564fedc257d6ca15ce4deed0e4b7d80beb38d",
+    # M015 (additive): curved tessellation and a rotation, exact since sin and cos are correctly rounded by the SDK.
+    "curved_plan.ball.glb": "03348e415783a01bb82ebde90f2f518e333bac9521121fe0c9bad6ae7a56d692",
+    "curved_plan.ball.mesh_digest": "b35bd25679cc9a4a98485d33c64aaaffd0d59ff50af214c3acd7c0a0bf971b26",
+    "curved_plan.ball.obj": "1eb7b3cc1683a636a7f567078f556f8c044e1fcbb579fa18eb1f643dadecb3ab",
+    "curved_plan.ball.ply": "a1f987566fc1991f950bbb9e3c432db045ca21a747b234b828352fe438cd01f4",
+    "curved_plan.ball.ply_ascii": "4ee515596a0ad370a71436c713836bd2cbb0ac4a46179be9fd1d1b6f7fd30e01",
+    "curved_plan.ball.stl": "28c4de28f6a81af11106b2468b66249f21f55bcdc00b0d16339bd4a6dc05cbd8",
+    "curved_plan.ball.stl_ascii": "00c9ab95e869d87eedb541029386fc51a750a932b447cd31953b7bc00cf22be6",
+    "curved_plan.rod.measurements": "808.9576504716707 1123.7202548128992",
+    "curved_plan.rod.mesh_digest": "bbfb155530bf060ded4ec8351bc87afc3467f5da20bbe2e723e0a6fa75358cde",
+    "cylinder.mesh_digest": "ea9f0889f92e0035ea06073a7a8332d6d74b0b2bcdd752c4e7c7dece494441f0",
+    "sphere.mesh_digest": "b35bd25679cc9a4a98485d33c64aaaffd0d59ff50af214c3acd7c0a0bf971b26",
     # M014-T02 (additive): the same assembly with a 2.5 mm clearance requirement and a 2.6 mm override for base/shelf.
     "clearance.report": "a6d09e2bd9c58296ba10277b0ee1468438fb93296d209daecd0468280e0fa77a",
     "clearance.summary": (
@@ -282,10 +295,12 @@ class RepeatabilityTests(unittest.TestCase):
     def test_compare_fails_only_on_exact_differences(self) -> None:
         report = REPORT.build_report()
         other = json.loads(json.dumps(report))
-        other["libm"]["sphere.mesh_digest"] = "0" * 64
+        # The libm group is empty since M015; a synthetic entry stands in for a C-library-dependent result.
+        report["libm"]["probe.mesh_digest"] = "1" * 64
+        other["libm"]["probe.mesh_digest"] = "0" * 64
         lines, differences = REPORT.compare(report, other)
         self.assertEqual(differences, [])
-        self.assertIn("| libm | `sphere.mesh_digest` | DIFFERENT |", lines)
+        self.assertIn("| libm | `probe.mesh_digest` | DIFFERENT |", lines)
         other["exact"]["box.mesh_digest"] = "0" * 64
         self.assertEqual(REPORT.compare(report, other)[1], ["box.mesh_digest"])
 

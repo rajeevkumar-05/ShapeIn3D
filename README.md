@@ -68,7 +68,7 @@ This section describes what exists in the repository today. Planned architecture
 - **Ingestion.** Upload ingestion is implemented: images, videos and documents are accepted, their type is detected from the bytes, size limits are enforced and a SHA-256 digest is recorded. It does **not** yet fetch media from URLs, decode video or scan for malware. Image preparation is implemented separately, in `intelligence`.
 - **Workflows.** `DetectionWorkflow` (one image per run, `start()` and `resume()`) and `GeometryGenerationWorkflow` are implemented. They are independent; the application combines them. `generate_from_instructions()` covers text in its fixed vocabulary, including spatial composition; there is no workflow that interprets a design from an image or from free-form text (M012B, planned, needs an owner decision).
 - **Assets and versioning.** Contracts for asset, revision and content identity, an append-only revision history and verified reads are implemented. Nothing stores assets or histories yet.
-- **Geometry limits.** Geometry is triangle meshes only. There are no solids or STEP files (planned, needs an owner decision). Mesh Booleans need the optional `geometry-mesh` extra. Curved primitives are tessellated, so sphere and cylinder coordinates can differ in the last bits between platforms. GLB exports keep the SDK's +Z-up frame and are not converted to the glTF Y-up convention.
+- **Geometry limits.** Geometry is triangle meshes only. There are no solids or STEP files (planned, needs an owner decision). Mesh Booleans need the optional `geometry-mesh` extra. Curved primitives are tessellated; their coordinates, and rotations, are bit-identical on every platform because the SDK rounds sine and cosine correctly itself (M015, ADR-007, awaiting review). GLB exports keep the SDK's +Z-up frame and are not converted to the glTF Y-up convention.
 - **Providers.** The provider interface and its validation exist. No real vendor adapter is shipped.
 
 ### Planned (scaffolded)
@@ -144,7 +144,7 @@ ShapeIn3D/
 ├── apps/
 │   ├── partscout/            Placeholder
 │   └── spacefit/             Placeholder
-├── docs/                     architecture/ (ADR-001, ADR-003, ADR-004, ADR-005, SDK-ARCHITECTURE), development/ (SDK_ROADMAP, CI),
+├── docs/                     architecture/ (ADR-001, ADR-003 to ADR-007, SDK-ARCHITECTURE), development/ (SDK_ROADMAP, CI),
 │                             licence provenance audit; api, sdk and user-guides are placeholders
 ├── examples/                 parametric-model-generation/generate_bracket.py, text-to-geometry/generate_from_text.py,
 │                             spatial-composition/compose_assembly.py and assembly-verification/verify_assembly.py
@@ -248,6 +248,7 @@ Examples of using the detection workflow, the generation workflow, the checkpoin
 | [docs/architecture/ADR-004-spatial-composition.md](docs/architecture/ADR-004-spatial-composition.md) | Why placement is an IR operation resolved from executed bounds, and what it does not guarantee |
 | [examples/assembly-verification](examples/assembly-verification/verify_assembly.py) | Runnable example: an assembly composed from text and checked pair by pair for touching and interference |
 | [docs/architecture/ADR-005-assembly-interference-verification.md](docs/architecture/ADR-005-assembly-interference-verification.md) | Why interference is exact and tolerance-free, how containment is decided, and what is deferred (clearance) |
+| [docs/architecture/ADR-007-deterministic-trigonometry.md](docs/architecture/ADR-007-deterministic-trigonometry.md) | Why curved geometry and rotations use correctly rounded sine and cosine instead of the C library, and what that guarantees |
 | [examples/assembly-clearance](examples/assembly-clearance/verify_clearance.py) | Runnable example: exact minimum distances between assembly parts checked against a required clearance, with an override and an undetermined result |
 | [docs/architecture/ADR-006-assembly-clearance-verification.md](docs/architecture/ADR-006-assembly-clearance-verification.md) | How clearance is measured exactly (integer search with exact bounds), the decision rules, exact decimal requirements and limits |
 

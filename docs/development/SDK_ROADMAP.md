@@ -27,7 +27,7 @@ Recorded by the Kiro Web session that wrote FEAT-001 to FEAT-007, in its Linux e
 | geometry | Implemented | Implemented | Verified | Verified | Verified | Mesh3D, validation, integrity, kernels, repair, simplification, trimesh/manifold adapter. Primitive tessellation, DeterministicTransformKernel and mesh_digest added in FEAT-002. FEAT-003 (commit 7d8d426) added measure_mesh, convert_mesh_unit, merge_meshes and the STL/OBJ/PLY byte readers with MeshReadLimits. Geometry verification added in FEAT-004 |
 | compiler | Implemented | Implemented | Verified | Verified | Verified | compile_geometry produces ExecutionPlan only; plans are executed by the executor package. `PlaceNode` (M012B-T01, merged in PR #21) adds the additive `place` operation |
 | executor | Implemented | Implemented | Verified | Verified | Verified | execute_plan with closed operation table, resolver, limits, provenance; Booleans need a supplied mesh_boolean kernel; commit 37abc9b (FEAT-002). `place` resolves placements from executed bounds and records `StepRecord.offset` (M012B-T01, merged in PR #21) |
-| verification | Implemented | Implemented | Verified | Verified | Verified | check_mesh_integrity, verify_mesh, VerificationSpec with explicit tolerances and units, not_run for undecidable checks; imports core, contracts, geometry only; commit fdd7db1 (FEAT-004). `verify_assembly` (M014-T01, Testing) checks components for interference with `geometry.analyze_interference` |
+| verification | Implemented | Implemented | Verified | Verified | Verified | check_mesh_integrity, verify_mesh, VerificationSpec with explicit tolerances and units, not_run for undecidable checks; imports core, contracts, geometry only; commit fdd7db1 (FEAT-004). `verify_assembly` (M014-T01, merged) checks components for interference with `geometry.analyze_interference`; with `AssemblySpec.clearance` also clearance (M014-T02, merged) |
 | exporters | Implemented | Implemented | Verified | Verified | Verified | export_mesh and export_mesh_to_sink for STL, OBJ, PLY and GLB with ExportLimits, explicit units, deterministic bytes and read-back verification; ExportFormat gained PLY; imports core, contracts, geometry only; commit bc0a577 (FEAT-005) |
 | instructions | Implemented | Implemented | Verified | Verified | Verified | Rule-based, local text-to-geometry: `parse_instructions` (fixed vocabulary, structured unsupported/invalid diagnostics, no AI, no network) and `workflows.generate_from_instructions`; imports core, contracts, compiler, geometry; LF-001, merged in PR #20 (fb2ada8). Placement statements (place, center, align) added by M012B-T01 (Testing, below) |
 
@@ -48,7 +48,8 @@ Recorded by the Kiro Web session that wrote FEAT-001 to FEAT-007, in its Linux e
 | LF-001 | feat/local-first-geometry | Local-first, zero paid API architecture; cone and tube primitives; rule-based text-to-geometry | Merged (PR #20, merge commit fb2ada8; all 10 CI jobs passed on 37b2b21 and on fb2ada8) |
 | M012B-T01 | feat/m012b-spatial-composition | Deterministic spatial composition: `PlaceNode`, placement statements, assemblies through the existing workflow. A foundational subtask of M012B, not design interpretation | Merged (PR #21, merge commit 7d0e1b3; all 10 CI jobs passed on 3c337a5 and in post-merge run 44355762836) |
 | M014-T01 | feat/m014-t01-assembly-interference | Exact assembly interference verification: `analyze_interference`, `locate_point`, `verify_assembly`, opt-in workflow step that blocks export | Merged (PR #22, merge commit 1049ce2; all 10 CI jobs passed on e6f0fde in run 44381527229 and on 1049ce2 in post-merge run 44386972870) |
-| M014-T02 | feat/m014-t02-assembly-clearance | Assembly clearance verification: exact minimum distance between components against a required clearance | Implemented; verified locally and in GitHub CI (PR #23, run 44436866327, all 10 jobs passed); owner review pending, not merged |
+| M014-T02 | feat/m014-t02-assembly-clearance | Assembly clearance verification: exact minimum distance between components against a required clearance | Merged (PR #23, merge commit 377efc2; all 10 CI jobs passed on c3d9b57 in run 44511619807 and on 377efc2 in post-merge run 44512994622) |
+| M015 | feat/m015-deterministic-curved-geometry | Platform-independent curved geometry: correctly rounded sine and cosine (`contracts/_trig.py`) for every curved primitive and rotation; curved digests pinned in the exact determinism group | Implemented; verified locally and in GitHub CI (PR #24, run 44524730613 on 5fbbcef, all 10 jobs passed); owner review pending, not merged |
 
 ## Distribution verification (FEAT-007)
 
@@ -150,12 +151,12 @@ None were needed. The seven PRs merged without conflicts, and no code or test wa
 - Real provider adapter (M012A): the owner chose Amazon Bedrock. Implemented on its own branch (local commit 70a8db5), not pushed or reviewed. It is an optional extra and is never required: the core must work without any provider (ADR-003).
 - Design interpretation workflow (M012B), including multi-view reconstruction (M012B-T02): Blocked, needs owner decision. Text in the fixed vocabulary of `shapein3d.instructions` is supported locally (LF-001), and so is positioning parts relative to one another in that vocabulary (M012B-T01, a foundational subtask); free-form text, images, multi-view reconstruction and provider-backed design intelligence are not.
 - STEP export (M011B): Blocked, needs owner decision.
-- Assembly clearance (M014-T02): implemented on its branch, verified locally and in GitHub CI (PR #23, run 44436866327); owner review pending, not merged. Distances are of the stored, tessellated surfaces; no swept or motion clearance; no threshold-only fast path.
+- Assembly clearance (M014-T02): merged (PR #23, 377efc2). Distances are of the stored, tessellated surfaces; no swept or motion clearance; no threshold-only fast path.
 - Ingestion does not fetch URLs.
 - The SDK ships no storage implementation; applications own storage. The API, command-line packages and the two applications are outside the SDK scope.
 - GLB exports keep the Z-up frame (`axes_converted` is false in the file's extras).
 - `GenerationResult.model_dump_json()` fails when an export holds bytes that are not valid UTF-8 (binary STL, binary PLY, GLB). Use `model_dump()`.
-- Sphere and cylinder coordinates can differ in the last bits across platform math libraries, so their mesh digests are only guaranteed stable on one platform. Cross-platform bitwise determinism has not been tested.
+- Curved coordinates and rotations used the platform's `math.sin`/`math.cos` up to M014-T02, and CI showed 8 of 11 curved determinism entries differing between Ubuntu and Windows (run 44512994622). M015 (PR #24, not merged) replaces them with correctly rounded integer arithmetic; until it is merged, `main` keeps the caveat.
 - When one of several export sinks fails, the earlier sinks have already received their bytes. The result reports which outputs were written; delivery is not atomic.
 - `shapein3d.geometry` and `shapein3d.geometry.simplification` both export `mesh_digest`, `measure_mesh` and `MeshMeasurements`, and these are different objects with different results (see the README section "Mesh simplification").
 - The `geometry-mesh` and `images` extras were verified on Windows x64 (ADR-001) and Linux x86_64 (this document), Python 3.12 only.
@@ -237,7 +238,7 @@ Limitations: exact on stored (possibly rounded) coordinates with no tolerance; v
 
 ## M014-T02: Assembly clearance verification
 
-Branch `feat/m014-t02-assembly-clearance`, based on `main` at 1049ce2 (PR #22 merged). Decision: [ADR-006](../architecture/ADR-006-assembly-clearance-verification.md) (accepted, implemented). Kiro specification: `.kiro/specs/m014-t02-assembly-clearance/` (revision 3; tasks 1-7 ticked with evidence; task 8 open until owner review). Pull request: [#23](https://github.com/rajeevkumar-05/ShapeIn3D/pull/23). Status: **Implemented; verified locally on Windows x64 in the base, images and full configurations; GitHub Actions passed on Ubuntu and Windows (SDK CI run [44436866327](https://github.com/rajeevkumar-05/ShapeIn3D/actions/runs/44436866327) on a9388b9, all 10 jobs); owner review pending.** Not merged.
+Branch `feat/m014-t02-assembly-clearance`, based on `main` at 1049ce2 (PR #22 merged). Decision: [ADR-006](../architecture/ADR-006-assembly-clearance-verification.md) (accepted, implemented). Kiro specification: `.kiro/specs/m014-t02-assembly-clearance/` (revision 3; tasks 1-7 ticked with evidence; task 8 open until owner review). Pull request: [#23](https://github.com/rajeevkumar-05/ShapeIn3D/pull/23). Status: **Merged** (PR #23, merge commit 377efc2; post-merge CI run 44512994622, all 10 jobs passed). The task 8 evidence below was recorded before the merge.
 
 | Area | Implementation | Status |
 |---|---|---|
@@ -254,6 +255,22 @@ Benchmarks (Windows x64 only, Python 3.12, default limits, all complete; not com
 
 Limitations: distances of stored (tessellated, possibly rounded) coordinates; no tolerance (equality satisfies); Euclidean surface distance only, no swept, directional or motion clearance; no threshold-only fast path; quadratic worst case for many equally distant faces, bounded by limits; provisional default limits. Deferred review observations (unused vertices in the bit preflight, hand-built `ClearanceMeasurement` consistency, `Decimal`-only annotations, containment pairs spending the shared budget) are recorded in ADR-006 "Review disposition".
 
+
+## M015: Platform-independent curved geometry
+
+Branch `feat/m015-deterministic-curved-geometry`, based on `main` at 377efc2 (PR #23 merged). Decision: [ADR-007](../architecture/ADR-007-deterministic-trigonometry.md). Kiro specification: `.kiro/specs/m015-deterministic-curved-geometry/`. Pull request: [#24](https://github.com/rajeevkumar-05/ShapeIn3D/pull/24). Status: **Implemented; verified locally and in GitHub CI (run 44524730613 on 5fbbcef: all 10 jobs, including the Ubuntu and Windows determinism comparison with the curved entries pinned); owner review pending.** Not merged.
+
+Why this milestone: the SDK's determinism report in CI (post-merge run 44512994622 of PR #23) showed Ubuntu and Windows agreeing on all 24 exact entries and disagreeing on 8 of the 11 curved ones, because `math.sin` and `math.cos` come from the platform's C library. Every curved primitive and rotation, and everything built from them (exports, measurements, placement bounds, interference, clearance), was therefore reproducible on one platform only. M012A (an optional provider adapter) unlocks nothing else and needs live AWS evidence; M012B and M011B are blocked on owner decisions; applications would be built on the caveat. Removing it is a core correctness fix that unblocks pinned curved digests, reproducible plans across machines and cross-platform comparison of curved benchmarks.
+
+| Area | Implementation | Status |
+|---|---|---|
+| Trigonometry | `contracts/_trig.py`: `sin_cos(x)` correctly rounded in integers (Machin pi, reduction by pi/2, fixed-point Taylor series, Ziv's rounding test, precision cap) | Tested against an independent `decimal` reference (Gauss-Legendre pi) on tessellation, random, rotation, near-pi/2, huge and tiny arguments |
+| Geometry | `tessellate_sphere`, `tessellate_cylinder`, `tessellate_cone`, `tessellate_tube` and `Transform3D.from_axis_angle` use it; angles and float expressions unchanged | Bit-exact coordinates and matrices against reference values; no `math.sin`/`math.cos` call |
+| Determinism | 11 curved entries moved from `libm` to the pinned `exact` group; existing pins unchanged; `libm` kept, empty | Verified locally and in CI run 44524730613 (Ubuntu and Windows identical) |
+
+Dependencies and sequencing: depends on nothing unmerged. It precedes any milestone that pins or compares curved results across machines (asset versioning of curved parts, cross-platform benchmark comparison, applications).
+
+Limitations: a coordinate can differ by one ulp from pre-M015 results where a platform's C library was not correctly rounded; `math.atan2` remains in two measurements that are not geometry (repair winding numbers, simplification quality angles); the M014-T02 benchmark counts were not re-measured.
 ## Commit log
 
 Stacked branches, each created from the tip of the previous one. Listed with `git log --oneline <previous>..<branch>`.

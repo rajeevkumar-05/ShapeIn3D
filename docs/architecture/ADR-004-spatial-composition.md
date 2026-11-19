@@ -53,7 +53,7 @@ axis-aligned bounds of the meshes it has just executed.
 - Placement uses the reference as it is at that point: moving it later does not move what was placed
   against it.
 - Translations are platform-independent for the same input meshes. Bounds of curved shapes depend on
-  tessellation, so they inherit the libm caveat of sphere and cylinder tessellation.
+  tessellation; since M015 (ADR-007) curved tessellation is platform-independent as well, so these bounds are too.
 
 ## Limitations (not provided)
 

@@ -88,8 +88,8 @@ rotation by ``angle`` radians about a nonzero ``axis``, which is normalized
 internally. Quaternion and Euler angle APIs are deliberately not provided,
 because axis-angle covers every rotation and avoids choosing among the
 twelve Euler axis orders. The matrix is built with the Rodrigues formula from
-floating point sine and cosine, so it is orthonormal only to about 1e-16, not
-exactly. A reflection (negative determinant) is a valid transform and
+correctly rounded sine and cosine (``shapein3d.contracts._trig``, the same on every
+platform; ADR-007), so it is orthonormal only to about 1e-16, not exactly. A reflection (negative determinant) is a valid transform and
 reverses handedness.
 
 Numeric rules
@@ -144,6 +144,7 @@ from pydantic import Field, field_validator, model_validator
 from shapein3d.contracts import _affine
 from shapein3d.contracts._base import ContractModel
 from shapein3d.contracts._exact import determinant_3x3
+from shapein3d.contracts._trig import sin_cos
 from shapein3d.contracts.units import LengthUnit
 
 _Entry = Annotated[float, Field(strict=True)]
@@ -422,9 +423,8 @@ class Transform3D(ContractModel):
         radians = _number("angle", angle)
         unit = axis.normalized()
         ax, ay, az = unit.x, unit.y, unit.z
-        c = math.cos(radians)
-        s = math.sin(radians)
-        t = 2.0 * math.sin(radians / 2.0) ** 2  # 1 - cos(angle), accurate for small angles
+        s, c = sin_cos(radians)  # correctly rounded, independent of the C library (ADR-007)
+        t = 2.0 * sin_cos(radians / 2.0)[0] ** 2  # 1 - cos(angle), accurate for small angles
         return cls(
             matrix=(
                 (t * ax * ax + c, t * ax * ay - s * az, t * ax * az + s * ay, 0.0),
