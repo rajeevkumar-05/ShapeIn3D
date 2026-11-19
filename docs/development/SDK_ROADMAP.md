@@ -51,7 +51,8 @@ Recorded by the Kiro Web session that wrote FEAT-001 to FEAT-007, in its Linux e
 | M014-T02 | feat/m014-t02-assembly-clearance | Assembly clearance verification: exact minimum distance between components against a required clearance | Merged (PR #23, merge commit 377efc2; all 10 CI jobs passed on c3d9b57 in run 44511619807 and on 377efc2 in post-merge run 44512994622) |
 | M015 | feat/m015-deterministic-curved-geometry | Platform-independent curved geometry: correctly rounded sine and cosine (`contracts/_trig.py`) for every curved primitive and rotation; curved digests pinned in the exact determinism group | Merged (PR #24, merge commit 1a18b60; all 10 CI jobs passed on 8396b7b in run 44527840359 and on 1a18b60 in post-merge run 44530788926) |
 | M016 | feat/m016-macos-platform-verification | macOS platform verification: macOS (Apple Silicon) test, determinism and distribution jobs in CI | Merged (PR #25, squash commit 2c1174e; all 13 CI jobs, including macOS, passed on 53d0ba2 in run 44537218242) |
-| M017 | feat/m017-sdk-release-readiness | SDK release readiness and developer experience: single version source, metadata, public API inventory and policy, tested Quickstart, installed-package and sdist verification, release process | Implemented and verified locally; PR and CI pending (see the M017 section) |
+| M017 | feat/m017-sdk-release-readiness | SDK release readiness and developer experience: single version source, metadata, public API inventory and policy, tested Quickstart, installed-package and sdist verification, release process | Merged (PR #26, merge commit f45fa23; all 13 CI jobs passed on 3374c7b in run 44608715193) |
+| M018 | feat/m018-api-docs-onboarding (integrated with `main` at f45fa23) | Public API documentation and developer onboarding: generated per-package API reference, six task guides with executed code, three new examples, documentation checks, onboarding links | Implemented and verified locally; PR and CI pending (see the M018 section) |
 
 ## Distribution verification (FEAT-007)
 
@@ -294,7 +295,7 @@ Limitations: Python 3.12 only (the project's tested policy); Apple Silicon (arm6
 
 ## M017: SDK release readiness and developer experience
 
-Branch `feat/m017-sdk-release-readiness`, based on `main` at 1a18b60 and integrated with `main` at 2c1174e (M016 squash-merged) by a merge commit. Kiro specification: `.kiro/specs/m017-sdk-release-readiness/`. Status: **Implemented and verified locally; PR and CI pending.** Not merged, not released. M016 (PR #25, macOS CI) is merged; this branch contains it through the integration merge.
+Branch `feat/m017-sdk-release-readiness`, based on `main` at 1a18b60 and integrated with `main` at 2c1174e (M016 squash-merged) by a merge commit. Kiro specification: `.kiro/specs/m017-sdk-release-readiness/`. Status: **Merged** (PR #26, merge commit f45fa23 on 19 November 2026; GitHub Actions run 44608715193 on the PR head 3374c7b: 13 of 13 jobs passed). Not released. M016 (PR #25, macOS CI) was merged first; the branch contained it through the integration merge 474f91d.
 
 | Area | Implementation | Status |
 |---|---|---|
@@ -307,6 +308,25 @@ Branch `feat/m017-sdk-release-readiness`, based on `main` at 1a18b60 and integra
 
 Release blockers (owner): licence, authors, PyPI name. macOS evidence is no longer a blocker: M016 passed in run 44537218242.
 
+## M018: Public API documentation and developer onboarding
+
+Branch `feat/m018-api-docs-onboarding`, created on M017's commit de3f55d because it extends M017's `scripts/public_api.py`
+and snapshot, and integrated by a merge commit with `main` at f45fa23 (M016 and M017 merged). Kiro specification: `.kiro/specs/m018-api-docs-onboarding/`.
+Status: **Implemented and verified locally; PR and CI pending.** Documentation only: no public name, signature or
+runtime behaviour changed (four constants gained attribute docstrings, which are string statements).
+
+| Area | Implementation | Status |
+|---|---|---|
+| API reference | `public_api.py` generates the index by category and package and one page per package (`docs/sdk/reference/`): import, kind, defining module, signature, docstring, enum members, methods, bases, related names, guides and examples that use it | Tested (`test_public_api.py`, `test_docs.py`) |
+| Guides | `docs/sdk/guides/`: geometry, transformations, assemblies, verification, exporting, error handling; every code block is executed | Tested (`test_docs.py`) |
+| Examples | `geometry-basics`, `transformations`, `exporting` added; [docs/sdk/examples.md](../sdk/examples.md) lists all nine with the extra each needs | Tested (`test_docs.py` and the existing example tests) |
+| Documentation checks | Public imports only, relative links and anchors, one reference entry per name, reviewed list of names without a docstring (empty), extras that exist | Tested (`test_docs.py`) |
+| Onboarding | Root and SDK READMEs link the documentation index, guides, examples and reference; [docs/sdk/README.md](../sdk/README.md) | Tested links |
+
+Coverage of the 74 names that M017 found missing from the SDK README (75 package entries; `COORDINATE_CONVENTION` is exported by two
+packages): every one has a generated reference entry with its signature and docstring; 42 are also explained in a
+guide; 32 are reference-only. All 409 inventoried names have a reference entry and a source docstring (verified by
+`test_docs.py`); that is not a claim that every name has a guide. The remaining gaps are listed in the M018 specification.
 ## Commit log
 
 Stacked branches, each created from the tip of the previous one. Listed with `git log --oneline <previous>..<branch>`.

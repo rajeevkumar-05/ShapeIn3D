@@ -144,11 +144,13 @@ ShapeIn3D/
 ├── apps/
 │   ├── partscout/            Placeholder
 │   └── spacefit/             Placeholder
-├── docs/                     architecture/ (ADR-001, ADR-003 to ADR-007, SDK-ARCHITECTURE), development/ (SDK_ROADMAP, CI),
-│                             licence provenance audit; api, sdk and user-guides are placeholders
-├── examples/                 parametric-model-generation/generate_bracket.py, text-to-geometry/generate_from_text.py,
-│                             spatial-composition/compose_assembly.py and assembly-verification/verify_assembly.py
-│                             (runnable); the other example folders are placeholders
+├── docs/                     architecture/ (ADR-001, ADR-003 to ADR-007, SDK-ARCHITECTURE), development/ (SDK_ROADMAP, CI,
+│                             RELEASING), sdk/ (documentation index, task guides, examples index and the generated API
+│                             reference), licence provenance audit; api and user-guides are placeholders
+├── examples/                 Runnable scripts, listed in docs/sdk/examples.md (quickstart, geometry-basics,
+│                             transformations, spatial-composition, assembly-verification, assembly-clearance,
+│                             exporting, text-to-geometry, parametric-model-generation); basic-reference-analysis and
+│                             component-discovery are placeholders
 ├── infrastructure/           Placeholders
 ├── scripts/                  Placeholder
 ├── shared/                   Placeholders
@@ -157,7 +159,7 @@ ShapeIn3D/
                               spatial composition spec, the M014-T01 assembly interference spec and the M014-T02 assembly clearance spec), steering and hooks
 ```
 
-The folders `docs/api`, `docs/sdk` and `docs/user-guides` are placeholders. The root `pyproject.toml` and `docker-compose.yml` are currently empty.
+The folders `docs/api` and `docs/user-guides` are placeholders; the SDK documentation is in `docs/sdk`. The root `pyproject.toml` and `docker-compose.yml` are currently empty.
 
 ## Getting started
 
@@ -230,6 +232,8 @@ To check the clearance between an assembly's parts against a required distance (
 .venv/bin/python examples/assembly-clearance/verify_clearance.py --minimum 2.5
 ```
 
+After the Quickstart, the [SDK documentation index](docs/sdk/README.md) leads to task guides for [geometry](docs/sdk/guides/geometry.md), [transformations](docs/sdk/guides/transformations.md), [assemblies](docs/sdk/guides/assemblies.md), [verification and clearance](docs/sdk/guides/verification.md), [exporting](docs/sdk/guides/exporting.md) and [error handling](docs/sdk/guides/error-handling.md), each with code that the test suite runs; [docs/sdk/examples.md](docs/sdk/examples.md) lists every example script and the extra it needs; and the [API reference](docs/sdk/PUBLIC_API.md) gives the signature and documentation of every public name.
+
 Examples of using the detection workflow, the generation workflow, the checkpoint API and the provider boundary are in the SDK README: [Detection workflow](packages/shapein3d-sdk/README.md#detection-workflow), [Generation workflow](packages/shapein3d-sdk/README.md#generation-workflow), [Checkpoints](packages/shapein3d-sdk/README.md#checkpoints) and [Providers](packages/shapein3d-sdk/README.md#providers).
 
 ## Documentation
@@ -240,7 +244,9 @@ Examples of using the detection workflow, the generation workflow, the checkpoin
 | [docs/architecture/SDK-ARCHITECTURE.md](docs/architecture/SDK-ARCHITECTURE.md) | Module layers and the dependency table |
 | [docs/architecture/ADR-001-geometry-technology-selection.md](docs/architecture/ADR-001-geometry-technology-selection.md) | Why Trimesh and Manifold3D were chosen |
 | [docs/development/SDK_ROADMAP.md](docs/development/SDK_ROADMAP.md) | Module status, evidence, test counts and commits |
-| [docs/sdk/PUBLIC_API.md](docs/sdk/PUBLIC_API.md) | Every public name of the SDK, by package (generated, checked in CI) |
+| [docs/sdk/README.md](docs/sdk/README.md) | SDK documentation index: where to start, the task guides (geometry, transformations, assemblies, verification, exporting, error handling) and what has no guide yet |
+| [docs/sdk/PUBLIC_API.md](docs/sdk/PUBLIC_API.md) | Every public name of the SDK, by category and by package, with per-package pages of signatures, docstrings and members (generated from the source, checked in CI) |
+| [docs/sdk/examples.md](docs/sdk/examples.md) | Every example script, what it shows and the extra it needs |
 | [docs/development/RELEASING.md](docs/development/RELEASING.md) | Version source, API stability policy, release checklist and the open release blockers |
 | [docs/development/CI.md](docs/development/CI.md) | Continuous integration: jobs, installation configurations, local commands, expected skips, lint, type checking, determinism and required checks |
 | [examples/parametric-model-generation](examples/parametric-model-generation/generate_bracket.py) | Runnable example: a parametric bracket compiled, executed, verified and exported to STL |

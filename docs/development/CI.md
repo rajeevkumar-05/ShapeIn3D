@@ -16,7 +16,7 @@ Status of this document: the commands were run locally on Windows x64 with Pytho
 | `Cross-platform determinism (Ubuntu, Windows and macOS)` | Ubuntu | Compares Windows' and macOS' determinism reports with Ubuntu's; both comparisons always run, and the job fails if a bit-exact result differs on either |
 | `Distribution (Ubuntu)`, `Distribution (Windows)`, `Distribution (macOS)` | Ubuntu, Windows, macOS | Builds the wheel, installs it into fresh environments outside the source tree, and runs the smoke checks |
 
-Python 3.12 is the only version tested, because `requires-python = ">=3.12"` and 3.12 is the only version the optional dependencies were evaluated with (ADR-001). macOS was added by M016 on GitHub's `macos-latest` runner (Apple Silicon); macOS results are recorded in the roadmap once the first workflow run with these jobs has been observed (M016). Intel macOS is not tested.
+Python 3.12 is the only version tested, because `requires-python = ">=3.12"` and 3.12 is the only version the optional dependencies were evaluated with (ADR-001). macOS was added by M016 on GitHub's `macos-latest` runner (Apple Silicon); the macOS jobs first ran, and passed, in run 44537218242 (M016, recorded in the roadmap). Intel macOS is not tested.
 
 Every test job uses `fail-fast: false`, so one failing configuration does not hide the others, and no step uses `continue-on-error`. A failing command fails its job.
 
@@ -120,7 +120,7 @@ The smoke script checks that the SDK is imported from `site-packages`, imports e
 
 `python scripts/verify_distribution.py --work-dir DIR --keep` runs the same procedure directly and keeps the wheel and environments for inspection.
 
-The offline parts run in every test job: `tests/test_quickstart.py` (the example and its README copy), `tests/test_package_metadata.py` (one version source, metadata, no licence claim while `LICENSE` is empty) and `tests/test_public_api.py` (the public API snapshot and the generated [docs/sdk/PUBLIC_API.md](../sdk/PUBLIC_API.md)). Versioning and the release checklist are in [RELEASING.md](RELEASING.md).
+The offline parts run in every test job: `tests/test_quickstart.py` (the example and its README copy), `tests/test_package_metadata.py` (one version source, metadata, no licence claim while `LICENSE` is empty) `tests/test_public_api.py` (the public API snapshot and the generated [docs/sdk/PUBLIC_API.md](../sdk/PUBLIC_API.md) and `docs/sdk/reference/` pages) and `tests/test_docs.py` (every guide code block runs, documentation imports only public names, relative links and anchors resolve, the examples added for the guides run, and every example is listed in [docs/sdk/examples.md](../sdk/examples.md) with the extra it needs). Versioning and the release checklist are in [RELEASING.md](RELEASING.md).
 
 ## Cross-platform determinism
 
@@ -153,8 +153,8 @@ Also recommended: "Require branches to be up to date before merging", so the che
 
 ## Known limitations
 
-- Only Python 3.12 is tested, on Ubuntu x64, Windows x64 and (M016) macOS on Apple Silicon arm64; macOS results are recorded in the roadmap once the first workflow run with these jobs has been observed (M016). No Intel macOS, no Linux or Windows ARM, no other Python version. The `images` configuration does not run on macOS (its dependencies are a subset of `full`).
+- Only Python 3.12 is tested, on Ubuntu x64, Windows x64 and (M016) macOS on Apple Silicon arm64; the macOS jobs passed in run 44537218242 (M016, recorded in the roadmap). No Intel macOS, no Linux or Windows ARM, no other Python version. The `images` configuration does not run on macOS (its dependencies are a subset of `full`).
 - The type-check baseline holds 33 errors in older modules. They are real typing gaps, mostly the `Identifier` default that mypy cannot see, and are not fixed by M013.
 - Ruff checks tests with the correctness rules only; 53 bugbear and pyupgrade findings in tests remain. No formatter or import order is enforced.
 - The distribution job installs from PyPI without constraints, so it can fail when an upstream release changes behaviour. That is intended, but such a failure is not caused by the pull request under test.
-- Bit-identical curved geometry is claimed on the systems the determinism job compares (ADR-007): Ubuntu and Windows since M015, and macOS once M016's first run is recorded. Other systems are untested.
+- Bit-identical curved geometry is claimed on the systems the determinism job compares (ADR-007): Ubuntu and Windows since M015, and macOS since M016 (run 44537218242). Other systems are untested.

@@ -60,8 +60,11 @@ from shapein3d.contracts._trig import sin_cos
 from shapein3d.geometry.mesh import COORDINATE_CONVENTION, Mesh3D, TriangleFace
 
 MAX_SPHERE_RINGS = 256
+"""The largest ``TessellationSettings.sphere_rings`` accepted."""
 MAX_SPHERE_SECTORS = 512
+"""The largest ``TessellationSettings.sphere_sectors`` accepted."""
 MAX_CYLINDER_SEGMENTS = 1024
+"""The largest ``TessellationSettings.cylinder_segments`` accepted (used by cylinders, cones and tubes)."""
 
 _Positive = Annotated[float, Field(strict=True, gt=0, allow_inf_nan=False)]
 

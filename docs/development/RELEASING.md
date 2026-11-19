@@ -18,10 +18,15 @@ tagged release. This document is the process for when one is made (M017). It doe
 
 - The public API is the `__all__` of every public package (a package under `shapein3d` with no name part starting
   with `_`). Everything else, including every `_`-prefixed module and name, is internal.
-  [docs/sdk/PUBLIC_API.md](../sdk/PUBLIC_API.md) lists every public name with a one-line summary; it is generated.
+  [docs/sdk/PUBLIC_API.md](../sdk/PUBLIC_API.md) lists every public name by category and by package, and
+  `docs/sdk/reference/` has one page per package with each name's import, signature, docstring, members and
+  related names. Both are generated from the source.
 - `packages/shapein3d-sdk/tests/fixtures/public_api.json` is the reviewed snapshot. `tests/test_public_api.py` fails
   when a public name disappears, and when a name appears without the snapshot being updated. After a deliberate
-  addition, run `python scripts/public_api.py --write` (from `packages/shapein3d-sdk`) and commit both files.
+  addition, run `python scripts/public_api.py --write` (from `packages/shapein3d-sdk`) and commit the snapshot and
+  the regenerated pages. A docstring change also regenerates the pages, and `--check` fails until they are
+  committed. `tests/test_docs.py` checks that the guides run, that documentation imports only public names, that
+  links resolve, and that every public name has a description in the source.
 - Within 0.x: adding names, optional parameters with defaults and optional model fields (serialized output unchanged
   when unset, as M014-T02 did) is a MINOR change. Removing or renaming a public name, changing a signature
   incompatibly, or changing a pinned determinism value or serialized output is a breaking change: it needs an explicit

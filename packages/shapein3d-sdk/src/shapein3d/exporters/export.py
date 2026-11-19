@@ -36,6 +36,7 @@ FLOAT32_RELATIVE_TOLERANCE = 1e-6
 """Allowed difference of a float32 encoding, relative to the largest absolute coordinate."""
 
 SUPPORTED_FORMATS = (ExportFormat.STL, ExportFormat.OBJ, ExportFormat.PLY, ExportFormat.GLB)
+"""The formats ``export_mesh`` writes. Any other ``ExportFormat`` (``STEP``) is ``unsupported_format``."""
 
 _INVALID_ISSUES = (
     MeshIssueCode.DEGENERATE_TRIANGLE,
