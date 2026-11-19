@@ -4,8 +4,10 @@ build-backend = "hatchling.build"
 
 [project]
 name = "shapein3d-sdk"
-version = "0.1.0"
-description = "Reusable AI-powered 3D design SDK"
+# The version is read from src/shapein3d/__init__.py (__version__), its single source; see
+# docs/development/RELEASING.md.
+dynamic = ["version"]
+description = "Local-first, deterministic 3D geometry SDK: parametric and text-based generation, verification, assembly checks and mesh export"
 readme = "README.md"
 requires-python = ">=3.12"
 keywords = ["3d", "geometry", "mesh", "cad", "sdk"]
@@ -65,6 +67,15 @@ geometry-mesh = [
     "manifold3d>=3.5.5,<4",
     "numpy>=1.26,<3",
 ]
+
+[project.urls]
+Homepage = "https://github.com/rajeevkumar-05/ShapeIn3D"
+Repository = "https://github.com/rajeevkumar-05/ShapeIn3D"
+Documentation = "https://github.com/rajeevkumar-05/ShapeIn3D/tree/main/packages/shapein3d-sdk#readme"
+Issues = "https://github.com/rajeevkumar-05/ShapeIn3D/issues"
+
+[tool.hatch.version]
+path = "src/shapein3d/__init__.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/shapein3d"]

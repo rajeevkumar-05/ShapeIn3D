@@ -161,7 +161,7 @@ The folders `docs/api`, `docs/sdk` and `docs/user-guides` are placeholders. The 
 
 ## Getting started
 
-Only the SDK can be installed and used today. It requires **Python 3.12 or later**. Run the commands from the repository root. Create a virtual environment named `.venv` with Python 3.12 or later (for example with `python -m venv .venv`), then install the SDK in editable mode.
+Only the SDK can be installed and used today. It requires **Python 3.12 or later** and is not published on PyPI yet. **New to the SDK? Start with the [Quickstart](packages/shapein3d-sdk/README.md#quickstart)**: install, create and transform primitives, check an assembly, and export STL, in one runnable script ([examples/quickstart](examples/quickstart/quickstart.py)). Run the commands below from the repository root. Create a virtual environment named `.venv` with Python 3.12 or later (for example with `python -m venv .venv`), then install the SDK (editable mode, for development, is shown; `pip install packages/shapein3d-sdk` installs it as a regular package).
 
 Linux and macOS:
 
@@ -240,6 +240,8 @@ Examples of using the detection workflow, the generation workflow, the checkpoin
 | [docs/architecture/SDK-ARCHITECTURE.md](docs/architecture/SDK-ARCHITECTURE.md) | Module layers and the dependency table |
 | [docs/architecture/ADR-001-geometry-technology-selection.md](docs/architecture/ADR-001-geometry-technology-selection.md) | Why Trimesh and Manifold3D were chosen |
 | [docs/development/SDK_ROADMAP.md](docs/development/SDK_ROADMAP.md) | Module status, evidence, test counts and commits |
+| [docs/sdk/PUBLIC_API.md](docs/sdk/PUBLIC_API.md) | Every public name of the SDK, by package (generated, checked in CI) |
+| [docs/development/RELEASING.md](docs/development/RELEASING.md) | Version source, API stability policy, release checklist and the open release blockers |
 | [docs/development/CI.md](docs/development/CI.md) | Continuous integration: jobs, installation configurations, local commands, expected skips, lint, type checking, determinism and required checks |
 | [examples/parametric-model-generation](examples/parametric-model-generation/generate_bracket.py) | Runnable example: a parametric bracket compiled, executed, verified and exported to STL |
 | [examples/text-to-geometry](examples/text-to-geometry/generate_from_text.py) | Runnable example: plain-text instructions to verified STL, OBJ, PLY or GLB files, with no extra installed and no network |

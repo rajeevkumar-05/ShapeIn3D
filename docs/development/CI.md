@@ -112,11 +112,15 @@ On Windows PowerShell: `$env:SHAPEIN3D_VERIFY_DISTRIBUTION = "1"` before the sec
 1. builds the wheel with `python -m build --wheel`;
 2. inspects it: every subpackage of `src/shapein3d` and `py.typed` present, no tests, scripts, caches or files outside the package;
 3. creates a fresh virtual environment, installs the wheel without extras, and runs `scripts/distribution_smoke.py none --installed` with `python -I` from a directory outside the source tree;
-4. creates a second fresh environment with the `geometry-mesh` extra and runs `distribution_smoke.py mesh --installed`.
+   In that environment it also checks that `shapein3d` is imported from the environment's own `site-packages` and that the installed metadata version equals `shapein3d.__version__`, and runs the Quickstart example (`examples/quickstart/quickstart.py`) with `python -I -W error`, requiring its documented output (M017);
+4. creates a second fresh environment with the `geometry-mesh` extra and runs `distribution_smoke.py mesh --installed`;
+5. builds the source distribution, checks that it holds `pyproject.toml`, `README.md`, `PKG-INFO` and every source file and no cache or build output, builds a wheel from it and requires exactly the files of the wheel from step 1 (M017).
 
 The smoke script checks that the SDK is imported from `site-packages`, imports every module and confirms that this loads none of NumPy, Trimesh, Manifold3D or Pillow, then compiles, executes, verifies and exports a box to STL, OBJ, PLY (binary and ASCII) and GLB with read-back, and confirms that STEP is refused. Without the extra, a Boolean must fail with `kernel_unavailable` and still load no optional module. With the extra, a 20 x 20 x 10 block minus a 32-sided cylinder of radius 3 must have volume `4000 - 10 * 16 * 9 * sin(pi / 16)` within `1e-6`, and the result must export and read back in every format.
 
 `python scripts/verify_distribution.py --work-dir DIR --keep` runs the same procedure directly and keeps the wheel and environments for inspection.
+
+The offline parts run in every test job: `tests/test_quickstart.py` (the example and its README copy), `tests/test_package_metadata.py` (one version source, metadata, no licence claim while `LICENSE` is empty) and `tests/test_public_api.py` (the public API snapshot and the generated [docs/sdk/PUBLIC_API.md](../sdk/PUBLIC_API.md)). Versioning and the release checklist are in [RELEASING.md](RELEASING.md).
 
 ## Cross-platform determinism
 

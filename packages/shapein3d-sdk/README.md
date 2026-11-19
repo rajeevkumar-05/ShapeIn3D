@@ -1,6 +1,6 @@
 # ShapeIn3D SDK
 
-ShapeIn3D SDK is a Python library for AI-assisted 3D design. It is meant to be the shared engine behind ShapeIn3D applications such as PartScout and SpaceFit, and to be usable by any other Python application.
+ShapeIn3D SDK is a local-first, deterministic 3D geometry library for Python: parametric and text-based geometry generation, verification, assembly interference and clearance checks, and mesh import and export. AI services are optional integrations, never required. It is meant to be the shared engine behind ShapeIn3D applications such as PartScout and SpaceFit, and to be usable by any other Python application.
 
 The SDK does not depend on any application. Applications depend on the SDK.
 
@@ -61,6 +61,94 @@ Modules that produce contract data: upload ingestion (media inputs), image prepa
 - Mesh Booleans need the optional `geometry-mesh` extra. Without it they fail with the structured code `kernel_unavailable`.
 - The SDK is synchronous and reads no file or network except through application-supplied readers and sinks.
 - GitHub Actions tests Python 3.12 on Ubuntu x64, Windows x64 and, since M016, macOS on Apple Silicon arm64 (see [docs/development/CI.md](../../docs/development/CI.md), which records whether the macOS jobs have passed). Intel macOS, Linux and Windows on ARM, and other Python versions are not tested. Strict mypy runs against a baseline of 33 known errors in older modules, and Ruff checks tests with the correctness rules only.
+
+## Quickstart
+
+Install the SDK (Python 3.12 or later) into a virtual environment. It is not published on PyPI yet, so install it from a clone of the repository; run these from the repository root (see [Installation](#installation) for a built wheel and the optional extras):
+
+```bash
+python -m venv .venv
+.venv/bin/python -m pip install packages/shapein3d-sdk        # Windows: .venv\Scripts\python.exe -m pip install packages\shapein3d-sdk
+```
+
+Then run this, which is also the runnable example [`examples/quickstart/quickstart.py`](../../examples/quickstart/quickstart.py). It needs no extra, no network and no account: it creates two primitives, transforms one, verifies a part against dimensions, checks the assembly for interference and a 2.5 mm clearance, and exports STL files.
+
+```python
+import math
+import sys
+from pathlib import Path
+
+from shapein3d.contracts import ExportFormat, Transform3D, Vector3D
+from shapein3d.exporters import export_mesh
+from shapein3d.geometry import (
+    DeterministicTransformKernel,
+    MeshTransformRequest,
+    apply_mesh_transform,
+    measure_mesh,
+    tessellate_box,
+    tessellate_cylinder,
+)
+from shapein3d.verification import (
+    AssemblySpec,
+    ClearanceRequirement,
+    ScalarConstraint,
+    Tolerance,
+    VerificationSpec,
+    verify_assembly,
+    verify_mesh,
+)
+
+# 1. Create primitives (millimetres by default; +Z is up). Both are centred on the origin.
+plate = tessellate_box(60, 40, 5)
+pin = tessellate_cylinder(4, 20)
+
+# 2. Transform: turn the pin a quarter turn about Z, then lift it so it stands 3 mm above the plate.
+#    (plate top at z = 2.5, pin bottom at z = -10 before the move: 2.5 + 3 + 10 = 15.5). A rotation is floating point
+#    (cos of the float pi/2 is 6e-17, not 0), so the gap comes out 3 mm to within a few float steps, the same on every
+#    platform; boxes and translations are exact.
+kernel = DeterministicTransformKernel()
+turn = Transform3D.from_axis_angle(Vector3D(x=0, y=0, z=1), math.pi / 2)
+lift = Transform3D.from_translation(Vector3D(x=0, y=0, z=15.5))
+pin = apply_mesh_transform(kernel, MeshTransformRequest(mesh=pin, transform=turn.then(lift)))
+
+# 3. Verify one part: integrity (closed, manifold, outward, no self-intersection) and its dimensions.
+tolerance = Tolerance(absolute=1e-9, relative=0.0)
+spec = VerificationSpec(
+    unit="mm",
+    extent_x=ScalarConstraint(expected=60, tolerance=tolerance),
+    extent_y=ScalarConstraint(expected=40, tolerance=tolerance),
+    extent_z=ScalarConstraint(expected=5, tolerance=tolerance),
+)
+report = verify_mesh(plate, spec)
+print("plate:", report.outcome.value, f"volume {measure_mesh(plate).signed_volume} mm^3")
+
+# 4. Check the assembly: interference (exact) and a required clearance of 2.5 mm between the surfaces.
+assembly = verify_assembly({"plate": plate, "pin": pin}, AssemblySpec(clearance=ClearanceRequirement(minimum="2.5", unit="mm")))
+(pair,) = assembly.pairs
+print(f"{pair.first}/{pair.second}: {pair.kind.value}, clearance {pair.clearance.outcome.value},",
+      f"distance {pair.clearance.distance.approximate_distance:.6f} mm; assembly {assembly.outcome.value}")  # fmt: skip
+
+# 5. Export each part to STL; every export is read back and verified before the bytes are returned.
+out = Path(sys.argv[1] if len(sys.argv) > 1 else "quickstart-out")
+out.mkdir(parents=True, exist_ok=True)
+for name, mesh in (("plate", plate), ("pin", pin)):
+    exported = export_mesh(mesh, ExportFormat.STL)
+    (out / f"{name}.stl").write_bytes(exported.data)
+    print(f"wrote {out / (name + '.stl')}: {len(exported.data)} bytes, verified {exported.result.verified}")
+
+assert report.verified and assembly.verified, "the quickstart assembly should verify"
+```
+
+Expected output (the STL sizes are exact; the distance is the exact minimum rounded for display):
+
+```text
+plate: verified volume 12000.0 mm^3
+pin/plate: separate, clearance satisfied, distance 3.000000 mm; assembly verified
+wrote quickstart-out/plate.stl: 684 bytes, verified True
+wrote quickstart-out/pin.stl: 6484 bytes, verified True
+```
+
+Next: [Generation workflow](#generation-workflow) (compile, execute, verify and export a geometry document), [Text instructions](#text-instructions), [Spatial composition](#spatial-composition), [Assembly interference](#assembly-interference) and [Assembly clearance](#assembly-clearance). Every public name is listed in [docs/sdk/PUBLIC_API.md](../../docs/sdk/PUBLIC_API.md).
 
 ## Contracts
 
@@ -2699,7 +2787,9 @@ The distance is between the stored, tessellated surfaces: a sphere's facets, not
 
 ## Installation
 
-From the repository root, inside the project virtual environment:
+The SDK is not published on PyPI yet. Install it from a clone of the repository, as a regular package (`pip install packages/shapein3d-sdk`), as an editable development install (below), or from a wheel you build: `python -m pip install build`, then `python -m build --wheel packages/shapein3d-sdk` and `python -m pip install packages/shapein3d-sdk/dist/shapein3d_sdk-<version>-py3-none-any.whl`. The wheel is pure Python and works on every platform with Python 3.12 or later.
+
+From the repository root, inside the project virtual environment (editable, for development):
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -e .\packages\shapein3d-sdk
@@ -2721,7 +2811,7 @@ On Linux and macOS, use the interpreter of your virtual environment, for example
 
 ### Building and checking the wheel
 
-`scripts/verify_distribution.py` (run from `packages/shapein3d-sdk`, needs `pip install build` and network access) builds the wheel, checks that it contains every subpackage and `py.typed` and no tests or caches, installs it into a fresh virtual environment without extras and runs `scripts/distribution_smoke.py none` (imports every module without loading NumPy, Trimesh, Manifold3D or Pillow, then primitives, transform, compile, execute, verify, and export to STL, OBJ, PLY and GLB with read-back, and confirms that a Boolean fails with `kernel_unavailable`), then installs it into a second fresh environment with the `geometry-mesh` extra and runs the same smoke with a real Boolean, whose volume must equal the analytic value within `1e-6` and whose result must export and read back in every format. `tests/test_package_installation.py` runs the smoke and the wheel inspection offline, and runs the whole procedure when `SHAPEIN3D_VERIFY_DISTRIBUTION=1` is set.
+`scripts/verify_distribution.py` (run from `packages/shapein3d-sdk`, needs `pip install build` and network access) builds the wheel, checks that it contains every subpackage and `py.typed` and no tests or caches, installs it into a fresh virtual environment without extras and runs `scripts/distribution_smoke.py none` (imports every module without loading NumPy, Trimesh, Manifold3D or Pillow, then primitives, transform, compile, execute, verify, and export to STL, OBJ, PLY and GLB with read-back, and confirms that a Boolean fails with `kernel_unavailable`), then installs it into a second fresh environment with the `geometry-mesh` extra and runs the same smoke with a real Boolean, whose volume must equal the analytic value within `1e-6` and whose result must export and read back in every format. In the environment without extras it also runs the [Quickstart](#quickstart) example with `python -I` from outside the source tree, after checking that `shapein3d` is imported from that environment's `site-packages` and that the installed metadata version equals `shapein3d.__version__`. It builds the source distribution too, checks its contents, and requires a wheel built from it to contain exactly the files of the directly built wheel. `tests/test_package_installation.py` runs the smoke, the Quickstart and the archive inspections offline, and runs the whole procedure when `SHAPEIN3D_VERIFY_DISTRIBUTION=1` is set. How versions and releases are handled is in [docs/development/RELEASING.md](../../docs/development/RELEASING.md).
 
 ### Running the tests
 

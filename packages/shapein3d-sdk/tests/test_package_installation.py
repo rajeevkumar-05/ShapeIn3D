@@ -11,6 +11,8 @@ import importlib.util
 import os
 import subprocess
 import sys
+import io
+import tarfile
 import tempfile
 import unittest
 import zipfile
@@ -86,6 +88,38 @@ class WheelInspectionTests(unittest.TestCase):
         self.assertIn("tests/test_x.py", problems)
         self.assertIn("__pycache__", problems)
 
+    def make_sdist(self, directory: str, extra: tuple[str, ...] = (), omit: tuple[str, ...] = ()) -> Path:
+        names = {f"src/{name}" for name in self.verify.expected_source_files()} | set(self.verify.SDIST_REQUIRED)
+        names = (names | set(extra)) - set(omit)
+        path = Path(directory) / "shapein3d_sdk-0.1.0.tar.gz"
+        with tarfile.open(path, "w:gz") as archive:
+            for name in sorted(names):
+                info = tarfile.TarInfo(f"shapein3d_sdk-0.1.0/{name}")
+                archive.addfile(info, io.BytesIO(b""))
+        return path
+
+    def test_a_complete_sdist_has_no_problems(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            self.assertEqual(self.verify.inspect_sdist(self.make_sdist(directory)), [])
+
+    def test_missing_files_and_caches_in_an_sdist_are_reported(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            sdist = self.make_sdist(
+                directory,
+                extra=("src/shapein3d/__pycache__/x.pyc", ".mypy_cache/x.json", "dist/old.whl"),
+                omit=("README.md", "src/shapein3d/geometry/distance.py"),
+            )
+            problems = "\n".join(self.verify.inspect_sdist(sdist))
+        for fragment in ("missing from the sdist: README.md", "source file missing from the sdist: src/shapein3d/geometry/distance.py",
+                         "__pycache__", ".mypy_cache", "dist/old.whl"):
+            self.assertIn(fragment, problems)
+
+    def test_wheel_names_ignore_the_metadata_directory(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            names = self.verify.wheel_names(self.make_wheel(directory))
+        self.assertIn("shapein3d/py.typed", names)
+        self.assertFalse(any(name.startswith("shapein3d_sdk-") for name in names))
+
     def test_source_tree_lists_every_documented_package(self) -> None:
         packages = {path.parent.name for path in (PACKAGE_DIR / "src" / "shapein3d").glob("*/__init__.py")}
         self.assertTrue(
@@ -117,6 +151,9 @@ class FullDistributionTests(unittest.TestCase):
         self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
         self.assertIn("smoke ok (none)", completed.stdout)
         self.assertIn("smoke ok (mesh)", completed.stdout)
+        self.assertRegex(completed.stdout, r"installed shapein3d \S+ from .*site-packages")  # not the source tree
+        self.assertIn("quickstart ok", completed.stdout)
+        self.assertIn("sdist ok", completed.stdout)
         self.assertIn("distribution verified", completed.stdout)
 
 
