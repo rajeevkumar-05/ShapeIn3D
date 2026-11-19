@@ -1,7 +1,8 @@
 # Implementation Plan
 
-Status: **revision 3, approved; tasks 1-7 complete; CI passed; owner review pending.** Task 8 is verified locally and in
-GitHub Actions (PR #23, run 44436866327, all 10 jobs passed) and stays open until the owner has reviewed PR #23. Not merged.
+Status: **revision 3, approved; tasks 1-8 complete; merged.** PR #23 was merged into `main` on 19 November 2026 as
+377efc2 (final PR head c3d9b57); CI run 44511619807 on the PR head and post-merge run 44512994622 on 377efc2 each
+passed all 10 jobs. See task 8 for the evidence and for what it does not show.
 Each task ends with its focused tests, Ruff, the type baseline and the existing suites that touch the changed modules; task 8 runs everything.
 
 - [x] 1. Exact shape-pair squared distance
@@ -109,7 +110,7 @@ Each task ends with its focused tests, Ruff, the type baseline and the existing 
     and in the offline workload).
   - _Requirements: 11_
 
-- [ ] 8. Quality gates and delivery
+- [x] 8. Quality gates and delivery
   - Three installation configurations, Ruff, type baseline, compileall, wheel distribution, `git diff --check`; PR;
     CI on Ubuntu and Windows (10 jobs).
   - Local (Windows x64, Python 3.12): base 4,016 passed / 266 skipped, images 4,153 / 129, full 4,281 / 1 (every skip
@@ -119,4 +120,14 @@ Each task ends with its focused tests, Ruff, the type baseline and the existing 
   - GitHub Actions: PR #23, workflow SDK CI, run 44436866327 (https://github.com/rajeevkumar-05/ShapeIn3D/actions/runs/44436866327) on commit
     a9388b9911f899d469d424eb604b3948c90fd944: success, all 10 jobs passed (Tests on Ubuntu and Windows in the base, images
     and full configurations, Distribution on Ubuntu and Windows, Lint and type check, Cross-platform determinism).
-  - Open: owner review of PR #23 (not merged).
+    That run was on an earlier commit of the PR; the review fixes followed (007e5d8, then c3d9b57).
+  - Final PR head: c3d9b57bab0a46ad7276e9e05e5d96577cf724ea. SDK CI run 44511619807
+    (https://github.com/rajeevkumar-05/ShapeIn3D/actions/runs/44511619807, `pull_request`): success, 10 of 10 jobs.
+  - Delivery: PR #23 merged on 19 November 2026; merge commit 377efc2dd208f2525462bd610887da3085be2e43. Post-merge
+    run 44512994622 (`push` on 377efc2): success, 10 of 10 jobs. Its determinism report is the one that showed the
+    curved-geometry differences between Ubuntu and Windows that M015 then removed.
+  - Review evidence: GitHub records no submitted review and no inline review comment on PR #23 (reviews and review-comments APIs,
+    checked when this record was reconciled). The merge and the CI run are evidence of delivery and of passing checks,
+    not of a separate formal review. The findings raised and decided during delivery are
+    recorded in ADR-006 ("Review disposition", including "Final review of PR #23, owner decisions") and in task 4
+    above ("Added after review"); no separate written review report was located in the repository.
