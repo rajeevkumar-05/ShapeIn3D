@@ -49,7 +49,8 @@ Recorded by the Kiro Web session that wrote FEAT-001 to FEAT-007, in its Linux e
 | M012B-T01 | feat/m012b-spatial-composition | Deterministic spatial composition: `PlaceNode`, placement statements, assemblies through the existing workflow. A foundational subtask of M012B, not design interpretation | Merged (PR #21, merge commit 7d0e1b3; all 10 CI jobs passed on 3c337a5 and in post-merge run 44355762836) |
 | M014-T01 | feat/m014-t01-assembly-interference | Exact assembly interference verification: `analyze_interference`, `locate_point`, `verify_assembly`, opt-in workflow step that blocks export | Merged (PR #22, merge commit 1049ce2; all 10 CI jobs passed on e6f0fde in run 44381527229 and on 1049ce2 in post-merge run 44386972870) |
 | M014-T02 | feat/m014-t02-assembly-clearance | Assembly clearance verification: exact minimum distance between components against a required clearance | Merged (PR #23, merge commit 377efc2; all 10 CI jobs passed on c3d9b57 in run 44511619807 and on 377efc2 in post-merge run 44512994622) |
-| M015 | feat/m015-deterministic-curved-geometry | Platform-independent curved geometry: correctly rounded sine and cosine (`contracts/_trig.py`) for every curved primitive and rotation; curved digests pinned in the exact determinism group | Implemented; verified locally and in GitHub CI (PR #24, run 44524730613 on 5fbbcef, all 10 jobs passed); owner review pending, not merged |
+| M015 | feat/m015-deterministic-curved-geometry | Platform-independent curved geometry: correctly rounded sine and cosine (`contracts/_trig.py`) for every curved primitive and rotation; curved digests pinned in the exact determinism group | Merged (PR #24, merge commit 1a18b60; post-merge CI run 44530788926 passed) |
+| M017 | feat/m017-sdk-release-readiness | SDK release readiness and developer experience: single version source, metadata, public API inventory and policy, tested Quickstart, installed-package and sdist verification, release process | Implemented and verified locally; PR and CI pending (see the M017 section) |
 
 ## Distribution verification (FEAT-007)
 
@@ -156,12 +157,13 @@ None were needed. The seven PRs merged without conflicts, and no code or test wa
 - The SDK ships no storage implementation; applications own storage. The API, command-line packages and the two applications are outside the SDK scope.
 - GLB exports keep the Z-up frame (`axes_converted` is false in the file's extras).
 - `GenerationResult.model_dump_json()` fails when an export holds bytes that are not valid UTF-8 (binary STL, binary PLY, GLB). Use `model_dump()`.
-- Curved coordinates and rotations used the platform's `math.sin`/`math.cos` up to M014-T02, and CI showed 8 of 11 curved determinism entries differing between Ubuntu and Windows (run 44512994622). M015 (PR #24, not merged) replaces them with correctly rounded integer arithmetic; until it is merged, `main` keeps the caveat.
+- Curved coordinates and rotations used the platform's `math.sin`/`math.cos` up to M014-T02, and CI showed 8 of 11 curved determinism entries differing between Ubuntu and Windows (run 44512994622). M015 (merged, 1a18b60) replaced them with correctly rounded integer arithmetic; Ubuntu and Windows agree on every curved entry.
 - When one of several export sinks fails, the earlier sinks have already received their bytes. The result reports which outputs were written; delivery is not atomic.
 - `shapein3d.geometry` and `shapein3d.geometry.simplification` both export `mesh_digest`, `measure_mesh` and `MeshMeasurements`, and these are different objects with different results (see the README section "Mesh simplification").
 - The `geometry-mesh` and `images` extras were verified on Windows x64 (ADR-001) and Linux x86_64 (this document), Python 3.12 only.
 - CI, Ruff and strict mypy were added by M013 (below). Their GitHub Actions results are not recorded yet, and mypy runs against a baseline of 33 errors in older modules.
 - The SDK is synchronous and performs no file or network access except through application-supplied readers and sinks.
+- Not released: no PyPI package or tag; the `LICENSE` file is empty and no licence has been chosen (release blockers in [RELEASING.md](RELEASING.md)).
 
 ## M013: Cross-platform CI and quality gates
 
@@ -258,7 +260,7 @@ Limitations: distances of stored (tessellated, possibly rounded) coordinates; no
 
 ## M015: Platform-independent curved geometry
 
-Branch `feat/m015-deterministic-curved-geometry`, based on `main` at 377efc2 (PR #23 merged). Decision: [ADR-007](../architecture/ADR-007-deterministic-trigonometry.md). Kiro specification: `.kiro/specs/m015-deterministic-curved-geometry/`. Pull request: [#24](https://github.com/rajeevkumar-05/ShapeIn3D/pull/24). Status: **Implemented; verified locally and in GitHub CI (run 44524730613 on 5fbbcef: all 10 jobs, including the Ubuntu and Windows determinism comparison with the curved entries pinned); owner review pending.** Not merged.
+Branch `feat/m015-deterministic-curved-geometry`, based on `main` at 377efc2 (PR #23 merged). Decision: [ADR-007](../architecture/ADR-007-deterministic-trigonometry.md). Kiro specification: `.kiro/specs/m015-deterministic-curved-geometry/`. Pull request: [#24](https://github.com/rajeevkumar-05/ShapeIn3D/pull/24). Status: **Merged** (merge commit 1a18b60; post-merge CI run 44530788926, all 10 jobs passed).
 
 Why this milestone: the SDK's determinism report in CI (post-merge run 44512994622 of PR #23) showed Ubuntu and Windows agreeing on all 24 exact entries and disagreeing on 8 of the 11 curved ones, because `math.sin` and `math.cos` come from the platform's C library. Every curved primitive and rotation, and everything built from them (exports, measurements, placement bounds, interference, clearance), was therefore reproducible on one platform only. M012A (an optional provider adapter) unlocks nothing else and needs live AWS evidence; M012B and M011B are blocked on owner decisions; applications would be built on the caveat. Removing it is a core correctness fix that unblocks pinned curved digests, reproducible plans across machines and cross-platform comparison of curved benchmarks.
 
@@ -271,6 +273,21 @@ Why this milestone: the SDK's determinism report in CI (post-merge run 445129946
 Dependencies and sequencing: depends on nothing unmerged. It precedes any milestone that pins or compares curved results across machines (asset versioning of curved parts, cross-platform benchmark comparison, applications).
 
 Limitations: a coordinate can differ by one ulp from pre-M015 results where a platform's C library was not correctly rounded; `math.atan2` remains in two measurements that are not geometry (repair winding numbers, simplification quality angles); the M014-T02 benchmark counts were not re-measured.
+
+## M017: SDK release readiness and developer experience
+
+Branch `feat/m017-sdk-release-readiness`, based on `main` at 1a18b60. Kiro specification: `.kiro/specs/m017-sdk-release-readiness/`. Status: **Implemented and verified locally; PR and CI pending.** Not merged, not released. Independent of M016 (PR #25), which adds macOS to CI.
+
+| Area | Implementation | Status |
+|---|---|---|
+| Version | One source (`__version__`); `pyproject.toml` reads it (`dynamic = ["version"]`); installed metadata compared with it in a fresh environment | Tested |
+| Metadata | Accurate description (local-first, AI optional), project URLs; no licence claimed while `LICENSE` is empty | Tested (`test_package_metadata.py`) |
+| Public API | Snapshot of every public package's `__all__` (409 names, 19 packages), generated [docs/sdk/PUBLIC_API.md](../sdk/PUBLIC_API.md), stability policy | Tested (`test_public_api.py`) |
+| Quickstart | SDK README section and `examples/quickstart/quickstart.py` (primitives, transform, verification, assembly clearance, STL export), base installation only | Tested in every test job and against the installed wheel |
+| Distribution | `verify_distribution.py`: installed-location and version check, Quickstart from the installed wheel, sdist contents, wheel-from-sdist equality | Verified locally; runs in the existing distribution jobs |
+| Releases | [RELEASING.md](RELEASING.md): version, stability policy, checklist, blockers | Documented |
+
+Release blockers (owner): licence, authors, PyPI name; macOS evidence (M016).
 ## Commit log
 
 Stacked branches, each created from the tip of the previous one. Listed with `git log --oneline <previous>..<branch>`.

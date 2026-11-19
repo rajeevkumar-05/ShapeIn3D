@@ -11,8 +11,13 @@ Steps:
    tests, scripts, caches or other source-tree files are included.
 3. Create a fresh venv WITHOUT extras (uv if available, otherwise venv and pip), install the wheel,
    and run ``distribution_smoke.py none --installed`` from a directory outside the source tree.
+   In the same venv, check that ``shapein3d`` is imported from that venv's ``site-packages`` and that the installed
+   metadata version equals ``shapein3d.__version__``, then run the Quickstart example
+   (``examples/quickstart/quickstart.py``) with ``python -I`` from outside the source tree, as a new user would.
 4. Create a second fresh venv, install the wheel WITH the ``geometry-mesh`` extra and run
    ``distribution_smoke.py mesh --installed`` (skipped with --skip-extras).
+5. Build the source distribution, inspect it (pyproject, README, every source file, no caches or build output) and
+   build a wheel from it: that wheel must contain exactly the files of the wheel from step 1.
 
 Exit status 0 only when every step passed. Build artefacts live under the work directory and are
 never written into the repository.
@@ -24,6 +29,7 @@ import argparse
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import zipfile
 from pathlib import Path
@@ -31,6 +37,11 @@ from pathlib import Path
 PACKAGE_DIR = Path(__file__).resolve().parent.parent
 SOURCE_ROOT = PACKAGE_DIR / "src" / "shapein3d"
 SMOKE = Path(__file__).resolve().parent / "distribution_smoke.py"
+QUICKSTART = PACKAGE_DIR.parent.parent / "examples" / "quickstart" / "quickstart.py"
+QUICKSTART_LINES = ("plate: verified", "clearance satisfied", "assembly verified", "plate.stl: 684 bytes, verified True")
+SDIST_REQUIRED = ("pyproject.toml", "README.md", "src/shapein3d/__init__.py", "src/shapein3d/py.typed", "PKG-INFO")
+SDIST_FORBIDDEN_PARTS = ("__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", "dist/", ".egg-info")
+LOCATION = "import importlib.metadata as m, shapein3d; print(shapein3d.__file__); print(m.version('shapein3d-sdk')); print(shapein3d.__version__)"
 FORBIDDEN_PREFIXES = ("tests/", "scripts/", "benchmarks/", "src/")
 FORBIDDEN_PARTS = ("__pycache__", ".pytest_cache")
 
@@ -82,6 +93,55 @@ def inspect_wheel(wheel: Path) -> list[str]:
     return problems
 
 
+def build_sdist(out_dir: Path) -> Path:
+    run([sys.executable, "-m", "build", "--sdist", "--outdir", str(out_dir)], cwd=PACKAGE_DIR)
+    (sdist,) = out_dir.glob("shapein3d_sdk-*.tar.gz")
+    return sdist
+
+
+def inspect_sdist(sdist: Path) -> list[str]:
+    """Return a list of problems (empty when the source distribution contents are right)."""
+    with tarfile.open(sdist) as archive:
+        members = [name.split("/", 1)[1] for name in archive.getnames() if "/" in name]
+    names = set(members)
+    problems = [f"missing from the sdist: {required}" for required in SDIST_REQUIRED if required not in names]
+    expected = {f"src/{name}" for name in expected_source_files()}
+    problems += [f"source file missing from the sdist: {missing}" for missing in sorted(expected - names)]
+    problems += [f"build or cache file in the sdist: {name}" for name in sorted(names) if any(part in name for part in SDIST_FORBIDDEN_PARTS)]
+    return problems
+
+
+def wheel_names(wheel: Path) -> set[str]:
+    """The package files of a wheel (its ``.dist-info`` metadata excluded)."""
+    with zipfile.ZipFile(wheel) as archive:
+        return {name for name in archive.namelist() if not name.split("/", 1)[0].endswith(".dist-info")}
+
+
+def wheel_from_sdist(sdist: Path, out_dir: Path) -> Path:
+    run([sys.executable, "-m", "build", "--wheel", "--outdir", str(out_dir), str(sdist)], cwd=out_dir.parent)
+    (wheel,) = out_dir.glob("shapein3d_sdk-*.whl")
+    return wheel
+
+
+def check_installed(python: Path, venv: Path, outside: Path) -> str:
+    """Fail unless ``shapein3d`` comes from the venv's site-packages and the metadata version matches."""
+    location, metadata_version, module_version = run([str(python), "-I", "-c", LOCATION], cwd=outside).splitlines()
+    path = Path(location).resolve()
+    if venv.resolve() not in path.parents or "site-packages" not in path.parts:
+        raise SystemExit(f"shapein3d is not imported from the fresh environment: {path}")
+    if metadata_version != module_version:
+        raise SystemExit(f"installed metadata version {metadata_version} differs from shapein3d.__version__ {module_version}")
+    return f"installed shapein3d {module_version} from {path.parent}"
+
+
+def quickstart(python: Path, outside: Path) -> str:
+    out = run([str(python), "-I", "-W", "error", str(QUICKSTART), str(outside / "quickstart-out")], cwd=outside)
+    missing = [line for line in QUICKSTART_LINES if line not in out]
+    if missing or not (outside / "quickstart-out" / "pin.stl").is_file():
+        raise SystemExit(f"quickstart output is not as documented (missing {missing}):\n{out}")
+    return "quickstart ok"
+
+
 def make_venv(path: Path) -> Path:
     uv = shutil.which("uv")
     if uv:
@@ -127,11 +187,22 @@ def main() -> int:
         plain = make_venv(work / "venv-noextras")
         install(plain, str(wheel))
         print(smoke(plain, "none", outside))
+        print(check_installed(plain, work / "venv-noextras", outside))
+        print(quickstart(plain, outside))
 
         if not args.skip_extras:
             mesh = make_venv(work / "venv-extras")
             install(mesh, f"shapein3d-sdk[geometry-mesh] @ {wheel.resolve().as_uri()}")
             print(smoke(mesh, "mesh", outside))
+        sdist = build_sdist(work / "sdist")
+        problems = inspect_sdist(sdist)
+        rebuilt = wheel_from_sdist(sdist, work / "sdist-wheel")
+        if wheel_names(rebuilt) != wheel_names(wheel):
+            problems.append(f"the wheel built from the sdist differs: {sorted(wheel_names(rebuilt) ^ wheel_names(wheel))[:10]}")
+        if problems:
+            print("\n".join(problems))
+            return 1
+        print(f"sdist ok: {sdist.name}, and a wheel built from it matches")
         print("distribution verified")
         return 0
     finally:
