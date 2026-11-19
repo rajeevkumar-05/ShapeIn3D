@@ -12,10 +12,11 @@ Status of this document: the commands were run locally on Windows x64 with Pytho
 | `Tests (Ubuntu, base)`, `Tests (Windows, base)` | Ubuntu, Windows | The complete suite with no extra installed |
 | `Tests (Ubuntu, images)`, `Tests (Windows, images)` | Ubuntu, Windows | The complete suite with the `images` extra (Pillow) |
 | `Tests (Ubuntu, full)`, `Tests (Windows, full)` | Ubuntu, Windows | The complete suite with the `images` and `geometry-mesh` extras (Pillow, NumPy, Trimesh, Manifold3D), and a determinism report |
-| `Cross-platform determinism (Ubuntu and Windows)` | Ubuntu | Compares the two determinism reports; fails if a bit-exact result differs |
-| `Distribution (Ubuntu)`, `Distribution (Windows)` | Ubuntu, Windows | Builds the wheel, installs it into fresh environments outside the source tree, and runs the smoke checks |
+| `Tests (macOS, base)`, `Tests (macOS, full)` | macOS (`macos-latest`, Apple Silicon arm64) | The complete suite with no extra, and with every extra plus a determinism report (M016). `images` is not repeated on macOS: `full` installs Pillow too, and `base` covers the absence of every extra |
+| `Cross-platform determinism (Ubuntu, Windows and macOS)` | Ubuntu | Compares Windows' and macOS' determinism reports with Ubuntu's; both comparisons always run, and the job fails if a bit-exact result differs on either |
+| `Distribution (Ubuntu)`, `Distribution (Windows)`, `Distribution (macOS)` | Ubuntu, Windows, macOS | Builds the wheel, installs it into fresh environments outside the source tree, and runs the smoke checks |
 
-Python 3.12 is the only version tested, because `requires-python = ">=3.12"` and 3.12 is the only version the optional dependencies were evaluated with (ADR-001). macOS is not tested.
+Python 3.12 is the only version tested, because `requires-python = ">=3.12"` and 3.12 is the only version the optional dependencies were evaluated with (ADR-001). macOS was added by M016 on GitHub's `macos-latest` runner (Apple Silicon); macOS results are recorded in the roadmap once the first workflow run with these jobs has been observed (M016). Intel macOS is not tested.
 
 Every test job uses `fail-fast: false`, so one failing configuration does not hide the others, and no step uses `continue-on-error`. A failing command fails its job.
 
@@ -60,7 +61,7 @@ A test that needs something the configuration does not install skips with a fixe
 
 | Skip reason | Allowed in | Count on Windows (M013) |
 |---|---|---|
-| `Pillow (the images extra) is not installed` | base | 137 |
+| `Pillow (the images extra) is not installed` | base (every system) | 137 |
 | A reason naming the `geometry-mesh` extra | base, images | 127 |
 | `set SHAPEIN3D_VERIFY_DISTRIBUTION=1 (needs network)` | every test job (the distribution job runs it) | 1 |
 
@@ -127,7 +128,7 @@ The smoke script checks that the SDK is imported from `site-packages`, imports e
 | libm | Results that call the C library's `math.sin` or `math.cos`: none since M015 (kept so reports stay comparable) | The last bit can differ between C libraries | Not pinned. `LibmBoundTests` still bounds curved coordinates and rotations against a `decimal` reference (4 ulp of the radius, 8 ulp of the largest coordinate), now as an independent second check |
 | engine | Manifold3D Boolean results | Third-party engine | Not pinned. Volume within `1e-6` of the analytic value, area within `1e-9` relative, bounds within `1e-9` |
 
-On one platform, every group is repeatable: the test runs the report in fresh interpreters with different `PYTHONHASHSEED` values and requires identical output. The determinism job writes a table of every entry (identical or different) to the workflow run's summary. Differences in the libm and engine groups are reported there but do not fail. Before M015 that table showed 8 of 11 curved entries differing between Ubuntu and Windows (run 44512994622); with M015 those entries are in the exact group and must agree.
+On one platform, every group is repeatable: the test runs the report in fresh interpreters with different `PYTHONHASHSEED` values and requires identical output. The determinism job writes a table of every entry (identical or different) to the workflow run's summary. Differences in the libm and engine groups are reported there but do not fail. Before M015 that table showed 8 of 11 curved entries differing between Ubuntu and Windows (run 44512994622); with M015 those entries are in the exact group and must agree. Since M016 the macOS report is compared with Ubuntu's in the same job, under the same rule.
 
 ## Local-first checks
 
@@ -140,15 +141,16 @@ Recommended required status checks for `main` (Settings, Branches, branch protec
 - `Lint and type check`
 - `Tests (Ubuntu, base)`, `Tests (Ubuntu, images)`, `Tests (Ubuntu, full)`
 - `Tests (Windows, base)`, `Tests (Windows, images)`, `Tests (Windows, full)`
-- `Cross-platform determinism (Ubuntu and Windows)`
-- `Distribution (Ubuntu)`, `Distribution (Windows)`
+- `Tests (macOS, base)`, `Tests (macOS, full)` (M016)
+- `Cross-platform determinism (Ubuntu, Windows and macOS)` (renamed by M016 from `Cross-platform determinism (Ubuntu and Windows)`)
+- `Distribution (Ubuntu)`, `Distribution (Windows)`, `Distribution (macOS)`
 
 Also recommended: "Require branches to be up to date before merging", so the checks ran against the current `main`. These settings have not been changed; they need a repository administrator. A check name only appears in the settings after the workflow has run once.
 
 ## Known limitations
 
-- Only Python 3.12 on Ubuntu and Windows x64 is tested. No macOS, no ARM, no other Python version.
+- Only Python 3.12 is tested, on Ubuntu x64, Windows x64 and (M016) macOS on Apple Silicon arm64; macOS results are recorded in the roadmap once the first workflow run with these jobs has been observed (M016). No Intel macOS, no Linux or Windows ARM, no other Python version. The `images` configuration does not run on macOS (its dependencies are a subset of `full`).
 - The type-check baseline holds 33 errors in older modules. They are real typing gaps, mostly the `Identifier` default that mypy cannot see, and are not fixed by M013.
 - Ruff checks tests with the correctness rules only; 53 bugbear and pyupgrade findings in tests remain. No formatter or import order is enforced.
 - The distribution job installs from PyPI without constraints, so it can fail when an upstream release changes behaviour. That is intended, but such a failure is not caused by the pull request under test.
-- Bit-identical curved geometry across platforms is not claimed. The determinism job collects the evidence.
+- Bit-identical curved geometry is claimed on the systems the determinism job compares (ADR-007): Ubuntu and Windows since M015, and macOS once M016's first run is recorded. Other systems are untested.

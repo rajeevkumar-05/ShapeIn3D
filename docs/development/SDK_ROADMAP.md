@@ -49,7 +49,8 @@ Recorded by the Kiro Web session that wrote FEAT-001 to FEAT-007, in its Linux e
 | M012B-T01 | feat/m012b-spatial-composition | Deterministic spatial composition: `PlaceNode`, placement statements, assemblies through the existing workflow. A foundational subtask of M012B, not design interpretation | Merged (PR #21, merge commit 7d0e1b3; all 10 CI jobs passed on 3c337a5 and in post-merge run 44355762836) |
 | M014-T01 | feat/m014-t01-assembly-interference | Exact assembly interference verification: `analyze_interference`, `locate_point`, `verify_assembly`, opt-in workflow step that blocks export | Merged (PR #22, merge commit 1049ce2; all 10 CI jobs passed on e6f0fde in run 44381527229 and on 1049ce2 in post-merge run 44386972870) |
 | M014-T02 | feat/m014-t02-assembly-clearance | Assembly clearance verification: exact minimum distance between components against a required clearance | Merged (PR #23, merge commit 377efc2; all 10 CI jobs passed on c3d9b57 in run 44511619807 and on 377efc2 in post-merge run 44512994622) |
-| M015 | feat/m015-deterministic-curved-geometry | Platform-independent curved geometry: correctly rounded sine and cosine (`contracts/_trig.py`) for every curved primitive and rotation; curved digests pinned in the exact determinism group | Implemented; verified locally and in GitHub CI (PR #24, run 44524730613 on 5fbbcef, all 10 jobs passed); owner review pending, not merged |
+| M015 | feat/m015-deterministic-curved-geometry | Platform-independent curved geometry: correctly rounded sine and cosine (`contracts/_trig.py`) for every curved primitive and rotation; curved digests pinned in the exact determinism group | Merged (PR #24, merge commit 1a18b60; all 10 CI jobs passed on 8396b7b in run 44527840359 and on 1a18b60 in post-merge run 44530788926) |
+| M016 | feat/m016-macos-platform-verification | macOS platform verification: macOS (Apple Silicon) test, determinism and distribution jobs in CI | CI configuration and regression test implemented; macOS evidence pending the first workflow run (see the M016 section) |
 
 ## Distribution verification (FEAT-007)
 
@@ -156,7 +157,7 @@ None were needed. The seven PRs merged without conflicts, and no code or test wa
 - The SDK ships no storage implementation; applications own storage. The API, command-line packages and the two applications are outside the SDK scope.
 - GLB exports keep the Z-up frame (`axes_converted` is false in the file's extras).
 - `GenerationResult.model_dump_json()` fails when an export holds bytes that are not valid UTF-8 (binary STL, binary PLY, GLB). Use `model_dump()`.
-- Curved coordinates and rotations used the platform's `math.sin`/`math.cos` up to M014-T02, and CI showed 8 of 11 curved determinism entries differing between Ubuntu and Windows (run 44512994622). M015 (PR #24, not merged) replaces them with correctly rounded integer arithmetic; until it is merged, `main` keeps the caveat.
+- Curved coordinates and rotations used the platform's `math.sin`/`math.cos` up to M014-T02, and CI showed 8 of 11 curved determinism entries differing between Ubuntu and Windows (run 44512994622). M015 (merged, 1a18b60) replaced them with correctly rounded integer arithmetic; Ubuntu and Windows now agree on every curved entry. macOS is compared from M016 on.
 - When one of several export sinks fails, the earlier sinks have already received their bytes. The result reports which outputs were written; delivery is not atomic.
 - `shapein3d.geometry` and `shapein3d.geometry.simplification` both export `mesh_digest`, `measure_mesh` and `MeshMeasurements`, and these are different objects with different results (see the README section "Mesh simplification").
 - The `geometry-mesh` and `images` extras were verified on Windows x64 (ADR-001) and Linux x86_64 (this document), Python 3.12 only.
@@ -258,7 +259,7 @@ Limitations: distances of stored (tessellated, possibly rounded) coordinates; no
 
 ## M015: Platform-independent curved geometry
 
-Branch `feat/m015-deterministic-curved-geometry`, based on `main` at 377efc2 (PR #23 merged). Decision: [ADR-007](../architecture/ADR-007-deterministic-trigonometry.md). Kiro specification: `.kiro/specs/m015-deterministic-curved-geometry/`. Pull request: [#24](https://github.com/rajeevkumar-05/ShapeIn3D/pull/24). Status: **Implemented; verified locally and in GitHub CI (run 44524730613 on 5fbbcef: all 10 jobs, including the Ubuntu and Windows determinism comparison with the curved entries pinned); owner review pending.** Not merged.
+Branch `feat/m015-deterministic-curved-geometry`, based on `main` at 377efc2 (PR #23 merged). Decision: [ADR-007](../architecture/ADR-007-deterministic-trigonometry.md). Kiro specification: `.kiro/specs/m015-deterministic-curved-geometry/`. Pull request: [#24](https://github.com/rajeevkumar-05/ShapeIn3D/pull/24). Status: **Merged** (merge commit 1a18b60; post-merge CI run 44530788926, all 10 jobs passed).
 
 Why this milestone: the SDK's determinism report in CI (post-merge run 44512994622 of PR #23) showed Ubuntu and Windows agreeing on all 24 exact entries and disagreeing on 8 of the 11 curved ones, because `math.sin` and `math.cos` come from the platform's C library. Every curved primitive and rotation, and everything built from them (exports, measurements, placement bounds, interference, clearance), was therefore reproducible on one platform only. M012A (an optional provider adapter) unlocks nothing else and needs live AWS evidence; M012B and M011B are blocked on owner decisions; applications would be built on the caveat. Removing it is a core correctness fix that unblocks pinned curved digests, reproducible plans across machines and cross-platform comparison of curved benchmarks.
 
@@ -271,6 +272,21 @@ Why this milestone: the SDK's determinism report in CI (post-merge run 445129946
 Dependencies and sequencing: depends on nothing unmerged. It precedes any milestone that pins or compares curved results across machines (asset versioning of curved parts, cross-platform benchmark comparison, applications).
 
 Limitations: a coordinate can differ by one ulp from pre-M015 results where a platform's C library was not correctly rounded; `math.atan2` remains in two measurements that are not geometry (repair winding numbers, simplification quality angles); the M014-T02 benchmark counts were not re-measured.
+
+## M016: macOS platform verification
+
+Branch `feat/m016-macos-platform-verification`, based on `main` at 1a18b60 (M015 merged). Kiro specification: `.kiro/specs/m016-macos-platform-verification/`. Status: **CI configuration and regression test implemented; macOS evidence pending the first workflow run.** Not merged. No architectural decision, API, behaviour or dependency change.
+
+| Area | Implementation | Status |
+|---|---|---|
+| Tests | `Tests (macOS, base)` and `Tests (macOS, full)` on `macos-latest` (Apple Silicon arm64), Python 3.12, the complete suite with the same skip policy | Pending first run |
+| Determinism | The macOS full job writes a determinism report; the comparison job checks Windows and macOS against Ubuntu, runs both comparisons and fails on any exact difference | Pending first run |
+| Distribution | `Distribution (macOS)`: wheel build, fresh installs without extras and with geometry-mesh, smoke checks | Pending first run |
+| Regression test | `tests/test_ci_workflow.py`: the macOS jobs, the macOS comparison and the failure handling cannot be dropped silently | Passes locally |
+
+Evidence before the first run: the workflow parses and expands to 8 test and 3 distribution jobs (13 jobs in total, from 10); PyPI lists macOS arm64 cp312 wheels for every pinned compiled dependency (numpy 2.5.5, manifold3d 3.5.5, pillow 13.0.0, pydantic-core 2.50.4); the SDK's only platform branch (`verify_distribution.py`, `Scripts` versus `bin`) covers macOS. Nothing has been run on macOS yet.
+
+Limitations: Python 3.12 only (the project's tested policy); Intel macOS not tested; the `images` configuration is not run on macOS (a subset of `full`); macOS runner minutes are billed at a higher rate.
 ## Commit log
 
 Stacked branches, each created from the tip of the previous one. Listed with `git log --oneline <previous>..<branch>`.

@@ -60,7 +60,7 @@ Modules that produce contract data: upload ingestion (media inputs), image prepa
 - `GenerationResult.model_dump_json()` fails when an export contains bytes that are not valid UTF-8 (binary STL, binary PLY and GLB). Use `model_dump()` and store the bytes separately.
 - Mesh Booleans need the optional `geometry-mesh` extra. Without it they fail with the structured code `kernel_unavailable`.
 - The SDK is synchronous and reads no file or network except through application-supplied readers and sinks.
-- GitHub Actions tests Python 3.12 on Ubuntu and Windows x64 only (see [docs/development/CI.md](../../docs/development/CI.md)); macOS, ARM and other Python versions are not tested. Strict mypy runs against a baseline of 33 known errors in older modules, and Ruff checks tests with the correctness rules only.
+- GitHub Actions tests Python 3.12 on Ubuntu x64, Windows x64 and, since M016, macOS on Apple Silicon arm64 (see [docs/development/CI.md](../../docs/development/CI.md), which records whether the macOS jobs have passed). Intel macOS, Linux and Windows on ARM, and other Python versions are not tested. Strict mypy runs against a baseline of 33 known errors in older modules, and Ruff checks tests with the correctness rules only.
 
 ## Contracts
 
@@ -2729,7 +2729,7 @@ The tests need `pytest` (`pip install pytest`). From `packages/shapein3d-sdk`: `
 
 ### Development checks
 
-CI (`.github/workflows/sdk-ci.yml`) runs the suite in three configurations (no extra, `images`, and `images` with `geometry-mesh`) on Ubuntu and Windows, plus Ruff, strict mypy against `mypy-baseline.txt`, a cross-platform determinism comparison and the distribution check. The pinned tool and dependency versions are in `requirements/constraints.txt`. [docs/development/CI.md](../../docs/development/CI.md) lists the local commands for each, the skip reasons each configuration allows, and what the determinism tests guarantee.
+CI (`.github/workflows/sdk-ci.yml`) runs the suite in three configurations (no extra, `images`, and `images` with `geometry-mesh`) on Ubuntu and Windows and in two (no extra, every extra) on macOS, plus Ruff, strict mypy against `mypy-baseline.txt`, a cross-platform determinism comparison and the distribution check. The pinned tool and dependency versions are in `requirements/constraints.txt`. [docs/development/CI.md](../../docs/development/CI.md) lists the local commands for each, the skip reasons each configuration allows, and what the determinism tests guarantee.
 
 ## Module organization
 
