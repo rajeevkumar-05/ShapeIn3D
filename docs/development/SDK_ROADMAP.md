@@ -4,7 +4,7 @@ Statuses: Not started, In progress, Implemented, Testing, Verified, Blocked.
 
 ## Current status (19 November 2026, `main` at caaddaf)
 
-PRs #20 to #28 are merged and no pull request is open. M014-T02 to M019 are delivered:
+PRs #20 to #28 are merged; no implementation PR for M014-T02 through M019 remains open. M014-T02 to M019 are delivered:
 
 | Milestone | PR | Merge commit | Verified CI run (PR head) | Post-merge run | Platforms in CI | Status |
 |---|---|---|---|---|---|---|

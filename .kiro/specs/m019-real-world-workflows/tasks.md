@@ -20,7 +20,8 @@ Status: **tasks 1-8 complete; merged and verified on three platforms.** PR #28 w
   from the root README, SDK README, `docs/sdk/README.md` and `docs/sdk/examples.md`; SDK-ARCHITECTURE.md (workflows
   outside the SDK), CI.md, roadmap; regenerated API reference ("used in" links).
 - [x] 7. Validation (below).
-- [x] 8. Pull request (after M017 and M018, or including them), CI, review.
+- [x] 8. Pull request (after M017 and M018, or including them), CI, merge (owner acceptance; no formal GitHub review
+  was submitted).
   - Integration: merge commit 588a23f brought `main` at 386fda2 into the branch; the PR diff was M019's 33 files.
     Local (Windows x64, Python 3.12.10, on 588a23f): base 4,099 passed / 266 skipped, images 4,236 / 129, full
     4,364 / 1 (every skip expected); distribution verification 10 passed; the six documentation, workflow, CI and
@@ -33,9 +34,10 @@ Status: **tasks 1-8 complete; merged and verified on three platforms.** PR #28 w
     the three pinned mesh digests and the plan digest, ran in every test job, so the pins hold on all three systems.
   - Delivery: PR #28 merged; merge commit caaddafb022c2dd1580b8c008f0bbd62556d43ec. Post-merge run 44618254543
     (`push`): success, 13 of 13 jobs.
-  - Review evidence: GitHub records no submitted review and no inline review comment on PR #28 (reviews and review-comments APIs,
-    checked when this record was reconciled). The merge and the CI run are evidence of delivery and of passing checks,
-    not of a separate formal review.
+  - Review evidence: GitHub records no submitted review and no inline review comment on PR #28 (reviews and
+    review-comments APIs, checked when this record was reconciled). What is recorded is delivery (the PR was merged,
+    which is the owner's acceptance of the change) and passing CI. No formal GitHub review was submitted, so none is
+    claimed, and this task is complete without one.
 
 ## Results
 

@@ -15,7 +15,8 @@ limits below still apply: every public name has a reference entry, not every nam
 - [x] 5. Onboarding: root README (Getting started, Repository structure, Documentation), SDK README (introduction,
   Quickstart "Next", a stale "no file format" claim in the module table corrected).
 - [x] 6. Tracking: roadmap (M018 row and section), RELEASING.md, CI.md, this specification.
-- [x] 7. Delivery: pull request (after M017's, or including it), CI on every job, review.
+- [x] 7. Delivery: pull request (after M017's, or including it), CI on every job, merge (owner acceptance; no formal
+  GitHub review was submitted).
   - Integration: merge commit b223914 brought `main` at f45fa23 (M016 and M017 merged) into the branch. Local
     (Windows x64, Python 3.12.10, on b223914): base 4,079 passed / 266 skipped, images 4,216 / 129, full 4,344 / 1;
     distribution verification 10 passed; documentation, Quickstart, public API, CI-workflow and determinism tests
@@ -24,9 +25,10 @@ limits below still apply: every public name has a reference entry, not every nam
     13 jobs, on Ubuntu, Windows and macOS.
   - Delivery: PR #27 merged; merge commit 386fda27a47cc708c669659101395982d1f7adf3. Post-merge run 44613396966
     (`push`): success, 13 of 13 jobs.
-  - Review evidence: GitHub records no submitted review and no inline review comment on PR #27 (reviews and review-comments APIs,
-    checked when this record was reconciled). The merge and the CI run are evidence of delivery and of passing checks,
-    not of a separate formal review.
+  - Review evidence: GitHub records no submitted review and no inline review comment on PR #27 (reviews and
+    review-comments APIs, checked when this record was reconciled). What is recorded is delivery (the PR was merged,
+    which is the owner's acceptance of the change) and passing CI. No formal GitHub review was submitted, so none is
+    claimed, and this task is complete without one.
 
 ## Results
 
