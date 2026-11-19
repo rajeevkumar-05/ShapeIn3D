@@ -39,9 +39,10 @@ geometry IR defines them (``shapein3d.compiler.ir``).
 
 Determinism
 -----------
-Coordinates come from ``math.sin`` and ``math.cos`` on exactly specified angles, with ``-0.0`` turned
-into ``0.0``. The result is identical on one platform and Python build; the last bit of a coordinate can
-differ on a platform with another maths library.
+Angles are computed with IEEE basic operations (``2 * math.pi * i / n``), and their sines and cosines are
+correctly rounded by ``shapein3d.contracts._trig.sin_cos`` (integer arithmetic, no C library), with ``-0.0``
+turned into ``0.0``. Every coordinate is therefore bit-identical on every platform and Python build (M015,
+ADR-007).
 
 Resolution is bounded: ``TessellationSettings`` rejects values above ``MAX_SPHERE_RINGS``,
 ``MAX_SPHERE_SECTORS`` and ``MAX_CYLINDER_SEGMENTS``. ``box_size``, ``sphere_size``, ``cylinder_size``,
@@ -55,6 +56,7 @@ from typing import Annotated
 from pydantic import Field
 
 from shapein3d.contracts import ContractModel, LengthUnit, Vector3D
+from shapein3d.contracts._trig import sin_cos
 from shapein3d.geometry.mesh import COORDINATE_CONVENTION, Mesh3D, TriangleFace
 
 MAX_SPHERE_RINGS = 256
@@ -151,13 +153,13 @@ def tessellate_sphere(
     (radius,) = _check_positive(radius=radius)
     settings = settings or TessellationSettings()
     rings, sectors = settings.sphere_rings, settings.sphere_sectors
+    around = [sin_cos(2 * math.pi * sector / sectors) for sector in range(sectors)]  # (sin phi, cos phi)
     vertices = [_vertex(0.0, 0.0, radius)]
     for ring in range(1, rings):
-        theta = math.pi * ring / rings
-        z, r = radius * math.cos(theta), radius * math.sin(theta)
-        for sector in range(sectors):
-            phi = 2 * math.pi * sector / sectors
-            vertices.append(_vertex(r * math.cos(phi), r * math.sin(phi), z))
+        sin_theta, cos_theta = sin_cos(math.pi * ring / rings)
+        z, r = radius * cos_theta, radius * sin_theta
+        for sin_phi, cos_phi in around:
+            vertices.append(_vertex(r * cos_phi, r * sin_phi, z))
     vertices.append(_vertex(0.0, 0.0, -radius))
     south = len(vertices) - 1
 
@@ -190,7 +192,7 @@ def tessellate_cylinder(
     settings = settings or TessellationSettings()
     n = settings.cylinder_segments
     half = height / 2
-    ring = [(radius * math.cos(2 * math.pi * i / n), radius * math.sin(2 * math.pi * i / n)) for i in range(n)]
+    ring = _ring(radius, n)
     vertices = [_vertex(x, y, -half) for x, y in ring] + [_vertex(x, y, half) for x, y in ring]
     vertices += [_vertex(0.0, 0.0, -half), _vertex(0.0, 0.0, half)]
     bottom_centre, top_centre = 2 * n, 2 * n + 1
@@ -209,8 +211,12 @@ def tessellate_cylinder(
 
 
 def _ring(radius: float, n: int) -> list[tuple[float, float]]:
-    """The same angles and expressions as ``tessellate_cylinder``, so equal radii give equal coordinates."""
-    return [(radius * math.cos(2 * math.pi * i / n), radius * math.sin(2 * math.pi * i / n)) for i in range(n)]
+    """The ring of every circular primitive (cylinder, cone, tube): equal radii give equal coordinates."""
+    out = []
+    for i in range(n):
+        sine, cosine = sin_cos(2 * math.pi * i / n)
+        out.append((radius * cosine, radius * sine))
+    return out
 
 
 def tessellate_cone(

@@ -11,13 +11,15 @@ Each entry is the SHA-256 of bytes the SDK produces, or the ``repr`` of measured
     ``math.fsum``, ``repr`` of floats and ``struct``: box tessellation, translation and scaling, unit
     conversion, the canonical mesh encoding and digest, plan compilation and its digest, every exporter,
     the readers, the measurements, parsing and placing an assembly of boxes (spatial composition), and the
-    exact interference and clearance reports of such an assembly. They must be bit-identical on every platform. The tests pin them
-    (``tests/test_cross_platform_determinism.py``), and ``--compare`` fails if two platforms disagree.
+    exact interference and clearance reports of such an assembly, and, since M015 (ADR-007), sphere and
+    cylinder tessellation and rotations, whose sines and cosines are correctly rounded by the SDK itself
+    (``shapein3d.contracts._trig``) instead of the platform's C library. They must be bit-identical on every
+    platform. The tests pin them (``tests/test_cross_platform_determinism.py``), and ``--compare`` fails if two
+    platforms disagree.
 ``libm``
-    Results that call ``math.sin`` or ``math.cos`` (sphere and cylinder tessellation, rotations). CPython
-    takes these from the platform's C library, so the last bit can differ between platforms. They are
-    repeatable on one platform, and the tests bound their error against a reference that does not use
-    the C library. ``--compare`` reports differences but does not fail on them.
+    Results that call the C library's ``math.sin`` or ``math.cos``. Empty since M015: no SDK result in this
+    report depends on the platform's maths library any more. The group is kept so reports stay comparable
+    with older ones. ``--compare`` reports differences but does not fail on them.
 ``engine``
     Results computed by the optional geometry-mesh engines (Manifold3D Booleans). Present only when the
     engines are installed. The tests check their measurements within a tolerance; ``--compare`` reports
@@ -156,6 +158,7 @@ def exact_entries() -> dict[str, Callable[[], str]]:
     entries.update(assembly_entries())
     entries.update(interference_entries())
     entries.update(clearance_entries())
+    entries.update(curved_entries())
     return entries
 
 
@@ -245,6 +248,12 @@ def assembly_entries() -> dict[str, Callable[[], str]]:
 
 
 def libm_entries() -> dict[str, Callable[[], str]]:
+    """Results that depend on the platform's C library. None since M015 (ADR-007)."""
+    return {}
+
+
+def curved_entries() -> dict[str, Callable[[], str]]:
+    """Sphere and cylinder tessellation and a rotation: exact since M015 (correctly rounded sin and cos, ADR-007)."""
     from shapein3d.geometry import measure_mesh, mesh_digest, tessellate_cylinder, tessellate_sphere
 
     plan = _plan(curved_document())
