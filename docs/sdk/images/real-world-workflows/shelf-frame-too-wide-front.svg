@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2050" height="3486" font-family="sans-serif" font-size="12">
+<text x="10" y="16" font-weight="bold">Workflow C variant: shelves too long (front view, X right, Z up; 1 mm = 4 px)</text>
+<polygon points="10.00,3306.00 130.00,3306.00 130.00,106.00 10.00,106.00" fill="#f28e2b" fill-opacity="0.45" stroke="#333333" stroke-width="1"><title>post_back_left</title></polygon>
+<polygon points="1730.00,3306.00 1850.00,3306.00 1850.00,106.00 1730.00,106.00" fill="#59a14f" fill-opacity="0.45" stroke="#333333" stroke-width="1"><title>post_back_right</title></polygon>
+<polygon points="10.00,3306.00 130.00,3306.00 130.00,106.00 10.00,106.00" fill="#e15759" fill-opacity="0.45" stroke="#333333" stroke-width="1"><title>post_front_left</title></polygon>
+<polygon points="1730.00,3306.00 1850.00,3306.00 1850.00,106.00 1730.00,106.00" fill="#76b7b2" fill-opacity="0.45" stroke="#333333" stroke-width="1"><title>post_front_right</title></polygon>
+<polygon points="10.00,3466.00 1850.00,3466.00 1850.00,3306.00 10.00,3306.00" fill="#4e79a7" fill-opacity="0.45" stroke="#333333" stroke-width="1"><title>plinth</title></polygon>
+<polygon points="10.00,106.00 1850.00,106.00 1850.00,34.00 10.00,34.00" fill="#9c755f" fill-opacity="0.45" stroke="#333333" stroke-width="1"><title>top</title></polygon>
+<polygon points="110.00,2306.00 1750.00,2306.00 1750.00,2234.00 110.00,2234.00" fill="#edc948" fill-opacity="0.45" stroke="#d00000" stroke-width="2"><title>shelf_lower</title></polygon>
+<polygon points="110.00,1226.00 1750.00,1226.00 1750.00,1154.00 110.00,1154.00" fill="#b07aa1" fill-opacity="0.45" stroke="#d00000" stroke-width="2"><title>shelf_upper</title></polygon>
+<rect x="1868" y="24" width="12" height="12" fill="#4e79a7" fill-opacity="0.6" stroke="#333333"/>
+<text x="1886" y="34">plinth</text>
+<rect x="1868" y="42" width="12" height="12" fill="#f28e2b" fill-opacity="0.6" stroke="#333333"/>
+<text x="1886" y="52">post_back_left</text>
+<rect x="1868" y="60" width="12" height="12" fill="#59a14f" fill-opacity="0.6" stroke="#333333"/>
+<text x="1886" y="70">post_back_right</text>
+<rect x="1868" y="78" width="12" height="12" fill="#e15759" fill-opacity="0.6" stroke="#333333"/>
+<text x="1886" y="88">post_front_left</text>
+<rect x="1868" y="96" width="12" height="12" fill="#76b7b2" fill-opacity="0.6" stroke="#333333"/>
+<text x="1886" y="106">post_front_right</text>
+<rect x="1868" y="114" width="12" height="12" fill="#edc948" fill-opacity="0.6" stroke="#333333"/>
+<text x="1886" y="124">shelf_lower (flagged)</text>
+<rect x="1868" y="132" width="12" height="12" fill="#b07aa1" fill-opacity="0.6" stroke="#333333"/>
+<text x="1886" y="142">shelf_upper (flagged)</text>
+<rect x="1868" y="150" width="12" height="12" fill="#9c755f" fill-opacity="0.6" stroke="#333333"/>
+<text x="1886" y="160">top</text>
+</svg>

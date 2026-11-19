@@ -116,6 +116,10 @@ verify_assembly, for each pair: InterferenceSession.analyze -> ClearanceSession.
                                 -> decide (exact, R2 from the requirement) -> assembly_interference + assembly_clearance checks
 ```
 
+## End-to-end workflows outside the SDK
+
+The real-world workflows ([docs/sdk/REAL_WORLD_WORKFLOWS.md](../sdk/REAL_WORLD_WORKFLOWS.md), M019) are applications of the SDK, not part of it: they live in `examples/real-world-workflows/`, import only public names, and add no layer, module or dependency. They use the layers in the order an application would: `geometry` (primitives, transforms), `verification` (part and assembly checks), `exporters` (bytes), then the application's own file writing and an independent read-back with `geometry.formats`; workflow C goes through `compiler`, `executor` and `workflows` instead. Application-side concerns stay in the application: where files go (sinks), which contacts are intended, and which pairs a clearance rule covers.
+
 ## Design rules
 
 - Synchronous only; no `async`, no dynamic import, no `eval` or `exec` in the SDK.

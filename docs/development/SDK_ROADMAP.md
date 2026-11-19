@@ -52,7 +52,8 @@ Recorded by the Kiro Web session that wrote FEAT-001 to FEAT-007, in its Linux e
 | M015 | feat/m015-deterministic-curved-geometry | Platform-independent curved geometry: correctly rounded sine and cosine (`contracts/_trig.py`) for every curved primitive and rotation; curved digests pinned in the exact determinism group | Merged (PR #24, merge commit 1a18b60; all 10 CI jobs passed on 8396b7b in run 44527840359 and on 1a18b60 in post-merge run 44530788926) |
 | M016 | feat/m016-macos-platform-verification | macOS platform verification: macOS (Apple Silicon) test, determinism and distribution jobs in CI | Merged (PR #25, squash commit 2c1174e; all 13 CI jobs, including macOS, passed on 53d0ba2 in run 44537218242) |
 | M017 | feat/m017-sdk-release-readiness | SDK release readiness and developer experience: single version source, metadata, public API inventory and policy, tested Quickstart, installed-package and sdist verification, release process | Merged (PR #26, merge commit f45fa23; all 13 CI jobs passed on 3374c7b in run 44608715193) |
-| M018 | feat/m018-api-docs-onboarding (integrated with `main` at f45fa23) | Public API documentation and developer onboarding: generated per-package API reference, six task guides with executed code, three new examples, documentation checks, onboarding links | Implemented and verified locally; PR and CI pending (see the M018 section) |
+| M018 | feat/m018-api-docs-onboarding | Public API documentation and developer onboarding: generated per-package API reference, six task guides with executed code, three new examples, documentation checks, onboarding links | Merged (PR #27, merge commit 386fda2; all 13 CI jobs passed on b223914 in run 44612460138) |
+| M019 | feat/m019-real-world-workflows (integrated with `main` at 386fda2) | Real-world modelling workflows: electronics mounting, panel enclosure and shelf frame, end to end with deliberate errors, independent export validation, integration tests, drawings and a performance baseline | Implemented and verified locally; PR and CI pending (see the M019 section) |
 
 ## Distribution verification (FEAT-007)
 
@@ -312,7 +313,8 @@ Release blockers (owner): licence, authors, PyPI name. macOS evidence is no long
 
 Branch `feat/m018-api-docs-onboarding`, created on M017's commit de3f55d because it extends M017's `scripts/public_api.py`
 and snapshot, and integrated by a merge commit with `main` at f45fa23 (M016 and M017 merged). Kiro specification: `.kiro/specs/m018-api-docs-onboarding/`.
-Status: **Implemented and verified locally; PR and CI pending.** Documentation only: no public name, signature or
+Status: **Merged** (PR #27, merge commit 386fda2 on 19 November 2026; GitHub Actions run 44612460138 on the PR head
+b223914: 13 of 13 jobs passed). Documentation only: no public name, signature or
 runtime behaviour changed (four constants gained attribute docstrings, which are string statements).
 
 | Area | Implementation | Status |
@@ -327,6 +329,27 @@ Coverage of the 74 names that M017 found missing from the SDK README (75 package
 packages): every one has a generated reference entry with its signature and docstring; 42 are also explained in a
 guide; 32 are reference-only. All 409 inventoried names have a reference entry and a source docstring (verified by
 `test_docs.py`); that is not a claim that every name has a guide. The remaining gaps are listed in the M018 specification.
+
+## M019: Real-world modelling workflows
+
+Branch `feat/m019-real-world-workflows`, created on M018's commit 4cbee9d and integrated by a merge commit with `main` at
+386fda2 (M016, M017 and M018 merged). Kiro specification: `.kiro/specs/m019-real-world-workflows/`. Status: **Implemented and verified locally;
+PR and CI pending.** Examples, tests, a benchmark and documentation only; no SDK source change.
+
+| Workflow | Geometry operations | Verification demonstrated | Deliberate error detected | Export formats validated |
+|---|---|---|---|---|
+| A. Electronics mounting | boxes, tubes, a cylinder; rotation about Z and translation | integrity, drawing extents, transform footprint, interference (45 pairs, 11 designed contacts), keep-out clearances with overrides | capacitor too tall (interference); cover too low (clearance only) | STL, OBJ, PLY, GLB (40 files) |
+| B. Panel enclosure | boxes; merge into one mesh | cut-list extents and volume, envelope (`dimension_checks`), 12 seams and 2 seats, 5 mm internal clearance | 130 mm pack collides with the terminal block | STL cut list, GLB and PLY; STEP refused |
+| C. Shelf frame | IR: `BoxNode`, `TranslateNode`, `PlaceNode`; compile and execute | plan digest, board extents, assembly check inside `GeometryGenerationWorkflow`, clear heights | over-long shelves: `assembly_interference_failed`, no file written | STL through sinks |
+
+Every written file is checked from disk (size, SHA-256, `read_mesh` read-back or a glTF container parse with face count
+and bounds). `tests/test_real_world_workflows.py` (20 tests) covers the three workflows end to end with pinned mesh and
+plan digests and regenerated drawings. Results and the performance baseline are in
+[docs/sdk/REAL_WORLD_WORKFLOWS.md](../sdk/REAL_WORLD_WORKFLOWS.md); the validation record is in the M019 specification.
+
+Limitations: no Booleans in the base workflows (no holes, cut-outs or hollow sections); geometric fit only (no
+tolerance stack-up, loads or manufacturability); digests pinned on Windows and expected, not yet shown, to match on
+Ubuntu in CI; drawings are outlines, not renderings.
 ## Commit log
 
 Stacked branches, each created from the tip of the previous one. Listed with `git log --oneline <previous>..<branch>`.

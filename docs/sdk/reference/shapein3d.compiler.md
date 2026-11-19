@@ -20,7 +20,7 @@ Bases: [`ContractModel`](shapein3d.contracts.md#contractmodel)
 
 Related: [`PlacementMode`](#placementmode)
 
-Documentation: [Geometry IR, compiler, executor, text instructions and generation workflows](../../../packages/shapein3d-sdk/README.md#geometry-compiler)
+Documentation: [Geometry IR, compiler, executor, text instructions and generation workflows](../../../packages/shapein3d-sdk/README.md#geometry-compiler); used in [examples/real-world-workflows/shelf_frame.py](../../../examples/real-world-workflows/shelf_frame.py)
 
 ### `BooleanNode`
 
@@ -83,7 +83,7 @@ Bases: `_Node`
 
 Related: [`SourceAnnotation`](#sourceannotation)
 
-Documentation: [Geometry IR, compiler, executor, text instructions and generation workflows](../../../packages/shapein3d-sdk/README.md#geometry-compiler)
+Documentation: [Geometry IR, compiler, executor, text instructions and generation workflows](../../../packages/shapein3d-sdk/README.md#geometry-compiler); used in [examples/real-world-workflows/shelf_frame.py](../../../examples/real-world-workflows/shelf_frame.py)
 
 ### `CATALOG`
 
@@ -391,7 +391,7 @@ Members:
 
 Related: [`BooleanNode`](#booleannode), [`BoxNode`](#boxnode), [`ConeNode`](#conenode), [`CylinderNode`](#cylindernode), [`GeometryRefNode`](#geometryrefnode), [`OutputSelection`](#outputselection), [`PlaceNode`](#placenode), [`RotateNode`](#rotatenode), [`ScaleNode`](#scalenode), [`SphereNode`](#spherenode), [`TranslateNode`](#translatenode), [`TubeNode`](#tubenode), [`LengthUnit`](shapein3d.contracts.md#lengthunit)
 
-Documentation: [Geometry IR, compiler, executor, text instructions and generation workflows](../../../packages/shapein3d-sdk/README.md#geometry-compiler)
+Documentation: [Geometry IR, compiler, executor, text instructions and generation workflows](../../../packages/shapein3d-sdk/README.md#geometry-compiler); used in [examples/real-world-workflows/shelf_frame.py](../../../examples/real-world-workflows/shelf_frame.py)
 
 ### `GeometryNode`
 
@@ -468,7 +468,7 @@ Bases: [`ContractModel`](shapein3d.contracts.md#contractmodel)
 
 Related: [`GeometryRepresentation`](shapein3d.contracts.md#geometryrepresentation)
 
-Documentation: [Geometry IR, compiler, executor, text instructions and generation workflows](../../../packages/shapein3d-sdk/README.md#geometry-compiler)
+Documentation: [Geometry IR, compiler, executor, text instructions and generation workflows](../../../packages/shapein3d-sdk/README.md#geometry-compiler); used in [examples/real-world-workflows/shelf_frame.py](../../../examples/real-world-workflows/shelf_frame.py)
 
 ### `PLAN_DIGEST_VERSION`
 
@@ -509,7 +509,7 @@ Bases: `_Node`
 
 Related: [`AxisPlacement`](#axisplacement), [`SourceAnnotation`](#sourceannotation)
 
-Documentation: [Geometry IR, compiler, executor, text instructions and generation workflows](../../../packages/shapein3d-sdk/README.md#geometry-compiler)
+Documentation: [Geometry IR, compiler, executor, text instructions and generation workflows](../../../packages/shapein3d-sdk/README.md#geometry-compiler); used in [examples/real-world-workflows/shelf_frame.py](../../../examples/real-world-workflows/shelf_frame.py)
 
 ### `PlacementMode`
 
@@ -530,7 +530,7 @@ Bases: `StrEnum`
 | `MIN` | `'min'` |
 | `MAX` | `'max'` |
 
-Documentation: [Geometry IR, compiler, executor, text instructions and generation workflows](../../../packages/shapein3d-sdk/README.md#geometry-compiler)
+Documentation: [Geometry IR, compiler, executor, text instructions and generation workflows](../../../packages/shapein3d-sdk/README.md#geometry-compiler); used in [examples/real-world-workflows/shelf_frame.py](../../../examples/real-world-workflows/shelf_frame.py)
 
 ### `PlanOutput`
 
@@ -702,7 +702,7 @@ Bases: `_Node`
 
 Related: [`SourceAnnotation`](#sourceannotation), [`Vector3D`](shapein3d.contracts.md#vector3d)
 
-Documentation: [Geometry IR, compiler, executor, text instructions and generation workflows](../../../packages/shapein3d-sdk/README.md#geometry-compiler)
+Documentation: [Geometry IR, compiler, executor, text instructions and generation workflows](../../../packages/shapein3d-sdk/README.md#geometry-compiler); used in [examples/real-world-workflows/shelf_frame.py](../../../examples/real-world-workflows/shelf_frame.py)
 
 ### `TubeNode`
 
@@ -771,4 +771,4 @@ Compile a geometry document into an execution plan. See the module documentation
 
 Related: [`CompilationResult`](#compilationresult), [`CompilerLimits`](#compilerlimits)
 
-Documentation: [Geometry IR, compiler, executor, text instructions and generation workflows](../../../packages/shapein3d-sdk/README.md#geometry-compiler); used in [error-handling.md](../../../docs/sdk/guides/error-handling.md)
+Documentation: [Geometry IR, compiler, executor, text instructions and generation workflows](../../../packages/shapein3d-sdk/README.md#geometry-compiler); used in [error-handling.md](../../../docs/sdk/guides/error-handling.md), [examples/real-world-workflows/shelf_frame.py](../../../examples/real-world-workflows/shelf_frame.py)

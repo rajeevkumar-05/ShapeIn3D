@@ -127,7 +127,7 @@ Members:
 
 Related: [`KernelInfo`](#kernelinfo), [`Mesh3D`](#mesh3d), [`MeshTransformRequest`](#meshtransformrequest)
 
-Documentation: [Transformations: vectors, transforms and moving meshes](../guides/transformations.md); used in [assemblies.md](../../../docs/sdk/guides/assemblies.md), [exporting.md](../../../docs/sdk/guides/exporting.md), [transformations.md](../../../docs/sdk/guides/transformations.md), [verification.md](../../../docs/sdk/guides/verification.md), [examples/exporting/export_formats.py](../../../examples/exporting/export_formats.py), [examples/quickstart/quickstart.py](../../../examples/quickstart/quickstart.py), [examples/transformations/transform_parts.py](../../../examples/transformations/transform_parts.py)
+Documentation: [Transformations: vectors, transforms and moving meshes](../guides/transformations.md); used in [assemblies.md](../../../docs/sdk/guides/assemblies.md), [exporting.md](../../../docs/sdk/guides/exporting.md), [transformations.md](../../../docs/sdk/guides/transformations.md), [verification.md](../../../docs/sdk/guides/verification.md), [examples/exporting/export_formats.py](../../../examples/exporting/export_formats.py), [examples/quickstart/quickstart.py](../../../examples/quickstart/quickstart.py), [examples/real-world-workflows/_workflow_tools.py](../../../examples/real-world-workflows/_workflow_tools.py), [examples/transformations/transform_parts.py](../../../examples/transformations/transform_parts.py)
 
 ### `DistanceAnalysis`
 
@@ -460,7 +460,7 @@ Bases: `StrEnum`
 | `CONTAINED` | `'contained'` |
 | `INDETERMINATE` | `'indeterminate'` |
 
-Documentation: [Assemblies: composition and interference](../guides/assemblies.md); used in [assemblies.md](../../../docs/sdk/guides/assemblies.md)
+Documentation: [Assemblies: composition and interference](../guides/assemblies.md); used in [assemblies.md](../../../docs/sdk/guides/assemblies.md), [examples/real-world-workflows/electronics_mounting.py](../../../examples/real-world-workflows/electronics_mounting.py), [examples/real-world-workflows/panel_enclosure.py](../../../examples/real-world-workflows/panel_enclosure.py), [examples/real-world-workflows/shelf_frame.py](../../../examples/real-world-workflows/shelf_frame.py)
 
 ### `InterferenceLimits`
 
@@ -652,7 +652,7 @@ Members:
 
 Related: [`BoundingBox3D`](shapein3d.contracts.md#boundingbox3d), [`GeometryMetadata`](shapein3d.contracts.md#geometrymetadata), [`GeometryRef`](shapein3d.contracts.md#geometryref), [`LengthUnit`](shapein3d.contracts.md#lengthunit), [`Vector3D`](shapein3d.contracts.md#vector3d), [`TriangleFace`](#triangleface)
 
-Documentation: [Geometry: primitives, meshes, units and measurement](../guides/geometry.md); used in [geometry.md](../../../docs/sdk/guides/geometry.md), [verification.md](../../../docs/sdk/guides/verification.md), [examples/assembly-clearance/verify_clearance.py](../../../examples/assembly-clearance/verify_clearance.py), [examples/geometry-basics/create_and_measure.py](../../../examples/geometry-basics/create_and_measure.py), [examples/transformations/transform_parts.py](../../../examples/transformations/transform_parts.py)
+Documentation: [Geometry: primitives, meshes, units and measurement](../guides/geometry.md); used in [geometry.md](../../../docs/sdk/guides/geometry.md), [verification.md](../../../docs/sdk/guides/verification.md), [examples/assembly-clearance/verify_clearance.py](../../../examples/assembly-clearance/verify_clearance.py), [examples/geometry-basics/create_and_measure.py](../../../examples/geometry-basics/create_and_measure.py), [examples/real-world-workflows/_workflow_tools.py](../../../examples/real-world-workflows/_workflow_tools.py), [examples/real-world-workflows/electronics_mounting.py](../../../examples/real-world-workflows/electronics_mounting.py), [examples/real-world-workflows/panel_enclosure.py](../../../examples/real-world-workflows/panel_enclosure.py), [examples/real-world-workflows/shelf_frame.py](../../../examples/real-world-workflows/shelf_frame.py), [examples/transformations/transform_parts.py](../../../examples/transformations/transform_parts.py)
 
 ### `MeshBooleanKernel`
 
@@ -718,7 +718,7 @@ Bases: `StrEnum`
 
 Also exported as: `shapein3d.geometry.formats.MeshFileFormat`
 
-Documentation: [Import and export of mesh files](../guides/exporting.md); used in [error-handling.md](../../../docs/sdk/guides/error-handling.md), [exporting.md](../../../docs/sdk/guides/exporting.md), [examples/exporting/export_formats.py](../../../examples/exporting/export_formats.py)
+Documentation: [Import and export of mesh files](../guides/exporting.md); used in [error-handling.md](../../../docs/sdk/guides/error-handling.md), [exporting.md](../../../docs/sdk/guides/exporting.md), [examples/exporting/export_formats.py](../../../examples/exporting/export_formats.py), [examples/real-world-workflows/_workflow_tools.py](../../../examples/real-world-workflows/_workflow_tools.py)
 
 ### `MeshIssue`
 
@@ -803,7 +803,7 @@ Related: [`MeshReadErrorCode`](#meshreaderrorcode)
 
 Also exported as: `shapein3d.geometry.formats.MeshReadError`
 
-Documentation: [Exceptions and error codes](../guides/error-handling.md); used in [error-handling.md](../../../docs/sdk/guides/error-handling.md)
+Documentation: [Exceptions and error codes](../guides/error-handling.md); used in [error-handling.md](../../../docs/sdk/guides/error-handling.md), [examples/real-world-workflows/_workflow_tools.py](../../../examples/real-world-workflows/_workflow_tools.py)
 
 ### `MeshReadErrorCode`
 
@@ -1203,7 +1203,7 @@ Bases: [`ContractModel`](shapein3d.contracts.md#contractmodel)
 
 Related: [`Transform3D`](shapein3d.contracts.md#transform3d), [`Mesh3D`](#mesh3d)
 
-Documentation: [Transformations: vectors, transforms and moving meshes](../guides/transformations.md); used in [assemblies.md](../../../docs/sdk/guides/assemblies.md), [exporting.md](../../../docs/sdk/guides/exporting.md), [transformations.md](../../../docs/sdk/guides/transformations.md), [verification.md](../../../docs/sdk/guides/verification.md), [examples/exporting/export_formats.py](../../../examples/exporting/export_formats.py), [examples/quickstart/quickstart.py](../../../examples/quickstart/quickstart.py), [examples/transformations/transform_parts.py](../../../examples/transformations/transform_parts.py)
+Documentation: [Transformations: vectors, transforms and moving meshes](../guides/transformations.md); used in [assemblies.md](../../../docs/sdk/guides/assemblies.md), [exporting.md](../../../docs/sdk/guides/exporting.md), [transformations.md](../../../docs/sdk/guides/transformations.md), [verification.md](../../../docs/sdk/guides/verification.md), [examples/exporting/export_formats.py](../../../examples/exporting/export_formats.py), [examples/quickstart/quickstart.py](../../../examples/quickstart/quickstart.py), [examples/real-world-workflows/_workflow_tools.py](../../../examples/real-world-workflows/_workflow_tools.py), [examples/transformations/transform_parts.py](../../../examples/transformations/transform_parts.py)
 
 ### `MeshValidationReport`
 
@@ -1849,7 +1849,7 @@ The resolution at which curved primitives are approximated by triangles.
 
 Bases: [`ContractModel`](shapein3d.contracts.md#contractmodel)
 
-Documentation: [Geometry: primitives, meshes, units and measurement](../guides/geometry.md); used in [geometry.md](../../../docs/sdk/guides/geometry.md), [examples/geometry-basics/create_and_measure.py](../../../examples/geometry-basics/create_and_measure.py)
+Documentation: [Geometry: primitives, meshes, units and measurement](../guides/geometry.md); used in [geometry.md](../../../docs/sdk/guides/geometry.md), [examples/geometry-basics/create_and_measure.py](../../../examples/geometry-basics/create_and_measure.py), [examples/real-world-workflows/_workflow_tools.py](../../../examples/real-world-workflows/_workflow_tools.py)
 
 ### `TolerancePolicy`
 
@@ -2104,7 +2104,7 @@ same number of vertices and faces.
 
 Related: [`Mesh3D`](#mesh3d), [`MeshTransformKernel`](#meshtransformkernel), [`MeshTransformRequest`](#meshtransformrequest)
 
-Documentation: [Transformations: vectors, transforms and moving meshes](../guides/transformations.md); used in [assemblies.md](../../../docs/sdk/guides/assemblies.md), [exporting.md](../../../docs/sdk/guides/exporting.md), [transformations.md](../../../docs/sdk/guides/transformations.md), [verification.md](../../../docs/sdk/guides/verification.md), [examples/exporting/export_formats.py](../../../examples/exporting/export_formats.py), [examples/quickstart/quickstart.py](../../../examples/quickstart/quickstart.py), [examples/transformations/transform_parts.py](../../../examples/transformations/transform_parts.py)
+Documentation: [Transformations: vectors, transforms and moving meshes](../guides/transformations.md); used in [assemblies.md](../../../docs/sdk/guides/assemblies.md), [exporting.md](../../../docs/sdk/guides/exporting.md), [transformations.md](../../../docs/sdk/guides/transformations.md), [verification.md](../../../docs/sdk/guides/verification.md), [examples/exporting/export_formats.py](../../../examples/exporting/export_formats.py), [examples/quickstart/quickstart.py](../../../examples/quickstart/quickstart.py), [examples/real-world-workflows/_workflow_tools.py](../../../examples/real-world-workflows/_workflow_tools.py), [examples/transformations/transform_parts.py](../../../examples/transformations/transform_parts.py)
 
 ### `assess_mesh_repair`
 
@@ -2424,7 +2424,7 @@ mesh must have the same unit; units are never converted (use ``convert_mesh_unit
 
 Related: [`Mesh3D`](#mesh3d)
 
-Documentation: [Geometry: primitives, meshes, units and measurement](../guides/geometry.md); used in [exporting.md](../../../docs/sdk/guides/exporting.md), [geometry.md](../../../docs/sdk/guides/geometry.md), [examples/exporting/export_formats.py](../../../examples/exporting/export_formats.py), [examples/spatial-composition/compose_assembly.py](../../../examples/spatial-composition/compose_assembly.py)
+Documentation: [Geometry: primitives, meshes, units and measurement](../guides/geometry.md); used in [exporting.md](../../../docs/sdk/guides/exporting.md), [geometry.md](../../../docs/sdk/guides/geometry.md), [examples/exporting/export_formats.py](../../../examples/exporting/export_formats.py), [examples/real-world-workflows/panel_enclosure.py](../../../examples/real-world-workflows/panel_enclosure.py), [examples/spatial-composition/compose_assembly.py](../../../examples/spatial-composition/compose_assembly.py)
 
 ### `mesh_digest`
 
@@ -2565,7 +2565,7 @@ Related: [`LengthUnit`](shapein3d.contracts.md#lengthunit), [`Mesh3D`](#mesh3d),
 
 Also exported as: `shapein3d.geometry.formats.read_mesh`
 
-Documentation: [Import and export of mesh files](../guides/exporting.md); used in [error-handling.md](../../../docs/sdk/guides/error-handling.md), [exporting.md](../../../docs/sdk/guides/exporting.md), [examples/exporting/export_formats.py](../../../examples/exporting/export_formats.py)
+Documentation: [Import and export of mesh files](../guides/exporting.md); used in [error-handling.md](../../../docs/sdk/guides/error-handling.md), [exporting.md](../../../docs/sdk/guides/exporting.md), [examples/exporting/export_formats.py](../../../examples/exporting/export_formats.py), [examples/real-world-workflows/_workflow_tools.py](../../../examples/real-world-workflows/_workflow_tools.py)
 
 ### `read_obj`
 
@@ -2739,7 +2739,7 @@ A closed box spanning ``[-size/2, size/2]`` on each axis, in ``unit``.
 
 Related: [`LengthUnit`](shapein3d.contracts.md#lengthunit), [`Mesh3D`](#mesh3d)
 
-Documentation: [Geometry: primitives, meshes, units and measurement](../guides/geometry.md); used in [assemblies.md](../../../docs/sdk/guides/assemblies.md), [error-handling.md](../../../docs/sdk/guides/error-handling.md), [exporting.md](../../../docs/sdk/guides/exporting.md), [geometry.md](../../../docs/sdk/guides/geometry.md), [transformations.md](../../../docs/sdk/guides/transformations.md), [verification.md](../../../docs/sdk/guides/verification.md), [examples/assembly-clearance/verify_clearance.py](../../../examples/assembly-clearance/verify_clearance.py), [examples/exporting/export_formats.py](../../../examples/exporting/export_formats.py), [examples/geometry-basics/create_and_measure.py](../../../examples/geometry-basics/create_and_measure.py), [examples/quickstart/quickstart.py](../../../examples/quickstart/quickstart.py), [examples/transformations/transform_parts.py](../../../examples/transformations/transform_parts.py)
+Documentation: [Geometry: primitives, meshes, units and measurement](../guides/geometry.md); used in [assemblies.md](../../../docs/sdk/guides/assemblies.md), [error-handling.md](../../../docs/sdk/guides/error-handling.md), [exporting.md](../../../docs/sdk/guides/exporting.md), [geometry.md](../../../docs/sdk/guides/geometry.md), [transformations.md](../../../docs/sdk/guides/transformations.md), [verification.md](../../../docs/sdk/guides/verification.md), [examples/assembly-clearance/verify_clearance.py](../../../examples/assembly-clearance/verify_clearance.py), [examples/exporting/export_formats.py](../../../examples/exporting/export_formats.py), [examples/geometry-basics/create_and_measure.py](../../../examples/geometry-basics/create_and_measure.py), [examples/quickstart/quickstart.py](../../../examples/quickstart/quickstart.py), [examples/real-world-workflows/_workflow_tools.py](../../../examples/real-world-workflows/_workflow_tools.py), [examples/transformations/transform_parts.py](../../../examples/transformations/transform_parts.py)
 
 ### `tessellate_cone`
 
@@ -2789,7 +2789,7 @@ A closed cylinder along Z spanning ``[-height/2, height/2]``, inscribed, in ``un
 
 Related: [`LengthUnit`](shapein3d.contracts.md#lengthunit), [`Mesh3D`](#mesh3d), [`TessellationSettings`](#tessellationsettings)
 
-Documentation: [Geometry: primitives, meshes, units and measurement](../guides/geometry.md); used in [exporting.md](../../../docs/sdk/guides/exporting.md), [geometry.md](../../../docs/sdk/guides/geometry.md), [examples/geometry-basics/create_and_measure.py](../../../examples/geometry-basics/create_and_measure.py), [examples/quickstart/quickstart.py](../../../examples/quickstart/quickstart.py), [examples/transformations/transform_parts.py](../../../examples/transformations/transform_parts.py)
+Documentation: [Geometry: primitives, meshes, units and measurement](../guides/geometry.md); used in [exporting.md](../../../docs/sdk/guides/exporting.md), [geometry.md](../../../docs/sdk/guides/geometry.md), [examples/geometry-basics/create_and_measure.py](../../../examples/geometry-basics/create_and_measure.py), [examples/quickstart/quickstart.py](../../../examples/quickstart/quickstart.py), [examples/real-world-workflows/_workflow_tools.py](../../../examples/real-world-workflows/_workflow_tools.py), [examples/transformations/transform_parts.py](../../../examples/transformations/transform_parts.py)
 
 ### `tessellate_sphere`
 
@@ -2839,7 +2839,7 @@ A closed hollow cylinder along Z spanning ``[-height/2, height/2]``, in ``unit``
 
 Related: [`LengthUnit`](shapein3d.contracts.md#lengthunit), [`Mesh3D`](#mesh3d), [`TessellationSettings`](#tessellationsettings)
 
-Documentation: [Geometry: primitives, meshes, units and measurement](../guides/geometry.md); used in [geometry.md](../../../docs/sdk/guides/geometry.md), [examples/geometry-basics/create_and_measure.py](../../../examples/geometry-basics/create_and_measure.py)
+Documentation: [Geometry: primitives, meshes, units and measurement](../guides/geometry.md); used in [geometry.md](../../../docs/sdk/guides/geometry.md), [examples/geometry-basics/create_and_measure.py](../../../examples/geometry-basics/create_and_measure.py), [examples/real-world-workflows/_workflow_tools.py](../../../examples/real-world-workflows/_workflow_tools.py)
 
 ### `tube_size`
 
@@ -2867,7 +2867,7 @@ The exact number by which a length in ``source`` is multiplied to give the lengt
 
 Related: [`LengthUnit`](shapein3d.contracts.md#lengthunit)
 
-Documentation: [Geometry: primitives, meshes, units and measurement](../guides/geometry.md); used in [geometry.md](../../../docs/sdk/guides/geometry.md), [examples/geometry-basics/create_and_measure.py](../../../examples/geometry-basics/create_and_measure.py)
+Documentation: [Geometry: primitives, meshes, units and measurement](../guides/geometry.md); used in [geometry.md](../../../docs/sdk/guides/geometry.md), [examples/geometry-basics/create_and_measure.py](../../../examples/geometry-basics/create_and_measure.py), [examples/real-world-workflows/_workflow_tools.py](../../../examples/real-world-workflows/_workflow_tools.py)
 
 ### `validate_against_metadata`
 
@@ -2929,4 +2929,4 @@ Whether ``a`` and ``b`` agree within ``relative`` of the larger magnitude or wit
 Symmetric. Both tolerances must be finite and not negative, and both values finite;
 anything else is a ``ValueError``, so a NaN never compares as close.
 
-Documentation: [Verification: integrity, dimensions and clearance](../guides/verification.md)
+Documentation: [Verification: integrity, dimensions and clearance](../guides/verification.md); used in [examples/real-world-workflows/electronics_mounting.py](../../../examples/real-world-workflows/electronics_mounting.py)
