@@ -2,6 +2,30 @@
 
 Statuses: Not started, In progress, Implemented, Testing, Verified, Blocked.
 
+## Current status (19 November 2026, `main` at caaddaf)
+
+PRs #20 to #28 are merged and no pull request is open. M014-T02 to M019 are delivered:
+
+| Milestone | PR | Merge commit | Verified CI run (PR head) | Post-merge run | Platforms in CI | Status |
+|---|---|---|---|---|---|---|
+| M014-T02 assembly clearance | #23 | 377efc2 | 44511619807 on c3d9b57, 10/10 | 44512994622, 10/10 | Ubuntu, Windows | Merged |
+| M015 deterministic curved geometry | #24 | 1a18b60 | 44527840359 on 8396b7b, 10/10 | 44530788926, 10/10 | Ubuntu, Windows | Merged |
+| M016 macOS platform verification | #25 | 2c1174e (squash) | 44537218242 on 53d0ba2, 13/13 | 44602605932, 13/13 | Ubuntu, Windows, macOS arm64 | Merged |
+| M017 release readiness | #26 | f45fa23 | 44608715193 on 3374c7b, 13/13 | 44609514811, 13/13 | Ubuntu, Windows, macOS arm64 | Merged |
+| M018 API documentation and onboarding | #27 | 386fda2 | 44612460138 on b223914, 13/13 | 44613396966, 13/13 | Ubuntu, Windows, macOS arm64 | Merged |
+| M019 real-world modelling workflows | #28 | caaddaf | 44617185989 on 588a23f, 13/13 | 44618254543, 13/13 | Ubuntu, Windows, macOS arm64 | Merged |
+
+From M016 on, every run includes macOS tests (base, full), macOS distribution and the Ubuntu, Windows and macOS
+determinism comparison. GitHub records no submitted review or inline review comment on PRs #23 to #28; the merges and
+runs are evidence of delivery and passing checks, not of a separate formal review (review decisions for #23 are in
+ADR-006 "Review disposition").
+
+Implemented is not released. Still open, and not to be marked done without evidence: a public PyPI release and a
+release tag; choosing and adding a licence (`LICENSE` is empty), the authors and the PyPI name (owner decisions,
+[RELEASING.md](RELEASING.md)); free-form design interpretation and multi-view reconstruction (M012B, M012B-T02,
+blocked on owner decisions); STEP export (M011B, blocked); the optional provider adapter (M012A, unpushed, no live
+evidence). See [Known limitations and blocked items](#known-limitations-and-blocked-items).
+
 ## Baseline
 
 Recorded by the Kiro Web session that wrote FEAT-001 to FEAT-007, in its Linux environment. The independent re-run on Windows is in [Integration verification](#integration-verification-prs-11-to-17).
@@ -53,7 +77,7 @@ Recorded by the Kiro Web session that wrote FEAT-001 to FEAT-007, in its Linux e
 | M016 | feat/m016-macos-platform-verification | macOS platform verification: macOS (Apple Silicon) test, determinism and distribution jobs in CI | Merged (PR #25, squash commit 2c1174e; all 13 CI jobs, including macOS, passed on 53d0ba2 in run 44537218242) |
 | M017 | feat/m017-sdk-release-readiness | SDK release readiness and developer experience: single version source, metadata, public API inventory and policy, tested Quickstart, installed-package and sdist verification, release process | Merged (PR #26, merge commit f45fa23; all 13 CI jobs passed on 3374c7b in run 44608715193) |
 | M018 | feat/m018-api-docs-onboarding | Public API documentation and developer onboarding: generated per-package API reference, six task guides with executed code, three new examples, documentation checks, onboarding links | Merged (PR #27, merge commit 386fda2; all 13 CI jobs passed on b223914 in run 44612460138) |
-| M019 | feat/m019-real-world-workflows (integrated with `main` at 386fda2) | Real-world modelling workflows: electronics mounting, panel enclosure and shelf frame, end to end with deliberate errors, independent export validation, integration tests, drawings and a performance baseline | Implemented and verified locally; PR and CI pending (see the M019 section) |
+| M019 | feat/m019-real-world-workflows | Real-world modelling workflows: electronics mounting, panel enclosure and shelf frame, end to end with deliberate errors, independent export validation, integration tests, drawings and a performance baseline | Merged (PR #28, merge commit caaddaf; all 13 CI jobs, on Ubuntu, Windows and macOS, passed on 588a23f in run 44617185989) |
 
 ## Distribution verification (FEAT-007)
 
@@ -160,11 +184,11 @@ None were needed. The seven PRs merged without conflicts, and no code or test wa
 - The SDK ships no storage implementation; applications own storage. The API, command-line packages and the two applications are outside the SDK scope.
 - GLB exports keep the Z-up frame (`axes_converted` is false in the file's extras).
 - `GenerationResult.model_dump_json()` fails when an export holds bytes that are not valid UTF-8 (binary STL, binary PLY, GLB). Use `model_dump()`.
-- Curved coordinates and rotations used the platform's `math.sin`/`math.cos` up to M014-T02, and CI showed 8 of 11 curved determinism entries differing between Ubuntu and Windows (run 44512994622). M015 (merged, 1a18b60) replaced them with correctly rounded integer arithmetic; Ubuntu and Windows now agree on every curved entry. macOS is compared from M016 on.
+- Curved coordinates and rotations used the platform's `math.sin`/`math.cos` up to M014-T02, and CI showed 8 of 11 curved determinism entries differing between Ubuntu and Windows (run 44512994622). M015 (merged, 1a18b60) replaced them with correctly rounded integer arithmetic; Ubuntu and Windows now agree on every curved entry, and macOS agrees too (M016 run 44537218242 and every later run, which compare all three).
 - When one of several export sinks fails, the earlier sinks have already received their bytes. The result reports which outputs were written; delivery is not atomic.
 - `shapein3d.geometry` and `shapein3d.geometry.simplification` both export `mesh_digest`, `measure_mesh` and `MeshMeasurements`, and these are different objects with different results (see the README section "Mesh simplification").
-- The `geometry-mesh` and `images` extras were verified on Windows x64 (ADR-001) and Linux x86_64 (this document), Python 3.12 only.
-- CI, Ruff and strict mypy were added by M013 (below). Their GitHub Actions results are not recorded yet, and mypy runs against a baseline of 33 errors in older modules.
+- The `geometry-mesh` and `images` extras were verified on Windows x64 (ADR-001) and Linux x86_64 (this document), and run in CI on Ubuntu x64, Windows x64 and macOS arm64 (the macOS `full` job, from M016), Python 3.12 only.
+- CI, Ruff and strict mypy were added by M013 (below). GitHub Actions results are recorded per milestone from PR #20 on (the table above); mypy runs against a baseline of 33 errors in older modules.
 - The SDK is synchronous and performs no file or network access except through application-supplied readers and sinks.
 - Not released: no PyPI package or tag; the `LICENSE` file is empty and no licence has been chosen (release blockers in [RELEASING.md](RELEASING.md)).
 
@@ -243,7 +267,7 @@ Limitations: exact on stored (possibly rounded) coordinates with no tolerance; v
 
 ## M014-T02: Assembly clearance verification
 
-Branch `feat/m014-t02-assembly-clearance`, based on `main` at 1049ce2 (PR #22 merged). Decision: [ADR-006](../architecture/ADR-006-assembly-clearance-verification.md) (accepted, implemented). Kiro specification: `.kiro/specs/m014-t02-assembly-clearance/` (revision 3; tasks 1-7 ticked with evidence; task 8 open until owner review). Pull request: [#23](https://github.com/rajeevkumar-05/ShapeIn3D/pull/23). Status: **Merged** (PR #23, merge commit 377efc2; post-merge CI run 44512994622, all 10 jobs passed). The task 8 evidence below was recorded before the merge.
+Branch `feat/m014-t02-assembly-clearance`, based on `main` at 1049ce2 (PR #22 merged). Decision: [ADR-006](../architecture/ADR-006-assembly-clearance-verification.md) (accepted, implemented). Kiro specification: `.kiro/specs/m014-t02-assembly-clearance/` (revision 3; tasks 1-8 complete). Pull request: [#23](https://github.com/rajeevkumar-05/ShapeIn3D/pull/23). Status: **Merged** (PR #23, merge commit 377efc2; CI run 44511619807 on the final PR head c3d9b57 and post-merge run 44512994622, each 10 of 10 jobs passed). GitHub records no submitted review on PR #23; the review decisions are in ADR-006 "Review disposition".
 
 | Area | Implementation | Status |
 |---|---|---|
@@ -254,7 +278,7 @@ Branch `feat/m014-t02-assembly-clearance`, based on `main` at 1049ce2 (PR #22 me
 | Workflow (task 5) | `assembly_clearance_failed` between `assembly_interference_failed` and `assembly_verification_incomplete`; export blocked by default, report-only kept | Tested |
 | Determinism and offline (task 6) | `clearance.report` (a6d09e2b...a77a) and `clearance.summary` pinned; `interference.report` unchanged; clearance workload in the offline test | Verified on Windows (base and full identical) and in CI run 44436866327 (Ubuntu and Windows, cross-platform comparison passed) |
 | Documentation and example (task 7) | SDK README "Assembly clearance" (tested example), root README, SDK-ARCHITECTURE, ADR-006 accepted, `examples/assembly-clearance/verify_clearance.py` | Example runs with no extra; tested |
-| Quality gates (task 8) | Full suite in three configurations, Ruff, type baseline, compileall, wheel installs | Local results in the PR description; GitHub Actions run 44436866327 on a9388b9: all 10 jobs passed (tests on Ubuntu and Windows in three configurations, distribution on both, lint and type check, cross-platform determinism). Owner review pending |
+| Quality gates (task 8) | Full suite in three configurations, Ruff, type baseline, compileall, wheel installs | Local results in the PR description; GitHub Actions run 44436866327 on a9388b9: all 10 jobs passed (tests on Ubuntu and Windows in three configurations, distribution on both, lint and type check, cross-platform determinism); final PR head c3d9b57: run 44511619807, 10 of 10; merged as 377efc2 (post-merge run 44512994622, 10 of 10) |
 
 Benchmarks (Windows x64 only, Python 3.12, default limits, all complete; not compared across platforms because the sphere and cylinder use the C library's sin and cos; cross-platform determinism is verified by the CI determinism tests on exact box geometry, and the plate and cylinder fixtures also run as automated tests on Ubuntu and Windows): spheres 9,800 x 9,800 faces 1 mm apart: 318 node pairs, 180 exact tests; plates 7,200 x 7,200: 21,215 node pairs, 9 exact tests; cylinders 1,024 x 1,024: 4,508 node pairs, 16 exact tests.
 
@@ -263,7 +287,7 @@ Limitations: distances of stored (tessellated, possibly rounded) coordinates; no
 
 ## M015: Platform-independent curved geometry
 
-Branch `feat/m015-deterministic-curved-geometry`, based on `main` at 377efc2 (PR #23 merged). Decision: [ADR-007](../architecture/ADR-007-deterministic-trigonometry.md). Kiro specification: `.kiro/specs/m015-deterministic-curved-geometry/`. Pull request: [#24](https://github.com/rajeevkumar-05/ShapeIn3D/pull/24). Status: **Merged** (merge commit 1a18b60; post-merge CI run 44530788926, all 10 jobs passed).
+Branch `feat/m015-deterministic-curved-geometry`, based on `main` at 377efc2 (PR #23 merged). Decision: [ADR-007](../architecture/ADR-007-deterministic-trigonometry.md). Kiro specification: `.kiro/specs/m015-deterministic-curved-geometry/`. Pull request: [#24](https://github.com/rajeevkumar-05/ShapeIn3D/pull/24). Status: **Merged** (merge commit 1a18b60; CI run 44527840359 on the final PR head 8396b7b and post-merge run 44530788926, each 10 of 10 jobs passed). From M016 on, macOS is compared as well, and agrees on every curved entry.
 
 Why this milestone: the SDK's determinism report in CI (post-merge run 44512994622 of PR #23) showed Ubuntu and Windows agreeing on all 24 exact entries and disagreeing on 8 of the 11 curved ones, because `math.sin` and `math.cos` come from the platform's C library. Every curved primitive and rotation, and everything built from them (exports, measurements, placement bounds, interference, clearance), was therefore reproducible on one platform only. M012A (an optional provider adapter) unlocks nothing else and needs live AWS evidence; M012B and M011B are blocked on owner decisions; applications would be built on the caveat. Removing it is a core correctness fix that unblocks pinned curved digests, reproducible plans across machines and cross-platform comparison of curved benchmarks.
 
@@ -271,7 +295,7 @@ Why this milestone: the SDK's determinism report in CI (post-merge run 445129946
 |---|---|---|
 | Trigonometry | `contracts/_trig.py`: `sin_cos(x)` correctly rounded in integers (Machin pi, reduction by pi/2, fixed-point Taylor series, Ziv's rounding test, precision cap) | Tested against an independent `decimal` reference (Gauss-Legendre pi) on tessellation, random, rotation, near-pi/2, huge and tiny arguments |
 | Geometry | `tessellate_sphere`, `tessellate_cylinder`, `tessellate_cone`, `tessellate_tube` and `Transform3D.from_axis_angle` use it; angles and float expressions unchanged | Bit-exact coordinates and matrices against reference values; no `math.sin`/`math.cos` call |
-| Determinism | 11 curved entries moved from `libm` to the pinned `exact` group; existing pins unchanged; `libm` kept, empty | Verified locally and in CI run 44524730613 (Ubuntu and Windows identical) |
+| Determinism | 11 curved entries moved from `libm` to the pinned `exact` group; existing pins unchanged; `libm` kept, empty | Verified locally and in CI runs 44524730613, 44527840359 and 44530788926 (Ubuntu and Windows identical); macOS identical from M016 (run 44537218242) |
 
 Dependencies and sequencing: depends on nothing unmerged. It precedes any milestone that pins or compares curved results across machines (asset versioning of curved parts, cross-platform benchmark comparison, applications).
 
@@ -333,8 +357,11 @@ guide; 32 are reference-only. All 409 inventoried names have a reference entry a
 ## M019: Real-world modelling workflows
 
 Branch `feat/m019-real-world-workflows`, created on M018's commit 4cbee9d and integrated by a merge commit with `main` at
-386fda2 (M016, M017 and M018 merged). Kiro specification: `.kiro/specs/m019-real-world-workflows/`. Status: **Implemented and verified locally;
-PR and CI pending.** Examples, tests, a benchmark and documentation only; no SDK source change.
+386fda2 (M016, M017 and M018 merged). Kiro specification: `.kiro/specs/m019-real-world-workflows/`. Pull request:
+[#28](https://github.com/rajeevkumar-05/ShapeIn3D/pull/28). Status: **Merged** (merge commit caaddaf on 19 November
+2026; CI run 44617185989 on the final PR head 588a23f and post-merge run 44618254543, each 13 of 13 jobs passed on
+Ubuntu, Windows and macOS, including the three-platform determinism comparison). Examples, tests, a benchmark and
+documentation only; no SDK source change.
 
 | Workflow | Geometry operations | Verification demonstrated | Deliberate error detected | Export formats validated |
 |---|---|---|---|---|
@@ -348,8 +375,8 @@ plan digests and regenerated drawings. Results and the performance baseline are 
 [docs/sdk/REAL_WORLD_WORKFLOWS.md](../sdk/REAL_WORLD_WORKFLOWS.md); the validation record is in the M019 specification.
 
 Limitations: no Booleans in the base workflows (no holes, cut-outs or hollow sections); geometric fit only (no
-tolerance stack-up, loads or manufacturability); digests pinned on Windows and expected, not yet shown, to match on
-Ubuntu in CI; drawings are outlines, not renderings.
+tolerance stack-up, loads or manufacturability); the pinned digests are verified on Ubuntu x64, Windows x64 and macOS
+arm64 with Python 3.12 only (the 20 workflow tests run in every CI test job); drawings are outlines, not renderings.
 ## Commit log
 
 Stacked branches, each created from the tip of the previous one. Listed with `git log --oneline <previous>..<branch>`.

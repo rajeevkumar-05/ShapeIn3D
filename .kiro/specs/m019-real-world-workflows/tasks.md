@@ -1,10 +1,12 @@
 # Implementation Plan
 
-Status: **tasks 1-7 implemented and verified locally; task 8 (PR, CI, review) open.** Not merged. Integrated with `main` at
-386fda2 (M016, M017 and M018 merged).
+Status: **tasks 1-8 complete; merged and verified on three platforms.** PR #28 was merged into `main` on 19 November
+2026 as caaddaf (final PR head 588a23f, which integrated `main` at 386fda2 after M016, M017 and M018 merged); CI run
+44617185989 passed all 13 jobs on Ubuntu, Windows and macOS, including the three-platform determinism comparison.
 
-- [x] 1. Repository state: `main` at 1a18b60; M016 PR #25 open; M017 (de3f55d) and M018 (4cbee9d) pushed, no PR.
-  Branch created from `origin/feat/m018-api-docs-onboarding`.
+- [x] 1. Repository state when the branch was created (historical): `main` at 1a18b60; M016 PR #25 open; M017
+  (de3f55d) and M018 (4cbee9d) pushed, no PR yet. Branch created from `origin/feat/m018-api-docs-onboarding`. All
+  three were merged later: M016 as PR #25 (2c1174e), M017 as PR #26 (f45fa23), M018 as PR #27 (386fda2).
 - [x] 2. Stray file: `tests/test_docs.py` at the repository root existed, was untracked (`git status` `??`, not
   in `git ls-files`), and contained the text of the error-handling guide (starts `# Handling errors`; SHA-256
   18BF29CD...9532). It was removed with `Remove-Item -LiteralPath` on that one path. The real
@@ -18,7 +20,22 @@ Status: **tasks 1-7 implemented and verified locally; task 8 (PR, CI, review) op
   from the root README, SDK README, `docs/sdk/README.md` and `docs/sdk/examples.md`; SDK-ARCHITECTURE.md (workflows
   outside the SDK), CI.md, roadmap; regenerated API reference ("used in" links).
 - [x] 7. Validation (below).
-- [ ] 8. Pull request (after M017 and M018, or including them), CI, review.
+- [x] 8. Pull request (after M017 and M018, or including them), CI, review.
+  - Integration: merge commit 588a23f brought `main` at 386fda2 into the branch; the PR diff was M019's 33 files.
+    Local (Windows x64, Python 3.12.10, on 588a23f): base 4,099 passed / 266 skipped, images 4,236 / 129, full
+    4,364 / 1 (every skip expected); distribution verification 10 passed; the six documentation, workflow, CI and
+    determinism test files 64 passed; the three scripts exit 0 with every expected line. Ubuntu 24.04 x86_64 (WSL2,
+    Python 3.12.3, base configuration): the workflow and determinism tests 32 passed, 2 skipped (engine-only), all
+    four pins matched, the 35 exact determinism entries were identical to Windows.
+  - Final PR head 588a23ff81188ef0d27e567221088d7d22b597d1: SDK CI run 44617185989 (`pull_request`), success, 13 of
+    13 jobs: tests on Ubuntu and Windows (base, images, full) and macOS (base, full), distribution on all three,
+    lint and type check, and `Cross-platform determinism (Ubuntu, Windows and macOS)`. The 20 workflow tests, with
+    the three pinned mesh digests and the plan digest, ran in every test job, so the pins hold on all three systems.
+  - Delivery: PR #28 merged; merge commit caaddafb022c2dd1580b8c008f0bbd62556d43ec. Post-merge run 44618254543
+    (`push`): success, 13 of 13 jobs.
+  - Review evidence: GitHub records no submitted review and no inline review comment on PR #28 (reviews and review-comments APIs,
+    checked when this record was reconciled). The merge and the CI run are evidence of delivery and of passing checks,
+    not of a separate formal review.
 
 ## Results
 
@@ -52,5 +69,6 @@ the three scripts exit 0; `git diff --check` clean.
 was up to five times, so the figures are orders of magnitude only.
 
 **Remaining limitations.** No holes, cut-outs or hollow sections (they need the optional Boolean engine); geometric
-fit only, no tolerance stack-up, loads, heat or manufacturability; digests pinned on Windows and expected but not yet
-shown to match on Ubuntu (CI); drawings are outlines from projected vertices, not renderings; GLB previews are Z-up.
+fit only, no tolerance stack-up, loads, heat or manufacturability; the digests are verified on Ubuntu x64, Windows x64
+and macOS arm64 with Python 3.12 only (CI run 44617185989); drawings are outlines from projected vertices, not
+renderings; GLB previews are Z-up.

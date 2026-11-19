@@ -1,6 +1,8 @@
 # Implementation Plan
 
-Status: **tasks 1-6 implemented and verified locally; task 7 (PR, CI, review) open.** Not merged. Stacked on M017.
+Status: **tasks 1-7 complete; merged.** PR #27 was merged into `main` on 19 November 2026 as 386fda2 (final PR head
+b223914, which integrated `main` at f45fa23 after M017 merged); CI run 44612460138 passed all 13 jobs. The coverage
+limits below still apply: every public name has a reference entry, not every name has a guide.
 
 - [x] 1. Generator: extend `scripts/public_api.py` (categories, canonical entries, signatures, descriptions, members,
   related names, usage, `GenerationError`, `--coverage`); generate `docs/sdk/PUBLIC_API.md` and 19 pages in
@@ -13,7 +15,18 @@ Status: **tasks 1-6 implemented and verified locally; task 7 (PR, CI, review) op
 - [x] 5. Onboarding: root README (Getting started, Repository structure, Documentation), SDK README (introduction,
   Quickstart "Next", a stale "no file format" claim in the module table corrected).
 - [x] 6. Tracking: roadmap (M018 row and section), RELEASING.md, CI.md, this specification.
-- [ ] 7. Delivery: pull request (after M017's, or including it), CI on every job, review.
+- [x] 7. Delivery: pull request (after M017's, or including it), CI on every job, review.
+  - Integration: merge commit b223914 brought `main` at f45fa23 (M016 and M017 merged) into the branch. Local
+    (Windows x64, Python 3.12.10, on b223914): base 4,079 passed / 266 skipped, images 4,216 / 129, full 4,344 / 1;
+    distribution verification 10 passed; documentation, Quickstart, public API, CI-workflow and determinism tests
+    44 passed; Ruff clean; no new type errors (33 baseline); compileall clean; `git diff --check` clean.
+  - Final PR head b22391404824620506a8fc096008d44edb5c2559: SDK CI run 44612460138 (`pull_request`), success, 13 of
+    13 jobs, on Ubuntu, Windows and macOS.
+  - Delivery: PR #27 merged; merge commit 386fda27a47cc708c669659101395982d1f7adf3. Post-merge run 44613396966
+    (`push`): success, 13 of 13 jobs.
+  - Review evidence: GitHub records no submitted review and no inline review comment on PR #27 (reviews and review-comments APIs,
+    checked when this record was reconciled). The merge and the CI run are evidence of delivery and of passing checks,
+    not of a separate formal review.
 
 ## Results
 
