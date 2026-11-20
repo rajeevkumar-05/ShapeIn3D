@@ -1,7 +1,7 @@
 # ADR-006: Exact assembly clearance verification
 
-- Status: **Accepted and implemented** (M014-T02, revision 3 decisions), on branch `feat/m014-t02-assembly-clearance`,
-  awaiting review and merge. The implementation follows the decisions below; the section "Implementation notes"
+- Status: **Accepted and implemented** (M014-T02, revision 3 decisions). Merged into `main` by PR #23 (merge commit
+  377efc2dd208f2525462bd610887da3085be2e43). The implementation follows the decisions below; the section "Implementation notes"
   records what implementation added or measured.
 - Date: 2026-11-18
 - Scope: `shapein3d.geometry` (new `distance` module), `shapein3d.verification` (new `clearance` module, additive
@@ -136,7 +136,10 @@ with bounds. Defaults stay provisional; the measured fixtures (see Implementatio
   4,508 node pairs and 16 exact tests (0.03 s). The provisional defaults are kept. These counts were measured on
   Windows only and are not a cross-platform contract (the sphere and cylinder use the C library's sin and cos);
   cross-platform determinism is verified by the CI determinism tests on exact box geometry, and the plate and
-  cylinder fixtures run as automated tests on Ubuntu and Windows (owner-approved clarification of requirement 10.3).
+  cylinder fixtures run as automated tests in CI (owner-approved clarification of requirement 10.3): at merge on Ubuntu
+  and Windows, and since M016 also on macOS Apple Silicon (arm64), all with Python 3.12 (for example run 44678121836
+  on `main`, 13 of 13 jobs, including the three-platform determinism comparison). The timings above remain Windows-only
+  measurements, not a cross-platform performance guarantee.
 
 ## Review disposition
 

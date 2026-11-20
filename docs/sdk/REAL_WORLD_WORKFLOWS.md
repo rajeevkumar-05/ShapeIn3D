@@ -251,7 +251,10 @@ assembled workflow (all parts merged) and the plan digest of workflow C, and reg
 compares them byte for byte with the committed files. Boxes and translations are exact; the round parts and the
 connector's rotation use the SDK's correctly rounded sine and cosine
 ([ADR-007](../architecture/ADR-007-deterministic-trigonometry.md)), so the digests are expected to be the same on every
-platform. They were pinned on Windows; CI runs the same tests on Ubuntu and Windows.
+platform. They were pinned on Windows. The 20 tests in `test_real_world_workflows.py` run in every CI test job, so the
+three mesh digests and the plan digest are checked on Ubuntu x64, Windows x64 and macOS arm64 (Python 3.12): M019's
+PR-head run 44617185989 and post-merge run 44618254543 each passed 13 of 13 jobs, and the pins matched on all three
+systems. The [performance baseline](#performance-baseline) is still one Windows machine's measurement.
 
 ## Visual assets
 
