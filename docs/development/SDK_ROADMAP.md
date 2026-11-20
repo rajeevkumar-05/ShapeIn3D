@@ -2,9 +2,10 @@
 
 Statuses: Not started, In progress, Implemented, Testing, Verified, Blocked.
 
-## Current status (19 November 2026, `main` at caaddaf)
+## Current status (20 November 2026, `main` at 346909c)
 
-PRs #20 to #28 are merged; no implementation PR for M014-T02 through M019 remains open. M014-T02 to M019 are delivered:
+PRs #20 to #29 are merged and no pull request is open. PR #29 was a documentation-only reconciliation, not an
+implementation milestone (see [below](#documentation-reconciliation-pr-29)). M014-T02 to M019 are delivered:
 
 | Milestone | PR | Merge commit | Verified CI run (PR head) | Post-merge run | Platforms in CI | Status |
 |---|---|---|---|---|---|---|
@@ -19,6 +20,16 @@ From M016 on, every run includes macOS tests (base, full), macOS distribution an
 determinism comparison. GitHub records no submitted review or inline review comment on PRs #23 to #28; the merges and
 runs are evidence of delivery and passing checks, not of a separate formal review (review decisions for #23 are in
 ADR-006 "Review disposition").
+
+### Documentation reconciliation (PR #29)
+
+[PR #29](https://github.com/rajeevkumar-05/ShapeIn3D/pull/29) ("docs: reconcile M014-M019 milestone delivery status
+and CI evidence") brought the M014-T02 to M019 task files and this roadmap in line with the GitHub history above.
+It changed Markdown only. Final PR head a1ff910a2bdc0d7aa75342343e4eaae76804b43d; merged on 20 November 2026 (India
+time) as merge commit 346909cb21f031af689bf9e7e51717003a994d3e. SDK CI run 44622967379 (`pull_request` on a1ff910)
+and post-merge run 44623193783 (`push` on 346909c) each passed 13 of 13 jobs: lint and type check; tests on Ubuntu
+and Windows (base, images, full) and macOS (base, full); distribution on Ubuntu, Windows and macOS; and the Ubuntu,
+Windows and macOS determinism comparison. GitHub records no submitted review on PR #29.
 
 Implemented is not released. Still open, and not to be marked done without evidence: a public PyPI release and a
 release tag; choosing and adding a licence (`LICENSE` is empty), the authors and the PyPI name (owner decisions,
