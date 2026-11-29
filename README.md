@@ -274,4 +274,4 @@ GitHub Actions runs the same checks on every pull request to `main`: lint and st
 
 ## License
 
-No license has been chosen yet. The `LICENSE` file in this repository is currently empty, so no permission to use, copy or distribute the code is granted until the owner adds one.
+ShapeIn3D is licensed under the Apache License, Version 2.0 (`Apache-2.0`). The full text is in [LICENSE](LICENSE) and the copyright notice is in [NOTICE](NOTICE). Third-party dependencies are covered by their own licenses.

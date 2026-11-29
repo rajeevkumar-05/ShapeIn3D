@@ -1,8 +1,8 @@
 """Package metadata and versioning (M017, docs/development/RELEASING.md).
 
 ``pyproject.toml`` is checked as data: one version source, accurate description, the Python requirement and
-classifiers, the base dependencies, the extras, the project URLs, and no licence claim while ``LICENSE`` is empty (the
-owner has not chosen a licence; see docs/LICENCE_PROVENANCE_AUDIT.md).
+classifiers, the base dependencies, the extras, the project URLs, and the Apache-2.0 licence, which must match the
+repository's ``LICENSE`` file.
 """
 
 import ast
@@ -79,13 +79,15 @@ class MetadataTests(unittest.TestCase):
         for url in urls.values():
             self.assertTrue(url.startswith("https://github.com/rajeevkumar-05/ShapeIn3D"), url)
 
-    def test_no_licence_is_claimed_while_none_is_chosen(self) -> None:
-        # The repository's LICENSE file is empty; the owner has not chosen a licence. Until that changes, the package
-        # must not declare one. When a licence is chosen, update LICENSE, pyproject.toml and this test together.
-        if (REPOSITORY / "LICENSE").read_text(encoding="utf-8").strip() == "":
-            self.assertNotIn("license", PROJECT)
-            self.assertNotIn("license-files", PROJECT)
-            self.assertFalse(any(c.startswith("License ::") for c in PROJECT["classifiers"]))
+    def test_the_licence_is_apache_2_0_as_in_the_licence_file(self) -> None:
+        # The repository's LICENSE file holds the Apache License 2.0 text, and the package declares the same licence as
+        # an SPDX expression (PEP 639), which replaces "License ::" classifiers. If the licence ever changes, update
+        # LICENSE, pyproject.toml and this test together.
+        text = (REPOSITORY / "LICENSE").read_text(encoding="utf-8")
+        lines = [line.strip() for line in text.splitlines() if line.strip()]
+        self.assertEqual(lines[:2], ["Apache License", "Version 2.0, January 2004"])
+        self.assertEqual(PROJECT["license"], "Apache-2.0")
+        self.assertFalse(any(c.startswith("License ::") for c in PROJECT["classifiers"]))
 
     def test_the_wheel_ships_the_package_only(self) -> None:
         self.assertEqual(PYPROJECT["tool"]["hatch"]["build"]["targets"]["wheel"]["packages"], ["src/shapein3d"])

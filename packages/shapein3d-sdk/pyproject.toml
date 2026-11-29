@@ -9,6 +9,7 @@ name = "shapein3d-sdk"
 dynamic = ["version"]
 description = "Local-first, deterministic 3D geometry SDK: parametric and text-based generation, verification, assembly checks and mesh export"
 readme = "README.md"
+license = "Apache-2.0"
 requires-python = ">=3.12"
 keywords = ["3d", "geometry", "mesh", "cad", "sdk"]
 classifiers = [
