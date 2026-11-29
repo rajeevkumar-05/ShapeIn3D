@@ -11,5 +11,6 @@
 - [x] 7. Registrations: import rule, documentation category, regenerated API snapshot and reference.
 - [x] 8. Tests: `tests/test_parts_design.py` (no engine) and `tests/test_parts_build.py` (engine; skipped
   without the `geometry-mesh` extra).
-- [ ] 9. Owner decision before the check and export work: allow `parts` to import `verification` and
-  `exporters` (today only `workflows` may import verification).
+- [x] 9. Owner decision before the check and export work: `parts` may import `verification` (and the executor if
+  needed). Applied in `tests/test_import_boundaries.py` as `{"contracts", "geometry", "verification"}`; the checks
+  need no executor. `exporters` is not decided yet (see `parts-02-check-design`).

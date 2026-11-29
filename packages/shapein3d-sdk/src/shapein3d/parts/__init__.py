@@ -2,7 +2,8 @@
 
 ``load_design`` reads and validates a design (a ``design.json`` file, its folder, or a mapping). ``build_design``
 builds it and returns a ``BuildResult``: every part as one closed solid ``Mesh3D``, every component (a real item
-the design holds) as a plain mesh for checking, and every ``Problem`` found. ``BLOCKS`` lists the building blocks.
+the design holds) as a plain mesh for checking, and every ``Problem`` found. ``check_design`` builds it and runs
+every rule on it. ``BLOCKS`` lists the building blocks and ``RULES`` the rules.
 
 The design file
 ---------------
@@ -16,8 +17,8 @@ One JSON object; all lengths in millimetres, angles in degrees::
          "at": [18, 0, 3], "yaw": 0, "source": "catalogue/EV1_pen.json"}
       ],
       "parts": [{"name": "body", "features": [{"block": "shell", "size": [60, 40, 50], "wall": 2, "at": [0, 0, 0]}]}],
-      "joins": [{"parts": ["body", "lid"], "by": "screws", "screws": 4}],        optional, kept for later checks
-      "rules": [{"rule": "strength", "force": 50, "stress": 20}]                 optional, kept for later checks
+      "joins": [{"parts": ["body", "lid"], "by": "screws", "screws": 4}],        optional, checked by check_design
+      "rules": [{"rule": "strength", "force": 50, "stress": 20}]                 optional, checked by check_design
     }
 
 A component is a ``box`` (``size``) or a ``cylinder`` (``diameter``, ``height``), with ``at``, an optional
@@ -53,25 +54,42 @@ unknown block, a missing or non-positive size, a cut that touches no join, a par
 closed, and the others ``ProblemCode`` lists. ``load_design`` raises ``DesignError`` with them; ``build_design``
 returns them, and a part with a problem is not returned as built.
 
+Checking
+--------
+``check_design(design)`` builds a design and runs every rule of ``RULES`` on it: ``sound_mesh``, ``fits_bed`` (with
+a printer), ``flat_base``, ``overhang``, ``min_wall``, ``hole_edge``, ``no_collision``, ``joins`` (for each join) and
+``strength`` (for each arm). It returns a ``CheckReport``: ``ok`` is True only when there is no ``Finding``. Each
+finding names its rule, the parts or components involved, what is wrong in plain words and the measured and
+required value with their unit. A check that cannot decide is itself a finding ("could not verify ..."), so
+nothing passes silently. See ``shapein3d.parts._check`` for each rule's procedure and thresholds.
+
 The package reads only the file it is given, needs no network or API key, and imports the optional mesh engine
-(``geometry-mesh`` extra) only when a part needs a Boolean. It is built on ``shapein3d.geometry`` and
-``shapein3d.contracts`` and changes neither.
+(``geometry-mesh`` extra) only when a part needs a Boolean. It is built on ``shapein3d.geometry``,
+``shapein3d.verification`` and ``shapein3d.contracts`` and changes none of them.
 """
 
 from shapein3d.parts._blocks import BLOCKS, BlockField, BlockInfo
 from shapein3d.parts._build import BuildResult, build_design
+from shapein3d.parts._check import CheckReport, Finding, check_design
 from shapein3d.parts._design import Design, load_design
 from shapein3d.parts._problems import DesignError, Problem, ProblemCode
+from shapein3d.parts._rules import RULES, RuleField, RuleInfo
 
 __all__ = [
     "BLOCKS",
     "BlockField",
     "BlockInfo",
     "BuildResult",
+    "CheckReport",
     "Design",
     "DesignError",
+    "Finding",
     "Problem",
     "ProblemCode",
+    "RULES",
+    "RuleField",
+    "RuleInfo",
     "build_design",
+    "check_design",
     "load_design",
 ]

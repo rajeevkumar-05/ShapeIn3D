@@ -397,11 +397,17 @@
     "BlockField",
     "BlockInfo",
     "BuildResult",
+    "CheckReport",
     "Design",
     "DesignError",
+    "Finding",
     "Problem",
     "ProblemCode",
+    "RULES",
+    "RuleField",
+    "RuleInfo",
     "build_design",
+    "check_design",
     "load_design"
   ],
   "shapein3d.providers": [
