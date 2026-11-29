@@ -39,9 +39,10 @@ PROVISIONAL rules, to be revisited when the package is implemented
   not a package) from another package is reported as a violation.
 - ``verification`` is implemented and no longer provisional. It may import ``core``, ``contracts`` and
   ``geometry``, and never the compiler or the executor.
-- ``parts`` (part designs built from blocks) may import ``contracts``, ``geometry`` and ``verification``
-  (owner decision for its design checks). Apart from ``workflows``, it is the only package that may
-  import ``verification``. It never imports the compiler or the executor.
+- ``parts`` (part designs built from blocks) may import ``contracts``, ``geometry``, ``verification``
+  and ``exporters`` (owner decisions: verification for its design checks, exporters for the STL export
+  of its command line). Apart from ``workflows``, it is the only package that may import
+  ``verification`` or ``exporters``. It never imports the compiler or the executor.
 
 Other rules, applied to every file regardless of its package:
 
@@ -118,9 +119,10 @@ ALLOWED_IMPORTS: dict[str, frozenset[str]] = {
     "exporters": frozenset({"core", "contracts", "geometry"}),
     # The executor runs compiled plans: it is the one package that joins the pure compiler to geometry.
     "executor": frozenset({"core", "contracts", "compiler", "geometry", "assets"}),
-    # Part designs (design files built from blocks) use the geometry layer directly, and verification for their
-    # design checks (owner decision). Never the compiler or the executor, which stay reserved as the tests below state.
-    "parts": frozenset({"contracts", "geometry", "verification"}),
+    # Part designs (design files built from blocks) use the geometry layer directly, verification for their design
+    # checks and exporters for the STL export of their command line (owner decisions). Never the compiler or the
+    # executor, which stay reserved as the tests below state.
+    "parts": frozenset({"contracts", "geometry", "verification", "exporters"}),
     # PROVISIONAL: the root package.
     ROOT: frozenset(),
 }
@@ -418,6 +420,14 @@ class AllowedImportTableTests(unittest.TestCase):
     def test_exporters_may_use_geometry_but_never_the_compiler_or_the_executor(self) -> None:
         self.assertNotIn("exporters", PROVISIONAL_PACKAGES)
         self.assertEqual(set(ALLOWED_IMPORTS["exporters"]), {"core", "contracts", "geometry"})
+        # The generation workflow joins the finished stages, and parts exports its checked designs to STL (owner
+        # decision); no other package may import exporters.
+        for package, allowed in ALLOWED_IMPORTS.items():
+            with self.subTest(package=package):
+                if package in ("workflows", "parts"):
+                    self.assertIn("exporters", allowed)
+                else:
+                    self.assertNotIn("exporters", allowed)
 
     def test_verification_may_use_geometry_but_never_the_compiler_or_the_executor(self) -> None:
         self.assertNotIn("verification", PROVISIONAL_PACKAGES)
@@ -431,9 +441,9 @@ class AllowedImportTableTests(unittest.TestCase):
                 else:
                     self.assertNotIn("verification", allowed)
 
-    def test_parts_may_use_geometry_and_verification_but_never_the_compiler_or_the_executor(self) -> None:
+    def test_parts_may_use_geometry_verification_and_exporters_but_never_the_compiler_or_the_executor(self) -> None:
         self.assertNotIn("parts", PROVISIONAL_PACKAGES)
-        self.assertEqual(set(ALLOWED_IMPORTS["parts"]), {"contracts", "geometry", "verification"})
+        self.assertEqual(set(ALLOWED_IMPORTS["parts"]), {"contracts", "geometry", "verification", "exporters"})
 
     def test_the_executor_is_the_one_package_joining_the_compiler_to_geometry(self) -> None:
         self.assertEqual(set(ALLOWED_IMPORTS["executor"]), {"core", "contracts", "compiler", "geometry", "assets"})

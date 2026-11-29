@@ -9,4 +9,6 @@
 - [x] 6. `parts/__init__.py`: documentation and public names; regenerated API snapshot and reference.
 - [x] 7. Tests: `tests/test_parts_check.py` (a passing and a failing design per rule, the pen holder, phone case, box
   with lid and wall hook, the "could not verify" cases, the mesh helpers).
-- [ ] 8. Owner decision before the export work: allow `parts` to import `exporters`.
+- [x] 8. Owner decision before the export work: `parts` may import `exporters`. Applied in
+  `tests/test_import_boundaries.py` as `{"contracts", "geometry", "verification", "exporters"}` (see
+  `parts-03-command-line`).

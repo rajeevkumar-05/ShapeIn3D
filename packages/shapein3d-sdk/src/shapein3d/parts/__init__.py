@@ -63,9 +63,21 @@ finding names its rule, the parts or components involved, what is wrong in plain
 required value with their unit. A check that cannot decide is itself a finding ("could not verify ..."), so
 nothing passes silently. See ``shapein3d.parts._check`` for each rule's procedure and thresholds.
 
-The package reads only the file it is given, needs no network or API key, and imports the optional mesh engine
-(``geometry-mesh`` extra) only when a part needs a Boolean. It is built on ``shapein3d.geometry``,
-``shapein3d.verification`` and ``shapein3d.contracts`` and changes none of them.
+Command line
+------------
+``python -m shapein3d.parts blocks`` prints every block and rule with its fields, from ``BLOCKS`` and ``RULES``.
+``python -m shapein3d.parts check <folder>`` checks ``<folder>/design.json`` and writes ``report.txt`` (first line
+``PASSES EVERY CHECK`` or ``FAILS: <n> findings``, then one finding per line), ``part.stl`` when it passes or
+``part_NOT_OK.stl`` when it was built but fails (all parts merged), and ``preview.html`` (three.js 0.160.0 from
+cdn.jsdelivr.net, with the meshes in the page). Both take ``--json``. ``check`` exits with 0 when the design passes,
+1 when it fails and 2, with one line on stderr, when the folder or design is missing or invalid. See
+``shapein3d.parts._cli``.
+
+The functions read only the file they are given and the command line writes only into the pack folder; neither needs
+a network or an API key (only the preview page loads three.js in the browser). The optional mesh engine
+(``geometry-mesh`` extra) is imported only when a part needs a Boolean. The package is built on
+``shapein3d.geometry``, ``shapein3d.verification``, ``shapein3d.exporters`` (the command line's STL files) and
+``shapein3d.contracts``, and changes none of them.
 """
 
 from shapein3d.parts._blocks import BLOCKS, BlockField, BlockInfo

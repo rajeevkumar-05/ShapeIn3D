@@ -11,7 +11,7 @@
 ## Decisions
 
 - **Import rule.** `parts` imports `{"contracts", "geometry", "verification"}`. The checks need no executor, so it is
-  not allowed; `exporters` is still undecided (the export work needs it).
+  not allowed; `exporters` was allowed later, for the STL files of the command line (`parts-03-command-line`).
 - **Only listed functions.** `check_mesh_integrity`, `verify_assembly` (rules 7, 8), `minimum_distance` (rule 8),
   `apply_mesh_transform` (shrinking a part), `merge_meshes` (tests). `geometry.locate_point` exists but is not on the
   list, so the wall probes use `Solid.inside`, a floating-point ray-parity test with three fixed tilted directions;
