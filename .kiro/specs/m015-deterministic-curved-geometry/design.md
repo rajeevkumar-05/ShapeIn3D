@@ -6,7 +6,7 @@ Assessed after M014-T02 merged (main at 377efc2):
 
 | Candidate | Assessment |
 |---|---|
-| M012A Amazon Bedrock adapter (local, unpushed) | An optional, isolated integration; no other milestone depends on it; needs live AWS evidence the project cannot produce offline |
+| M012A cloud provider adapter (local, unpushed) | An optional, isolated integration; no other milestone depends on it; needs live cloud-service evidence the project cannot produce offline |
 | M012B design interpretation, M011B STEP export | Blocked on owner decisions (recorded in the roadmap) |
 | Application work (PartScout, SpaceFit) | Premature: the SDK documents unresolved determinism caveats in its core geometry |
 | `GenerationResult.model_dump_json()` with binary exports | A real limitation, but localized to one serialization path |

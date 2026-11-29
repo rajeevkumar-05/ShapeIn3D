@@ -249,13 +249,13 @@ class DetectionTests(unittest.TestCase):
                 id=DETECTION_ID,
                 box=dict(BOX),
                 confidence=0.91,
-                producer={"name": "yolo-adapter", "version": "1.2.0"},
+                producer={"name": "example-detector", "version": "1.2.0"},
             )
         )
         self.assertEqual(detection.id, DETECTION_ID)
         self.assertEqual(detection.box, BoundingBox(**BOX))
         self.assertEqual(detection.confidence, 0.91)
-        self.assertEqual(detection.producer, ProducerInfo(name="yolo-adapter", version="1.2.0"))
+        self.assertEqual(detection.producer, ProducerInfo(name="example-detector", version="1.2.0"))
 
     def test_identifiers_are_generated_and_distinct(self) -> None:
         first = Detection(**detection_input())

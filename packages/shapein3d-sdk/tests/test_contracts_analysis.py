@@ -375,7 +375,7 @@ class DefaultTests(unittest.TestCase):
         for field, value in (
             ("created_at", "2024-05-01T12:00:00Z"),
             ("warnings", []),
-            ("provider", "openai"),
+            ("provider", "example-provider"),
             ("metadata", {}),
             ("version", 1),
             ("detection", {}),

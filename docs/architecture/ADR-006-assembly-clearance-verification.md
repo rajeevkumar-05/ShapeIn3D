@@ -7,7 +7,7 @@
 - Scope: `shapein3d.geometry` (new `distance` module), `shapein3d.verification` (new `clearance` module, additive
   fields in `assembly`), `GeometryGenerationWorkflow` (one failure code). Specification:
   `.kiro/specs/m014-t02-assembly-clearance/`.
-- Numbering: ADR-002 is used on the unmerged `feat/m012a-amazon-bedrock-adapter` branch, so this record is ADR-006.
+- Numbering: ADR-002 is used on the unmerged M012A provider-adapter branch, so this record is ADR-006.
 
 ## Problem
 

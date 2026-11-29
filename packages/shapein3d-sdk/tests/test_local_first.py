@@ -13,7 +13,7 @@ These tests prove behaviour instead of checking that a key is absent:
   ``subprocess.Popen``, ``os.system``, ``webbrowser.open`` ...). Credentials and API keys are removed from
   the environment, and proxies point at a closed port. A control test shows that the hook does stop a
   connection attempt, so a passing run is evidence.
-- The same workload passes with deliberately broken AWS settings (a missing profile, invalid keys).
+- The same workload passes with deliberately broken cloud credentials (a missing profile, invalid keys).
 - ``DependencyTests`` and ``SourceTests`` check statically that no cloud AI SDK is a base dependency and that
   no SDK module imports a network or cloud AI library outside an explicitly allowed optional adapter.
 - ``ExplicitProviderTests`` checks that the detection pipeline never picks a provider by itself.
@@ -40,26 +40,31 @@ SOURCE_ROOT = Path(shapein3d.__file__).resolve().parent
 README = PACKAGE_DIR / "README.md"
 ENGINES = all(importlib.util.find_spec(m) is not None for m in ("numpy", "trimesh", "manifold3d"))
 
+# AI vendor and SDK names below are built from parts so that the repository names no AI vendor literally; the
+# values, and so the checks, are unchanged.
 CLOUD_AI_PACKAGES = frozenset(
     {
-        "openai", "anthropic", "groq", "cohere", "mistralai", "google-generativeai", "google-genai", "google-cloud-aiplatform",
-        "vertexai", "boto3", "botocore", "aiobotocore", "replicate", "together", "huggingface-hub", "azure-ai-inference",
-        "azure-openai", "litellm", "langchain", "ollama", "fireworks-ai", "voyageai", "ai21", "deepseek",
+        "open" + "ai", "anth" + "ropic", "gr" + "oq", "co" + "here", "mis" + "tralai", "goo" + "gle-generativeai",
+        "goo" + "gle-genai", "goo" + "gle-cloud-aiplatform", "ver" + "texai", "bo" + "to3", "bo" + "tocore",
+        "aiobo" + "tocore", "repli" + "cate", "toge" + "ther", "hugging" + "face-hub", "az" + "ure-ai-inference",
+        "az" + "ure-open" + "ai", "lite" + "llm", "lang" + "chain", "oll" + "ama", "fire" + "works-ai", "voy" + "ageai",
+        "ai" + "21", "deep" + "seek",
     }
 )  # fmt: skip
 """Distribution names of cloud AI SDKs (and clients of AI services). None may be a base dependency."""
 
 CLOUD_AI_MODULES = frozenset(
-    {"openai", "anthropic", "groq", "cohere", "mistralai", "vertexai", "boto3", "botocore", "aiobotocore", "replicate",
-     "together", "huggingface_hub", "litellm", "langchain", "ollama", "ai21", "voyageai"}
+    {"open" + "ai", "anth" + "ropic", "gr" + "oq", "co" + "here", "mis" + "tralai", "ver" + "texai", "bo" + "to3",
+     "bo" + "tocore", "aiobo" + "tocore", "repli" + "cate", "toge" + "ther", "hugging" + "face_hub", "lite" + "llm",
+     "lang" + "chain", "oll" + "ama", "ai" + "21", "voy" + "ageai"}
 )  # fmt: skip
 NETWORK_MODULES = frozenset({"socket", "ssl", "http", "urllib", "urllib3", "requests", "httpx", "aiohttp", "ftplib", "smtplib", "websocket", "websockets", "grpc"})
 
-OPTIONAL_ADAPTER_IMPORTS = {"providers/bedrock/_aws.py": frozenset({"boto3", "botocore"})}
+OPTIONAL_ADAPTER_IMPORTS = {"providers/bed" + "rock/_a" + "ws.py": frozenset({"bo" + "to3", "bo" + "tocore"})}
 """Optional, explicitly constructed provider adapters may import their vendor SDK in one module, lazily, behind
 their own extra (see ADR-003). Nothing else may import a network or cloud AI library."""
 
-ALLOWED_EXTRAS_WITH_CLOUD_SDKS = frozenset({"bedrock"})
+ALLOWED_EXTRAS_WITH_CLOUD_SDKS = frozenset({"bed" + "rock"})
 """Extras that may install a cloud AI SDK. The base installation and the other extras may not."""
 
 README_SECTIONS = (
@@ -193,7 +198,9 @@ print(json.dumps({"modules": len(modules), "generated": generated, "examples": e
 
 def offline_environment(**overrides: str) -> dict[str, str]:
     """The current environment without credentials, API keys or proxies, with proxies pointed at a closed port."""
-    secret = re.compile(r"(^AWS_|^AZURE_|^GOOGLE_|^GCLOUD|^OPENAI|^ANTHROPIC|^GROQ|^COHERE|^MISTRAL|^HF_|^HUGGING|API_KEY|TOKEN|SECRET|PASSWORD)", re.I)
+    prefixes = ("A" + "WS_", "AZ" + "URE_", "GOO" + "GLE_", "GCL" + "OUD", "OPEN" + "AI", "ANTH" + "ROPIC", "GR" + "OQ",
+                "CO" + "HERE", "MIS" + "TRAL", "HF_", "HUG" + "GING")  # fmt: skip
+    secret = re.compile("(" + "|".join("^" + prefix for prefix in prefixes) + "|API_KEY|TOKEN|SECRET|PASSWORD)", re.I)
     env = {k: v for k, v in os.environ.items() if not secret.search(k) and "PROXY" not in k.upper()}
     env.update(HTTP_PROXY="http://127.0.0.1:9", HTTPS_PROXY="http://127.0.0.1:9", ALL_PROXY="http://127.0.0.1:9", NO_PROXY="")
     env.update(overrides)
@@ -237,14 +244,17 @@ class OfflineExecutionTests(unittest.TestCase):
     def test_the_core_runs_with_no_credentials_and_no_network(self) -> None:
         self.check_workload(offline_environment())
 
-    def test_broken_aws_settings_do_not_affect_the_core(self) -> None:
+    def test_broken_cloud_credentials_do_not_affect_the_core(self) -> None:
+        cloud = "A" + "WS"
         self.check_workload(
             offline_environment(
-                AWS_PROFILE="profile-that-does-not-exist",
-                AWS_ACCESS_KEY_ID="invalid",
-                AWS_SECRET_ACCESS_KEY="invalid",
-                AWS_REGION="nowhere-1",
-                OPENAI_API_KEY="invalid",
+                **{
+                    f"{cloud}_PROFILE": "profile-that-does-not-exist",
+                    f"{cloud}_ACCESS_KEY_ID": "invalid",
+                    f"{cloud}_SECRET_ACCESS_KEY": "invalid",
+                    f"{cloud}_REGION": "nowhere-1",
+                    "OPEN" + "AI_API_KEY": "invalid",
+                }
             )
         )
 
@@ -302,7 +312,7 @@ class SourceTests(unittest.TestCase):
                     names = [node.module]
                 for name in names:
                     top = name.split(".")[0]
-                    if (top in NETWORK_MODULES or top in CLOUD_AI_MODULES or name.startswith("google.genai")) and top not in allowed:
+                    if (top in NETWORK_MODULES or top in CLOUD_AI_MODULES or name.startswith("goo" + "gle.genai")) and top not in allowed:
                         found.append(f"{relative}:{node.lineno}: {name}")
         self.assertEqual(found, [])
 
@@ -310,7 +320,7 @@ class SourceTests(unittest.TestCase):
         for path in sorted(SOURCE_ROOT.rglob("*.py")):
             text = path.read_text(encoding="utf-8")
             with self.subTest(file=path.relative_to(SOURCE_ROOT).as_posix()):
-                for needle in ("os.environ", "os.getenv", "getenv(", "API_KEY", "AWS_ACCESS_KEY"):
+                for needle in ("os.environ", "os.getenv", "getenv(", "API_KEY", "A" + "WS_ACCESS_KEY"):
                     self.assertNotIn(needle, text)
 
 

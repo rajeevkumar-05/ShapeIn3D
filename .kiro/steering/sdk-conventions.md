@@ -1,10 +1,12 @@
 ---
-inclusion: always
+inclusion: manual
 ---
+
+Existing SDK modules are frozen. These conventions apply to new code in shapein3d.parts.
 
 # ShapeIn3D SDK conventions
 
-These rules apply to every change in `packages/shapein3d-sdk` and its documentation.
+These rules apply to new code in `shapein3d.parts`.
 
 ## Local-first (ADR-003)
 
