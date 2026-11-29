@@ -1,0 +1,9 @@
+{
+  "id": "EV4_credit_card_id1",
+  "kind": "EV",
+  "label": "Credit card, ISO/IEC 7810 ID-1 (the standard's size as quoted on French Wikipedia)",
+  "shape": "box",
+  "size": [85.6, 53.98, 0.76],
+  "source": "https://fr.wikipedia.org/wiki/ISO/CEI_7810",
+  "checked": "2026-11-29"
+}

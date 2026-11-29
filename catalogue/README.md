@@ -7,8 +7,10 @@ The catalogue is the first place to look for a size (see `.kiro/steering/geometr
 ## Every value has a source
 
 Every number in a file comes from the page in its `source` field: the manufacturer's official spec page, or the
-official page of the standard for a standard item. Numbers are copied in millimetres as the page gives them, with no
-rounding and no unit conversion, and `checked` is the date the page was read.
+official page of the standard for a standard item. When the standard's own page does not publish the values (ISO
+sells ISO/IEC 7810, for example), the source may be a page that quotes them and names the standard as their source;
+the label then says so. `source` is always the page that was actually read. Numbers are copied in millimetres as the
+page gives them, with no rounding and no unit conversion, and `checked` is the date the page was read.
 
 A value that no official page states is never estimated. The item stays out of the catalogue, and its size comes
 from the next step of the geometry rules: a measurement, a photo next to a reference, or a parameter with a fit test.
@@ -65,7 +67,7 @@ Example, `PH1_galaxy_a51.json`:
 
 ## Adding an item
 
-1. Read the official spec page with the Fetch MCP server.
+1. Read the official spec page with the Fetch MCP server, or with another fetch tool if the site blocks it.
 2. Copy every value exactly. If the page lacks one, leave the item out.
 3. Name the file with the next free number of its kind and fill in every field.
 4. From the repository root, run `python -m pytest -q tests/test_catalogue.py` (on Windows,
