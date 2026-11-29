@@ -32,10 +32,11 @@ and Windows (base, images, full) and macOS (base, full); distribution on Ubuntu,
 Windows and macOS determinism comparison. GitHub records no submitted review on PR #29.
 
 Implemented is not released. Still open, and not to be marked done without evidence: a public PyPI release and a
-release tag; choosing and adding a licence (`LICENSE` is empty), the authors and the PyPI name (owner decisions,
+release tag; the authors and the PyPI name (owner decisions,
 [RELEASING.md](RELEASING.md)); free-form design interpretation and multi-view reconstruction (M012B, M012B-T02,
 blocked on owner decisions); STEP export (M011B, blocked); the optional provider adapter (M012A, unpushed, no live
-evidence). See [Known limitations and blocked items](#known-limitations-and-blocked-items).
+evidence). See [Known limitations and blocked items](#known-limitations-and-blocked-items). The licence release
+blocker is closed: the project is licensed under Apache-2.0 (`LICENSE` and `NOTICE`, commit f2cceee).
 
 ## Baseline
 
@@ -201,7 +202,7 @@ None were needed. The seven PRs merged without conflicts, and no code or test wa
 - The `geometry-mesh` and `images` extras were verified on Windows x64 (ADR-001) and Linux x86_64 (this document), and run in CI on Ubuntu x64, Windows x64 and macOS arm64 (the macOS `full` job, from M016), Python 3.12 only.
 - CI, Ruff and strict mypy were added by M013 (below). GitHub Actions results are recorded per milestone from PR #20 on (the table above); mypy runs against a baseline of 33 errors in older modules.
 - The SDK is synchronous and performs no file or network access except through application-supplied readers and sinks.
-- Not released: no PyPI package or tag; the `LICENSE` file is empty and no licence has been chosen (release blockers in [RELEASING.md](RELEASING.md)).
+- Not released: no PyPI package or tag (release blockers in [RELEASING.md](RELEASING.md)). The licence is chosen: Apache-2.0, and the wheel and sdist include `LICENSE` and `NOTICE`.
 
 ## M013: Cross-platform CI and quality gates
 
@@ -336,13 +337,13 @@ Branch `feat/m017-sdk-release-readiness`, based on `main` at 1a18b60 and integra
 | Area | Implementation | Status |
 |---|---|---|
 | Version | One source (`__version__`); `pyproject.toml` reads it (`dynamic = ["version"]`); installed metadata compared with it in a fresh environment | Tested |
-| Metadata | Accurate description (local-first, AI optional), project URLs; no licence claimed while `LICENSE` is empty | Tested (`test_package_metadata.py`) |
+| Metadata | Accurate description (local-first, AI optional), project URLs; licence `Apache-2.0`, checked against `LICENSE` (before commit f2cceee: no licence claimed while `LICENSE` was empty) | Tested (`test_package_metadata.py`) |
 | Public API | Snapshot of every public package's `__all__` (409 names, 19 packages), generated [docs/sdk/PUBLIC_API.md](../sdk/PUBLIC_API.md), stability policy | Tested (`test_public_api.py`) |
 | Quickstart | SDK README section and `examples/quickstart/quickstart.py` (primitives, transform, verification, assembly clearance, STL export), base installation only | Tested in every test job and against the installed wheel |
 | Distribution | `verify_distribution.py`: installed-location and version check, Quickstart from the installed wheel, sdist contents, wheel-from-sdist equality | Verified locally; runs in the existing distribution jobs |
 | Releases | [RELEASING.md](RELEASING.md): version, stability policy, checklist, blockers | Documented |
 
-Release blockers (owner): licence, authors, PyPI name. macOS evidence is no longer a blocker: M016 passed in run 44537218242.
+Release blockers (owner): authors, PyPI name. The licence is no longer a blocker: Apache-2.0 since commit f2cceee. macOS evidence is no longer a blocker: M016 passed in run 44537218242.
 
 ## M018: Public API documentation and developer onboarding
 

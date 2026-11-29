@@ -50,12 +50,15 @@ tagged release. This document is the process for when one is made (M017). It doe
 
 ## Release blockers (open)
 
-- **Licence.** The repository's `LICENSE` file is empty, and the owner has not chosen a licence
-  ([docs/LICENCE_PROVENANCE_AUDIT.md](../LICENCE_PROVENANCE_AUDIT.md): Apache-2.0 is under consideration, with
-  conditions). Without a licence the package must not be published. `pyproject.toml` declares none, and
-  `tests/test_package_metadata.py` keeps it that way until `LICENSE` is filled in.
 - **Authors and maintainers** are not declared in `pyproject.toml`; only the owner can name them.
 - **Package name on PyPI** (`shapein3d-sdk`) has not been checked for availability or reserved.
+
+## Release blockers (closed)
+
+- **Licence.** The project is licensed under the Apache License 2.0 (commit `f2cceee`). The repository's `LICENSE`
+  holds the licence text and `NOTICE` the copyright notice; `packages/shapein3d-sdk` holds copies of both, so the
+  wheel and the sdist include them. `pyproject.toml` declares `license = "Apache-2.0"`, and
+  `tests/test_package_metadata.py` checks it against `LICENSE`.
 
 ## Platform evidence (verified)
 
