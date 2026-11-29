@@ -1,0 +1,10 @@
+{
+  "id": "EV1_aa_battery",
+  "kind": "EV",
+  "label": "AA battery, IEC LR6 (VARTA Longlife Power AA, type 04906)",
+  "shape": "cylinder",
+  "diameter": 14.5,
+  "height": 50.5,
+  "source": "https://www.varta-ag.com/en/consumer/product-categories/batteries/alkaline/longlife-power-aa",
+  "checked": "2026-11-29"
+}

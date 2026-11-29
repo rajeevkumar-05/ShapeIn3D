@@ -1,0 +1,10 @@
+{
+  "id": "EV2_aaa_battery",
+  "kind": "EV",
+  "label": "AAA battery, IEC LR03 (VARTA Longlife Power AAA, type 04903)",
+  "shape": "cylinder",
+  "diameter": 10.5,
+  "height": 44.5,
+  "source": "https://www.varta-ag.com/en/consumer/product-categories/batteries/alkaline/longlife-power-aaa",
+  "checked": "2026-11-29"
+}

@@ -1,0 +1,10 @@
+{
+  "id": "EV3_pen_10mm",
+  "kind": "EV",
+  "label": "Ballpoint pen, 10 mm diameter (Diplomat Equipment, closed)",
+  "shape": "cylinder",
+  "diameter": 10,
+  "height": 134,
+  "source": "https://www.diplomat-pen.com/en/product/retractable-biros-equipment/",
+  "checked": "2026-11-29"
+}
