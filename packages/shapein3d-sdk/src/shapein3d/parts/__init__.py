@@ -1,0 +1,77 @@
+"""Parts: read a design file and build each printed part as one closed solid mesh, from simple blocks.
+
+``load_design`` reads and validates a design (a ``design.json`` file, its folder, or a mapping). ``build_design``
+builds it and returns a ``BuildResult``: every part as one closed solid ``Mesh3D``, every component (a real item
+the design holds) as a plain mesh for checking, and every ``Problem`` found. ``BLOCKS`` lists the building blocks.
+
+The design file
+---------------
+One JSON object; all lengths in millimetres, angles in degrees::
+
+    {
+      "name": "pen_holder",
+      "printer": {"bed": [250, 210, 220], "nozzle": 0.4},                      optional
+      "components": [                                                         the real items it holds
+        {"name": "pen_1", "shape": "cylinder", "diameter": 10, "height": 140,
+         "at": [18, 0, 3], "yaw": 0, "source": "catalogue/EV1_pen.json"}
+      ],
+      "parts": [{"name": "body", "features": [{"block": "shell", "size": [60, 40, 50], "wall": 2, "at": [0, 0, 0]}]}],
+      "joins": [{"parts": ["body", "lid"], "by": "screws", "screws": 4}],        optional, kept for later checks
+      "rules": [{"rule": "strength", "force": 50, "stress": 20}]                 optional, kept for later checks
+    }
+
+A component is a ``box`` (``size``) or a ``cylinder`` (``diameter``, ``height``), with ``at``, an optional
+``yaw`` and a ``source`` that says where its size comes from.
+
+Position convention
+-------------------
+``at`` is ``[x, y, z]``, the centre of a block's footprint at its bottom face. ``yaw`` (degrees, default 0)
+turns the block about the vertical axis through ``at``, counterclockwise seen from above. Z is up and the bed is
+``z = 0`` (the SDK frame ``shapein3d_rh_z_up_v1``).
+
+Blocks
+------
+Joins add material: ``box``, ``cylinder``, ``tube``, ``shell`` (an open-top box with a floor and walls of
+thickness ``wall``), ``arm`` (a straight bar from ``from`` to ``to``) and ``standoff`` (a post with a screw hole).
+Cuts remove it: ``hole`` (vertical, or horizontal with ``axis`` ``x`` or ``y``, when ``at`` is the centre of its
+start face and it runs toward +x or +y), ``slot`` (a rounded stadium) and ``cutout`` (a box-shaped opening).
+Any block may have ``"repeat": {"count": n, "step": [dx, dy, dz]}`` or ``{"count": n, "around": [cx, cy]}``
+(copies spread evenly over 360 degrees about that centre, each turned too). ``BLOCKS`` gives every field.
+
+Building
+--------
+Each part is the union of its joins minus the union of its cuts, through the mesh engine. Round blocks are
+64-sided polygons drawn around the circle (vertices on ``r / cos(pi / 64)``), so a hole is never smaller than
+asked. A join resting on another join of the same part starts 0.001 mm lower (its top stays where asked); a cut
+that ends exactly at a surface goes 0.01 mm beyond it. Components are never part of a printed part. The same
+design always gives byte-identical meshes. See ``shapein3d.parts._build`` for the procedure.
+
+Problems
+--------
+Expected failures are ``Problem`` values with a ``ProblemCode``, the path in the design and plain words: an
+unknown block, a missing or non-positive size, a cut that touches no join, a part that ends up empty or not
+closed, and the others ``ProblemCode`` lists. ``load_design`` raises ``DesignError`` with them; ``build_design``
+returns them, and a part with a problem is not returned as built.
+
+The package reads only the file it is given, needs no network or API key, and imports the optional mesh engine
+(``geometry-mesh`` extra) only when a part needs a Boolean. It is built on ``shapein3d.geometry`` and
+``shapein3d.contracts`` and changes neither.
+"""
+
+from shapein3d.parts._blocks import BLOCKS, BlockField, BlockInfo
+from shapein3d.parts._build import BuildResult, build_design
+from shapein3d.parts._design import Design, load_design
+from shapein3d.parts._problems import DesignError, Problem, ProblemCode
+
+__all__ = [
+    "BLOCKS",
+    "BlockField",
+    "BlockInfo",
+    "BuildResult",
+    "Design",
+    "DesignError",
+    "Problem",
+    "ProblemCode",
+    "build_design",
+    "load_design",
+]

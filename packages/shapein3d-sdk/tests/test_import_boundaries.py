@@ -115,6 +115,9 @@ ALLOWED_IMPORTS: dict[str, frozenset[str]] = {
     "exporters": frozenset({"core", "contracts", "geometry"}),
     # The executor runs compiled plans: it is the one package that joins the pure compiler to geometry.
     "executor": frozenset({"core", "contracts", "compiler", "geometry", "assets"}),
+    # Part designs (design files built from blocks) use the geometry layer directly: never the compiler, the
+    # executor or verification, which stay reserved as the tests below state.
+    "parts": frozenset({"contracts", "geometry"}),
     # PROVISIONAL: the root package.
     ROOT: frozenset(),
 }

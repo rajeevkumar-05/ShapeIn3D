@@ -392,6 +392,18 @@
     "prepare_image",
     "read_verified_media"
   ],
+  "shapein3d.parts": [
+    "BLOCKS",
+    "BlockField",
+    "BlockInfo",
+    "BuildResult",
+    "Design",
+    "DesignError",
+    "Problem",
+    "ProblemCode",
+    "build_design",
+    "load_design"
+  ],
   "shapein3d.providers": [
     "DetectionRequest",
     "DetectionResponse",

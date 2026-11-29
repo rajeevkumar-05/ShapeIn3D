@@ -6,8 +6,6 @@ Existing SDK modules are frozen. These conventions apply to new code in shapein3
 
 # ShapeIn3D SDK conventions
 
-These rules apply to new code in `shapein3d.parts`.
-
 ## Local-first (ADR-003)
 
 - The core never requires a paid AI API, an API key, a cloud account or a network connection. Providers are

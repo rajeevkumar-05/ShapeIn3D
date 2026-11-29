@@ -132,6 +132,7 @@ _PACKAGE_DEFAULTS = {
     "shapein3d.executor": "generation",
     "shapein3d.instructions": "generation",
     "shapein3d.workflows": "generation",
+    "shapein3d.parts": "generation",
     "shapein3d.exporters": "exchange",
     "shapein3d.verification": "verification",
     "shapein3d.geometry.adapters": "mesh-processing",
