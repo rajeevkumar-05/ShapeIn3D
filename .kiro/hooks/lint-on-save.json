@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Lint on save",
+      "trigger": "PostFileSave",
+      "description": "When a .py file in shapein3d.parts is saved, run ruff on it and report problems in one short message, fixing only obvious formatting issues.",
+      "matcher": "packages[\\\\/]shapein3d-sdk[\\\\/]src[\\\\/]shapein3d[\\\\/]parts[\\\\/](.+[\\\\/])?[^\\\\/]+\\.py$",
+      "action": {
+        "type": "agent",
+        "prompt": "A Python file under packages/shapein3d-sdk/src/shapein3d/parts/ was saved. Its path is given just before this instruction.\n1) From packages/shapein3d-sdk, fix only whitespace findings (the W rules: trailing whitespace, spaces on blank lines, a missing final newline): `..\\..\\.venv\\Scripts\\python.exe -m ruff check --config pyproject.toml --select W --fix <file>` (on macOS or Linux, ../../.venv/bin/python).\n2) Run `..\\..\\.venv\\Scripts\\python.exe -m ruff check --config pyproject.toml <file>` with every rule of the configuration.\n3) If ruff reports no problems, stop without a message.\n4) If it reports problems, do not fix them, do not add noqa comments and do not change the ruff configuration. Report them in one short message: for each, its line, its rule code and a few words."
+      }
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Auto-integrate object pack",
+      "trigger": "PostFileCreate",
+      "description": "When a new pack's design.json is created, check the folder name, list the object in README.md and make sure tests/test_packs.py re-checks every pack offline.",
+      "matcher": "(^|[\\\\/])packs[\\\\/]OB[^\\\\/]*_[^\\\\/]*[\\\\/]design\\.json$",
+      "action": {
+        "type": "agent",
+        "prompt": "A new pack's design.json was created. Its path is given just before this instruction; its pack folder is the folder that holds it.\n1) Check the folder name against .kiro/steering/structure.md. It must be packs/OB<n>_<name>/, where <n> is the next free number (one more than the highest OB number among the other folders in packs/, with no number used twice) and <name> uses lowercase letters, digits and underscores. If it does not, do not rename or move anything: tell the person the name it should have, and stop.\n2) Add the object to the \"Objects\" list in the repository's root README.md: one line with the pack's name, one sentence on what the object is (taken from the pack's answers.json or notes.md; do not invent details), and a relative link to the folder, for example: \"- [OB1_pen_holder](packs/OB1_pen_holder/): a desk holder for six 10 mm pens.\" If README.md has no \"## Objects\" section yet, add one after \"## Getting started\" and add it to the Contents list. Keep one line per pack, in OB-number order. Every relative link and anchor must resolve, because packages/shapein3d-sdk/tests/test_docs.py checks them.\n3) Make sure tests/test_packs.py checks every folder in packs/ offline. If the file is missing, create it as a unittest test like tests/test_catalogue.py: it finds the pack folders when it runs, so a new pack needs no edit; for each pack, in its own subTest, it copies the folder to a temporary directory, runs `python -m shapein3d.parts check <copy>` with sys.executable, and requires exit code 0, showing report.txt when the check fails. It must need no network and no API key, and working on a copy keeps the pack's own report.txt, part.stl and preview.html unchanged. If the file exists, confirm it does all of this and fix only what is missing.\n4) From the repository root, run `.venv\\Scripts\\python.exe -m pytest -q -p no:cacheprovider tests/test_packs.py` (on macOS or Linux, .venv/bin/python) and report the result in one line."
+      }
+    }
+  ]
+}

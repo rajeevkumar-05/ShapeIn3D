@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Catalogue entry guard (edited)",
+      "trigger": "PostFileSave",
+      "description": "When a catalogue/*.json entry is edited, run tests/test_catalogue.py and fix the entry if it fails, never inventing a value.",
+      "matcher": "(^|[\\\\/])catalogue[\\\\/][^\\\\/]+\\.json$",
+      "action": {
+        "type": "agent",
+        "prompt": "A catalogue entry (catalogue/*.json) was created or edited. Its path is given just before this instruction.\n1) From the repository root, run `.venv\\Scripts\\python.exe -m pytest -q -p no:cacheprovider tests/test_catalogue.py` (on macOS or Linux, .venv/bin/python).\n2) If it passes, say so in one line and stop.\n3) If it fails, read which check failed and fix the entry so that it follows catalogue/README.md: exactly the fields id, kind, label, shape, source and checked, plus size [l, w, h] with l >= w >= h for a box, or diameter and height for a cylinder; numbers in mm; a file name <KIND><n>_<name>.json with the next free number of its kind; and an id equal to the file name without .json.\n4) Never invent, estimate or round a value: every number must be one that the page in \"source\" states. If a number is missing or wrong, read that page again (with the Fetch MCP server, or another fetch tool if the site blocks it) and copy the value from it. If the page does not state it, do not guess: leave the entry as it is and tell the person which value is missing and which page you read.\n5) After you save a fix, which runs this hook again, stop."
+      }
+    }
+  ]
+}

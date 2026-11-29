@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Auto-check design",
+      "trigger": "PostFileSave",
+      "description": "When a pack's design.json is saved, check the pack, fix every finding by the geometry rules, and ask the person to approve preview.html once it passes.",
+      "matcher": "(^|[\\\\/])packs[\\\\/](.+[\\\\/])?design\\.json$",
+      "action": {
+        "type": "agent",
+        "prompt": "A design.json in packs/ was saved. Its path is given just before this instruction; its pack folder is the folder that holds it.\n1) From the repository root, run `.venv\\Scripts\\python.exe -m shapein3d.parts check <pack folder>` (on macOS or Linux, .venv/bin/python). Exit code 0 means it passes every check, 1 that it fails, 2 that the folder or design is missing or invalid.\n2) Read <pack folder>/report.txt. Its first line is PASSES EVERY CHECK or FAILS: <n> findings, then one finding per line. On exit code 2 no new report is written: the one line the command printed is the only finding.\n3) Update the count in <pack folder>/notes.md, under a heading \"## Check count\" (add it if missing). The line \"Failed checks in a row: <n>\" goes back to 0 when the check passes and goes up by 1 when it fails (exit code 1 or 2). Below it, add one line with today's date, PASS or FAIL, and the number of findings.\n4) If it fails and fewer than 8 checks in a row have failed: fix every finding in design.json following .kiro/steering/geometry-rules.md. Never invent a size: a component's size comes from catalogue/, its official spec page, the person, or a parameter with a fit test, in that order. Never weaken, disable or remove a rule, a check or a requirement to make the design pass. Save design.json once, then stop: saving it runs this hook again.\n5) If it fails and this is the 8th failed check in a row: do not edit design.json again. Stop and tell the person, in plain words, which findings keep failing, what was tried, and what they could decide (for example: allow a bigger part, change the printer, nozzle or material, measure a component, or accept an approximation).\n6) If it passes: tell the person that the design passes every check, and ask them to open <pack folder>/preview.html and either approve it or say what to change."
+      }
+    }
+  ]
+}

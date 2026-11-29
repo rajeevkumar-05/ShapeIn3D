@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Start design interview",
+      "trigger": "Manual",
+      "description": "Manually start the interview that turns a wish for an object into an agreed design.",
+      "action": {
+        "type": "agent",
+        "prompt": "Start the design interview from .kiro/steering/design-interview.md."
+      }
+    }
+  ]
+}

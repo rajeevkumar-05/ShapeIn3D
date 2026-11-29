@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Tests after task",
+      "trigger": "PostTaskExec",
+      "description": "When a spec task finishes, run the shapein3d.parts tests and the catalogue test, and report any failure.",
+      "action": {
+        "type": "agent",
+        "prompt": "A spec task has just finished. Run the parts tests and the catalogue test, and report any failure:\n1) From packages/shapein3d-sdk, run every tests/test_parts_*.py file: `..\\..\\.venv\\Scripts\\python.exe -W error::DeprecationWarning -m pytest -q -p no:cacheprovider -o python_files=\"test_parts_*.py\" tests` (on macOS or Linux, ../../.venv/bin/python). Run it as a background process with its output in a log file under .venv\\_logs\\, wait until it finishes, then read the log.\n2) From the repository root, run `.venv\\Scripts\\python.exe -m pytest -q -p no:cacheprovider tests/test_catalogue.py` and read its output.\n3) If both pass, reply in one line with the number of tests that passed in each.\n4) If anything fails, report each failure: its file, its test name and the first lines of its error. Do not change code or tests to make them pass unless the person asks."
+      }
+    }
+  ]
+}

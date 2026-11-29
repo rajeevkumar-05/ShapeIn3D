@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Start app builder",
+      "trigger": "Manual",
+      "description": "Manually start the interview that turns an app idea into a spec and a working app.",
+      "action": {
+        "type": "agent",
+        "prompt": "Start the app-builder interview from .kiro/steering/app-builder-interview.md."
+      }
+    }
+  ]
+}
