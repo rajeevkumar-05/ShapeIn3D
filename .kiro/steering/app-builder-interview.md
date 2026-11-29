@@ -2,6 +2,8 @@
 inclusion: manual
 ---
 
+Start it by typing `/app-builder-interview` in chat.
+
 # App-builder interview
 
 Use this to help someone build a new app on the ShapeIn3D template, as InteractionKit's README guides new apps.

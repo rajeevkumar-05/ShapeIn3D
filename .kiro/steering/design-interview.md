@@ -2,6 +2,8 @@
 inclusion: manual
 ---
 
+Start it by typing `/design-interview` in chat.
+
 # Design interview
 
 Use this whenever someone wants an object made. Follow `geometry-rules.md` for sizes, references and capabilities.
