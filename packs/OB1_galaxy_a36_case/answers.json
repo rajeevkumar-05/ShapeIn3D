@@ -1,0 +1,135 @@
+{
+  "object": "Protective case for a Samsung Galaxy A36 5G",
+  "answers": [
+    {
+      "stage": 1,
+      "question": "What do you want made?",
+      "answer": "A protective case (cover) for a Samsung Galaxy A36.",
+      "source": "the person, design interview, 2026-11-30"
+    },
+    {
+      "stage": 1,
+      "question": "What is it for?",
+      "answer": "It protects the back and sides of the phone, with openings for the camera, buttons, USB-C port and speaker.",
+      "source": "the person, design interview, 2026-11-30"
+    },
+    {
+      "stage": 1,
+      "question": "Where will it be used?",
+      "answer": "Everyday use, carried in a pocket, at room temperature.",
+      "source": "the person, design interview, 2026-11-30"
+    },
+    {
+      "stage": 2,
+      "question": "What size is the phone?",
+      "answer": {
+        "shape": "box",
+        "size": [162.9, 78.2, 7.4]
+      },
+      "source": "catalogue/PH4_galaxy_a36.json"
+    },
+    {
+      "stage": 2,
+      "question": "Where are the camera, buttons, USB-C port and speaker, and how big are they?",
+      "answer": "Not measured: the person cannot measure the phone and prefers not to share photos. Use adjustable openings with extra room for the camera, buttons, USB-C port and speaker, and make a small fit-test piece to check the fit before printing the full case.",
+      "source": "the person, design interview, 2026-11-30"
+    },
+    {
+      "stage": 2,
+      "question": "Should the small microphone holes stay uncovered?",
+      "answer": "Yes, keep all microphone holes uncovered.",
+      "source": "the person, design interview, 2026-11-30"
+    },
+    {
+      "stage": 2,
+      "question": "Where do the openings' starting positions come from?",
+      "answer": "From Samsung's official product images and user manual, scaled to the phone's official size (162.9 x 78.2 x 7.4 mm). The fit-test piece confirms or corrects them.",
+      "source": "the person agreed to Kiro's proposal, design interview, 2026-11-30"
+    },
+    {
+      "stage": 3,
+      "question": "What load does it carry?",
+      "answer": "The phone, 195 g.",
+      "source": "https://www.samsung.com/ie/smartphones/galaxy-a/galaxy-a36-5g-awesome-lavender-256gb-sm-a366blvgeub/ (Weight (g): 195), read 2026-11-30"
+    },
+    {
+      "stage": 3,
+      "question": "How does the phone go in and come out?",
+      "answer": "A lip over the edge of the screen. The case flexes to snap the phone in, so it is printed in flexible TPU.",
+      "source": "the person (accepted the default), design interview, 2026-11-30"
+    },
+    {
+      "stage": 3,
+      "question": "Should the case's edge stand above the screen?",
+      "answer": "Yes, 1 mm above the screen. The back's thickness around the camera is adjustable; the fit-test piece on a flat table shows whether the phone rocks on the camera bump.",
+      "source": "the person (accepted the default), design interview, 2026-11-30"
+    },
+    {
+      "stage": 3,
+      "question": "Any extras, such as a hole for a wrist strap?",
+      "answer": "Nothing extra.",
+      "source": "the person (accepted the default), design interview, 2026-11-30"
+    },
+    {
+      "stage": 4,
+      "question": "Which printer, or what bed size?",
+      "answer": {
+        "bed": [220, 220, 250]
+      },
+      "source": "the person (accepted the default), design interview, 2026-11-30"
+    },
+    {
+      "stage": 4,
+      "question": "Which nozzle?",
+      "answer": {
+        "nozzle": 0.4
+      },
+      "source": "the person (accepted the default), design interview, 2026-11-30"
+    },
+    {
+      "stage": 4,
+      "question": "Which TPU?",
+      "answer": "TPU Shore 95A.",
+      "source": "the person (accepted the default), design interview, 2026-11-30"
+    },
+    {
+      "stage": 5,
+      "question": "One piece or separate pieces, and what is the test piece?",
+      "answer": "The case is one piece. The test piece is a test frame, printed first: the full case with most of the back left out, keeping a narrow strip of back around the edge, a ring around the camera, the walls, the lip and every opening. It checks the grip, every opening and the camera bump.",
+      "source": "the person (accepted the default), design interview, 2026-11-30"
+    },
+    {
+      "stage": 5,
+      "question": "How thick are the walls?",
+      "answer": {
+        "side_walls": 1.6,
+        "back": "One thickness all over: the camera bump's height plus a small margin. The bump's height is estimated from Samsung's side views and can be adjusted after the test. A ring raised only around the camera is not possible, because the case prints back-down."
+      },
+      "source": "the person (accepted the default), design interview, 2026-11-30"
+    },
+    {
+      "stage": 5,
+      "question": "Style?",
+      "answer": "A plain back with no decorative cut-outs; separate openings for the USB-C port, the speaker and each microphone; lightly rounded corners as seen from the back, with square edges along the front and back faces.",
+      "source": "the person (accepted the default), design interview, 2026-11-30"
+    },
+    {
+      "stage": 6,
+      "question": "Is the nine-point read-back correct?",
+      "answer": "Confirmed, all 9 points are correct.",
+      "source": "the person, design interview, 2026-11-30"
+    },
+    {
+      "stage": "checkpoint 1",
+      "question": "Do you agree to the proposed pieces?",
+      "answer": "Agreed: a test frame (packs/OB2_galaxy_a36_test_frame/) printed first, then the case. The lip is a row of teeth, the button, USB-C and speaker openings run up through the edge, the pocket's inner corners are square and the front and back edges are square. Leave the SIM tray covered.",
+      "source": "the person, design interview, 2026-11-30"
+    },
+    {
+      "stage": "checkpoint 2",
+      "question": "Do you approve preview.html?",
+      "answer": "Approved, both look right.",
+      "source": "the person, 2026-11-30"
+    }
+  ]
+}

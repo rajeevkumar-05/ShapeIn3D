@@ -19,6 +19,7 @@ The platform aims to bring together 3D geometry processing, intelligent object d
 - [Key design principles](#key-design-principles)
 - [Repository structure](#repository-structure)
 - [Getting started](#getting-started)
+- [Objects](#objects)
 - [Documentation](#documentation)
 - [Development and contributing](#development-and-contributing)
 - [License](#license)
@@ -235,6 +236,13 @@ To check the clearance between an assembly's parts against a required distance (
 After the Quickstart, the [SDK documentation index](docs/sdk/README.md) leads to task guides for [geometry](docs/sdk/guides/geometry.md), [transformations](docs/sdk/guides/transformations.md), [assemblies](docs/sdk/guides/assemblies.md), [verification and clearance](docs/sdk/guides/verification.md), [exporting](docs/sdk/guides/exporting.md) and [error handling](docs/sdk/guides/error-handling.md), each with code that the test suite runs; [Real-world modelling workflows](docs/sdk/REAL_WORLD_WORKFLOWS.md) shows three complete engineering examples (an electronics mounting, a panel enclosure and a shelf frame), from design parameters to verified and independently validated export files, including deliberate errors that the checks catch; [docs/sdk/examples.md](docs/sdk/examples.md) lists every example script and the extra it needs; and the [API reference](docs/sdk/PUBLIC_API.md) gives the signature and documentation of every public name.
 
 Examples of using the detection workflow, the generation workflow, the checkpoint API and the provider boundary are in the SDK README: [Detection workflow](packages/shapein3d-sdk/README.md#detection-workflow), [Generation workflow](packages/shapein3d-sdk/README.md#generation-workflow), [Checkpoints](packages/shapein3d-sdk/README.md#checkpoints) and [Providers](packages/shapein3d-sdk/README.md#providers).
+
+## Objects
+
+One folder per object in `packs/`, each checked with `python -m shapein3d.parts check <folder>`; `tests/test_packs.py` re-checks every pack offline.
+
+- [OB1_galaxy_a36_case](packs/OB1_galaxy_a36_case/): a protective TPU case for the Samsung Galaxy A36 5G that covers its back and sides, with openings for the camera, buttons, USB-C port, speakers and microphones.
+- [OB2_galaxy_a36_test_frame](packs/OB2_galaxy_a36_test_frame/): a test frame for the Galaxy A36 case, printed first to check the fit: the full case with most of the back left out.
 
 ## Documentation
 

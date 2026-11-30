@@ -1,0 +1,84 @@
+{
+  "object": "Test frame for the Samsung Galaxy A36 5G case (packs/OB1_galaxy_a36_case/), printed first to check the fit",
+  "answers": [
+    {
+      "stage": 1,
+      "question": "What do you want made?",
+      "answer": "A protective case (cover) for a Samsung Galaxy A36, with a small test piece printed first to check the fit.",
+      "source": "the person, design interview, 2026-11-30"
+    },
+    {
+      "stage": 1,
+      "question": "Where will it be used?",
+      "answer": "Everyday use, carried in a pocket, at room temperature.",
+      "source": "the person, design interview, 2026-11-30"
+    },
+    {
+      "stage": 2,
+      "question": "What size is the phone?",
+      "answer": {
+        "shape": "box",
+        "size": [162.9, 78.2, 7.4]
+      },
+      "source": "catalogue/PH4_galaxy_a36.json"
+    },
+    {
+      "stage": 2,
+      "question": "Where are the camera, buttons, USB-C port and speaker, and how big are they?",
+      "answer": "Not measured: the person cannot measure the phone and prefers not to share photos. Use adjustable openings with extra room, and make a small fit-test piece to check the fit before printing the full case. Keep all microphone holes uncovered.",
+      "source": "the person, design interview, 2026-11-30"
+    },
+    {
+      "stage": 2,
+      "question": "Where do the openings' starting positions come from?",
+      "answer": "From Samsung's official product images and user manual, scaled to the phone's official size. The fit-test piece confirms or corrects them.",
+      "source": "the person agreed to Kiro's proposal, design interview, 2026-11-30"
+    },
+    {
+      "stage": 3,
+      "question": "How does the phone go in, and how high is the edge?",
+      "answer": "A lip over the screen edge, printed in flexible TPU so the phone snaps in. The edge stands 1 mm above the screen. The back's thickness is adjustable; the test frame on a flat table shows whether the phone rocks on the camera bump. Nothing extra.",
+      "source": "the person (accepted the defaults), design interview, 2026-11-30"
+    },
+    {
+      "stage": 4,
+      "question": "Which printer, nozzle and material?",
+      "answer": {
+        "bed": [220, 220, 250],
+        "nozzle": 0.4,
+        "material": "TPU Shore 95A"
+      },
+      "source": "the person (accepted the defaults), design interview, 2026-11-30"
+    },
+    {
+      "stage": 5,
+      "question": "What is the test piece?",
+      "answer": "A test frame: the full case with most of the back left out, keeping a narrow strip of back around the edge, a ring around the camera, the walls, the lip and every opening. It checks the grip, every opening and the camera bump.",
+      "source": "the person (accepted the default), design interview, 2026-11-30"
+    },
+    {
+      "stage": 5,
+      "question": "Wall thickness and style?",
+      "answer": "1.6 mm side walls; the back one thickness all over (the camera bump's height plus a small margin); a plain back, separate openings for the USB-C port, the speaker and each microphone, and lightly rounded corners as seen from the back.",
+      "source": "the person (accepted the defaults), design interview, 2026-11-30"
+    },
+    {
+      "stage": 6,
+      "question": "Is the nine-point read-back correct?",
+      "answer": "Confirmed, all 9 points are correct.",
+      "source": "the person, design interview, 2026-11-30"
+    },
+    {
+      "stage": "checkpoint 1",
+      "question": "Do you agree to the proposed pieces?",
+      "answer": "Agreed: this test frame, printed first, then the case. The lip is a row of teeth, the button, USB-C and speaker openings run up through the edge, the pocket's inner corners are square and the front and back edges are square. Leave the SIM tray covered.",
+      "source": "the person, design interview, 2026-11-30"
+    },
+    {
+      "stage": "checkpoint 2",
+      "question": "Do you approve preview.html?",
+      "answer": "Approved, both look right.",
+      "source": "the person, 2026-11-30"
+    }
+  ]
+}
