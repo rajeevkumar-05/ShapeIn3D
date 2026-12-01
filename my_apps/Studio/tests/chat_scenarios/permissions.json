@@ -1,0 +1,1318 @@
+[
+  {
+    "on": "initialize",
+    "do": [
+      {
+        "reply": {
+          "protocolVersion": 1,
+          "agentCapabilities": {
+            "loadSession": true,
+            "promptCapabilities": {
+              "image": true,
+              "embeddedContext": true
+            },
+            "mcpCapabilities": {
+              "http": true,
+              "sse": true
+            },
+            "sessionCapabilities": {
+              "list": {},
+              "close": {}
+            }
+          },
+          "authMethods": [
+            {
+              "id": "aws-builder-id",
+              "name": "AWS Builder ID"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "on": "session/new",
+    "do": [
+      {
+        "send": {
+          "method": "session/update",
+          "params": {
+            "sessionId": {
+              "$session": true
+            },
+            "update": {
+              "sessionUpdate": "config_option_update",
+              "configOptions": [
+                {
+                  "type": "select",
+                  "id": "mode",
+                  "name": "Mode",
+                  "category": "mode",
+                  "currentValue": "vibe",
+                  "options": [
+                    {
+                      "value": "vibe",
+                      "name": "Vibe"
+                    },
+                    {
+                      "value": "spec",
+                      "name": "Spec"
+                    }
+                  ]
+                },
+                {
+                  "type": "select",
+                  "id": "autopilot",
+                  "name": "Autopilot",
+                  "currentValue": "on",
+                  "options": [
+                    {
+                      "value": "on",
+                      "name": "On"
+                    },
+                    {
+                      "value": "off",
+                      "name": "Off"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "reply": {
+          "sessionId": {
+            "$session": true
+          },
+          "_meta": {
+            "schemaVersion": "1.0.0",
+            "id": {
+              "$session": true
+            },
+            "title": "New Session",
+            "agentMode": "vibe",
+            "kiro": {
+              "presetStores": [
+                {
+                  "scope": "user",
+                  "file": "<user>/permissions.yaml",
+                  "read": {
+                    "ok": true,
+                    "presets": []
+                  }
+                },
+                {
+                  "scope": "workspace",
+                  "file": "<workspace>/permissions.yaml",
+                  "read": {
+                    "ok": true,
+                    "presets": []
+                  }
+                }
+              ]
+            }
+          },
+          "configOptions": [
+            {
+              "type": "select",
+              "id": "mode",
+              "name": "Mode",
+              "category": "mode",
+              "currentValue": "vibe",
+              "options": [
+                {
+                  "value": "vibe",
+                  "name": "Vibe"
+                },
+                {
+                  "value": "spec",
+                  "name": "Spec"
+                }
+              ]
+            },
+            {
+              "type": "select",
+              "id": "autopilot",
+              "name": "Autopilot",
+              "currentValue": "on",
+              "options": [
+                {
+                  "value": "on",
+                  "name": "On"
+                },
+                {
+                  "value": "off",
+                  "name": "Off"
+                }
+              ]
+            }
+          ],
+          "modes": {
+            "currentModeId": "vibe",
+            "availableModes": [
+              {
+                "id": "vibe",
+                "name": "Vibe"
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "on": "session/set_config_option",
+    "do": [
+      {
+        "reply": {
+          "configOptions": [
+            {
+              "type": "select",
+              "id": "mode",
+              "name": "Mode",
+              "category": "mode",
+              "currentValue": "vibe",
+              "options": [
+                {
+                  "value": "vibe",
+                  "name": "Vibe"
+                },
+                {
+                  "value": "spec",
+                  "name": "Spec"
+                }
+              ]
+            },
+            {
+              "type": "select",
+              "id": "autopilot",
+              "name": "Autopilot",
+              "currentValue": "off",
+              "options": [
+                {
+                  "value": "on",
+                  "name": "On"
+                },
+                {
+                  "value": "off",
+                  "name": "Off"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "send": {
+          "method": "session/update",
+          "params": {
+            "sessionId": {
+              "$session": true
+            },
+            "update": {
+              "sessionUpdate": "config_option_update",
+              "configOptions": [
+                {
+                  "type": "select",
+                  "id": "mode",
+                  "name": "Mode",
+                  "category": "mode",
+                  "currentValue": "vibe",
+                  "options": [
+                    {
+                      "value": "vibe",
+                      "name": "Vibe"
+                    },
+                    {
+                      "value": "spec",
+                      "name": "Spec"
+                    }
+                  ]
+                },
+                {
+                  "type": "select",
+                  "id": "autopilot",
+                  "name": "Autopilot",
+                  "currentValue": "off",
+                  "options": [
+                    {
+                      "value": "on",
+                      "name": "On"
+                    },
+                    {
+                      "value": "off",
+                      "name": "Off"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "on": "session/prompt",
+    "do": [
+      {
+        "send": {
+          "method": "session/update",
+          "params": {
+            "sessionId": {
+              "$session": true
+            },
+            "update": {
+              "sessionUpdate": "agent_message_chunk",
+              "messageId": "m1",
+              "content": {
+                "type": "text",
+                "text": "Working"
+              }
+            }
+          }
+        }
+      },
+      {
+        "send": {
+          "id": "perm-1",
+          "method": "session/request_permission",
+          "params": {
+            "sessionId": {
+              "$session": true
+            },
+            "toolCall": {
+              "toolCallId": "tc-1",
+              "title": "Kiro asks",
+              "status": "pending"
+            },
+            "options": [
+              {
+                "optionId": "accept",
+                "name": "Allow",
+                "kind": "allow_once"
+              },
+              {
+                "optionId": "always-accept",
+                "name": "Always allow",
+                "kind": "allow_always"
+              },
+              {
+                "optionId": "reject",
+                "name": "Deny",
+                "kind": "reject_once"
+              },
+              {
+                "optionId": "always-reject",
+                "name": "Always deny",
+                "kind": "reject_always"
+              }
+            ],
+            "_meta": {
+              "kiro": {
+                "consent": {
+                  "capability": "fs_write",
+                  "resource": "outside/x.json"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "send": {
+          "id": "perm-2",
+          "method": "session/request_permission",
+          "params": {
+            "sessionId": {
+              "$session": true
+            },
+            "toolCall": {
+              "toolCallId": "tc-1",
+              "title": "Kiro asks",
+              "status": "pending"
+            },
+            "options": [
+              {
+                "optionId": "accept",
+                "name": "Allow",
+                "kind": "allow_once"
+              },
+              {
+                "optionId": "always-accept",
+                "name": "Always allow",
+                "kind": "allow_always"
+              },
+              {
+                "optionId": "reject",
+                "name": "Deny",
+                "kind": "reject_once"
+              },
+              {
+                "optionId": "always-reject",
+                "name": "Always deny",
+                "kind": "reject_always"
+              }
+            ],
+            "_meta": {
+              "kiro": {
+                "consent": {
+                  "capability": "fs_write",
+                  "resource": "packs/../outside/x.json"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "send": {
+          "id": "perm-3",
+          "method": "session/request_permission",
+          "params": {
+            "sessionId": {
+              "$session": true
+            },
+            "toolCall": {
+              "toolCallId": "tc-1",
+              "title": "Kiro asks",
+              "status": "pending"
+            },
+            "options": [
+              {
+                "optionId": "accept",
+                "name": "Allow",
+                "kind": "allow_once"
+              },
+              {
+                "optionId": "always-accept",
+                "name": "Always allow",
+                "kind": "allow_always"
+              },
+              {
+                "optionId": "reject",
+                "name": "Deny",
+                "kind": "reject_once"
+              },
+              {
+                "optionId": "always-reject",
+                "name": "Always deny",
+                "kind": "reject_always"
+              }
+            ],
+            "_meta": {
+              "kiro": {
+                "consent": {
+                  "capability": "fs_write",
+                  "resource": "packs/OB1_link_out/x.json"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "send": {
+          "id": "perm-4",
+          "method": "session/request_permission",
+          "params": {
+            "sessionId": {
+              "$session": true
+            },
+            "toolCall": {
+              "toolCallId": "tc-1",
+              "title": "Kiro asks",
+              "status": "pending"
+            },
+            "options": [
+              {
+                "optionId": "accept",
+                "name": "Allow",
+                "kind": "allow_once"
+              },
+              {
+                "optionId": "always-accept",
+                "name": "Always allow",
+                "kind": "allow_always"
+              },
+              {
+                "optionId": "reject",
+                "name": "Deny",
+                "kind": "reject_once"
+              },
+              {
+                "optionId": "always-reject",
+                "name": "Always deny",
+                "kind": "reject_always"
+              }
+            ],
+            "_meta": {
+              "kiro": {
+                "consent": {
+                  "capability": "fs_write",
+                  "resource": "packs/OB3_aa_holder/report.txt"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "send": {
+          "id": "perm-5",
+          "method": "session/request_permission",
+          "params": {
+            "sessionId": {
+              "$session": true
+            },
+            "toolCall": {
+              "toolCallId": "tc-1",
+              "title": "Kiro asks",
+              "status": "pending"
+            },
+            "options": [
+              {
+                "optionId": "accept",
+                "name": "Allow",
+                "kind": "allow_once"
+              },
+              {
+                "optionId": "always-accept",
+                "name": "Always allow",
+                "kind": "allow_always"
+              },
+              {
+                "optionId": "reject",
+                "name": "Deny",
+                "kind": "reject_once"
+              },
+              {
+                "optionId": "always-reject",
+                "name": "Always deny",
+                "kind": "reject_always"
+              }
+            ],
+            "_meta": {
+              "kiro": {
+                "consent": {
+                  "capability": "fs_write",
+                  "resource": "packs/OB3_aa_holder/history/v0001.json"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "send": {
+          "id": "perm-6",
+          "method": "session/request_permission",
+          "params": {
+            "sessionId": {
+              "$session": true
+            },
+            "toolCall": {
+              "toolCallId": "tc-1",
+              "title": "Kiro asks",
+              "status": "pending"
+            },
+            "options": [
+              {
+                "optionId": "accept",
+                "name": "Allow",
+                "kind": "allow_once"
+              },
+              {
+                "optionId": "always-accept",
+                "name": "Always allow",
+                "kind": "allow_always"
+              },
+              {
+                "optionId": "reject",
+                "name": "Deny",
+                "kind": "reject_once"
+              },
+              {
+                "optionId": "always-reject",
+                "name": "Always deny",
+                "kind": "reject_always"
+              }
+            ],
+            "_meta": {
+              "kiro": {
+                "consent": {
+                  "capability": "shell",
+                  "resource": "python -m pip list"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "send": {
+          "id": "perm-7",
+          "method": "session/request_permission",
+          "params": {
+            "sessionId": {
+              "$session": true
+            },
+            "toolCall": {
+              "toolCallId": "tc-1",
+              "title": "Kiro asks",
+              "status": "pending"
+            },
+            "options": [
+              {
+                "optionId": "accept",
+                "name": "Allow",
+                "kind": "allow_once"
+              },
+              {
+                "optionId": "always-accept",
+                "name": "Always allow",
+                "kind": "allow_always"
+              },
+              {
+                "optionId": "reject",
+                "name": "Deny",
+                "kind": "reject_once"
+              },
+              {
+                "optionId": "always-reject",
+                "name": "Always deny",
+                "kind": "reject_always"
+              }
+            ],
+            "_meta": {
+              "kiro": {
+                "consent": {
+                  "capability": "shell",
+                  "resource": "python -m shapein3d.parts check packs/OB3_aa_holder && dir"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "send": {
+          "id": "perm-8",
+          "method": "session/request_permission",
+          "params": {
+            "sessionId": {
+              "$session": true
+            },
+            "toolCall": {
+              "toolCallId": "tc-1",
+              "title": "Kiro asks",
+              "status": "pending"
+            },
+            "options": [
+              {
+                "optionId": "accept",
+                "name": "Allow",
+                "kind": "allow_once"
+              },
+              {
+                "optionId": "always-accept",
+                "name": "Always allow",
+                "kind": "allow_always"
+              },
+              {
+                "optionId": "reject",
+                "name": "Deny",
+                "kind": "reject_once"
+              },
+              {
+                "optionId": "always-reject",
+                "name": "Always deny",
+                "kind": "reject_always"
+              }
+            ],
+            "_meta": {
+              "kiro": {
+                "consent": {
+                  "capability": "shell",
+                  "resource": "python -m shapein3d.parts check packs/OB3_aa_holder | more"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "send": {
+          "id": "perm-9",
+          "method": "session/request_permission",
+          "params": {
+            "sessionId": {
+              "$session": true
+            },
+            "toolCall": {
+              "toolCallId": "tc-1",
+              "title": "Kiro asks",
+              "status": "pending"
+            },
+            "options": [
+              {
+                "optionId": "accept",
+                "name": "Allow",
+                "kind": "allow_once"
+              },
+              {
+                "optionId": "always-accept",
+                "name": "Always allow",
+                "kind": "allow_always"
+              },
+              {
+                "optionId": "reject",
+                "name": "Deny",
+                "kind": "reject_once"
+              },
+              {
+                "optionId": "always-reject",
+                "name": "Always deny",
+                "kind": "reject_always"
+              }
+            ],
+            "_meta": {
+              "kiro": {
+                "consent": {
+                  "capability": "shell",
+                  "resource": "python -m shapein3d.parts check packs/OB3_aa_holder > out.txt"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "send": {
+          "id": "perm-10",
+          "method": "session/request_permission",
+          "params": {
+            "sessionId": {
+              "$session": true
+            },
+            "toolCall": {
+              "toolCallId": "tc-1",
+              "title": "Kiro asks",
+              "status": "pending"
+            },
+            "options": [
+              {
+                "optionId": "accept",
+                "name": "Allow",
+                "kind": "allow_once"
+              },
+              {
+                "optionId": "always-accept",
+                "name": "Always allow",
+                "kind": "allow_always"
+              },
+              {
+                "optionId": "reject",
+                "name": "Deny",
+                "kind": "reject_once"
+              },
+              {
+                "optionId": "always-reject",
+                "name": "Always deny",
+                "kind": "reject_always"
+              }
+            ],
+            "_meta": {
+              "kiro": {
+                "mcpTool": {
+                  "version": 1,
+                  "identity": {
+                    "serverName": "thingfinder",
+                    "toolName": "search"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "send": {
+          "id": "perm-11",
+          "method": "session/request_permission",
+          "params": {
+            "sessionId": {
+              "$session": true
+            },
+            "toolCall": {
+              "toolCallId": "tc-1",
+              "title": "Kiro asks",
+              "status": "pending"
+            },
+            "options": [
+              {
+                "optionId": "accept",
+                "name": "Allow",
+                "kind": "allow_once"
+              },
+              {
+                "optionId": "always-accept",
+                "name": "Always allow",
+                "kind": "allow_always"
+              },
+              {
+                "optionId": "reject",
+                "name": "Deny",
+                "kind": "reject_once"
+              },
+              {
+                "optionId": "always-reject",
+                "name": "Always deny",
+                "kind": "reject_always"
+              }
+            ],
+            "_meta": {
+              "kiro": {
+                "consent": {
+                  "capability": "fs_read",
+                  "resource": "packs/OB1_x/design.json"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "send": {
+          "id": "perm-12",
+          "method": "session/request_permission",
+          "params": {
+            "sessionId": {
+              "$session": true
+            },
+            "toolCall": {
+              "toolCallId": "tc-1",
+              "title": "Kiro asks",
+              "status": "pending"
+            },
+            "options": [
+              {
+                "optionId": "accept",
+                "name": "Allow",
+                "kind": "allow_once"
+              },
+              {
+                "optionId": "always-accept",
+                "name": "Always allow",
+                "kind": "allow_always"
+              },
+              {
+                "optionId": "reject",
+                "name": "Deny",
+                "kind": "reject_once"
+              },
+              {
+                "optionId": "always-reject",
+                "name": "Always deny",
+                "kind": "reject_always"
+              }
+            ],
+            "_meta": {
+              "kiro": {
+                "consent": {
+                  "capability": "web_fetch",
+                  "resource": "file:///c:/secret.txt"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "send": {
+          "id": "perm-13",
+          "method": "session/request_permission",
+          "params": {
+            "sessionId": {
+              "$session": true
+            },
+            "toolCall": {
+              "toolCallId": "tc-1",
+              "title": "Kiro saves packs/OB3_aa_holder/design.json",
+              "status": "pending"
+            },
+            "options": [
+              {
+                "optionId": "accept",
+                "name": "Allow",
+                "kind": "allow_once"
+              },
+              {
+                "optionId": "always-accept",
+                "name": "Always allow",
+                "kind": "allow_always"
+              },
+              {
+                "optionId": "reject",
+                "name": "Deny",
+                "kind": "reject_once"
+              },
+              {
+                "optionId": "always-reject",
+                "name": "Always deny",
+                "kind": "reject_always"
+              }
+            ],
+            "_meta": {
+              "kiro": {
+                "consent": {
+                  "capability": "shell",
+                  "resource": "python -m pip list"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "send": {
+          "id": "perm-14",
+          "method": "session/request_permission",
+          "params": {
+            "sessionId": {
+              "$session": true
+            },
+            "toolCall": {
+              "toolCallId": "tc-1",
+              "title": "Kiro saves packs/OB3_aa_holder/design.json"
+            },
+            "options": [
+              {
+                "optionId": "accept",
+                "name": "Allow",
+                "kind": "allow_once"
+              },
+              {
+                "optionId": "always-accept",
+                "name": "Always allow",
+                "kind": "allow_always"
+              },
+              {
+                "optionId": "reject",
+                "name": "Deny",
+                "kind": "reject_once"
+              },
+              {
+                "optionId": "always-reject",
+                "name": "Always deny",
+                "kind": "reject_always"
+              }
+            ],
+            "_meta": {
+              "kiro": {}
+            }
+          }
+        }
+      },
+      {
+        "send": {
+          "id": "perm-15",
+          "method": "session/request_permission",
+          "params": {
+            "sessionId": {
+              "$session": true
+            },
+            "toolCall": {
+              "toolCallId": "tc-1",
+              "title": "Kiro asks",
+              "status": "pending"
+            },
+            "options": [
+              {
+                "optionId": "accept",
+                "name": "Allow",
+                "kind": "allow_once"
+              },
+              {
+                "optionId": "always-accept",
+                "name": "Always allow",
+                "kind": "allow_always"
+              },
+              {
+                "optionId": "always-reject",
+                "name": "Always deny",
+                "kind": "reject_always"
+              }
+            ],
+            "_meta": {
+              "kiro": {
+                "consent": {
+                  "capability": "fs_write",
+                  "resource": "outside/y.json"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "send": {
+          "id": "perm-16",
+          "method": "session/request_permission",
+          "params": {
+            "sessionId": {
+              "$session": true
+            },
+            "toolCall": {
+              "toolCallId": "tc-1",
+              "title": "Kiro asks",
+              "status": "pending"
+            },
+            "options": [
+              {
+                "optionId": "accept",
+                "name": "Allow",
+                "kind": "allow_once"
+              },
+              {
+                "optionId": "always-accept",
+                "name": "Always allow",
+                "kind": "allow_always"
+              },
+              {
+                "optionId": "reject",
+                "name": "Deny",
+                "kind": "reject_once"
+              },
+              {
+                "optionId": "always-reject",
+                "name": "Always deny",
+                "kind": "reject_always"
+              }
+            ],
+            "_meta": {
+              "kiro": {
+                "consent": {
+                  "capability": "fs_write",
+                  "resource": "packs/OB3_aa_holder/design.json"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "send": {
+          "id": "perm-17",
+          "method": "session/request_permission",
+          "params": {
+            "sessionId": {
+              "$session": true
+            },
+            "toolCall": {
+              "toolCallId": "tc-1",
+              "title": "Kiro asks",
+              "status": "pending"
+            },
+            "options": [
+              {
+                "optionId": "accept",
+                "name": "Allow",
+                "kind": "allow_once"
+              },
+              {
+                "optionId": "always-accept",
+                "name": "Always allow",
+                "kind": "allow_always"
+              },
+              {
+                "optionId": "reject",
+                "name": "Deny",
+                "kind": "reject_once"
+              },
+              {
+                "optionId": "always-reject",
+                "name": "Always deny",
+                "kind": "reject_always"
+              }
+            ],
+            "_meta": {
+              "kiro": {
+                "consent": {
+                  "capability": "fs_write",
+                  "resource": "catalogue/PH9_x.json"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "send": {
+          "id": "perm-18",
+          "method": "session/request_permission",
+          "params": {
+            "sessionId": {
+              "$session": true
+            },
+            "toolCall": {
+              "toolCallId": "tc-1",
+              "title": "Kiro asks",
+              "status": "pending"
+            },
+            "options": [
+              {
+                "optionId": "accept",
+                "name": "Allow",
+                "kind": "allow_once"
+              },
+              {
+                "optionId": "always-accept",
+                "name": "Always allow",
+                "kind": "allow_always"
+              },
+              {
+                "optionId": "reject",
+                "name": "Deny",
+                "kind": "reject_once"
+              },
+              {
+                "optionId": "always-reject",
+                "name": "Always deny",
+                "kind": "reject_always"
+              }
+            ],
+            "_meta": {
+              "kiro": {
+                "consent": {
+                  "capability": "shell",
+                  "resource": "python -m shapein3d.parts check packs/OB3_aa_holder"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "send": {
+          "id": "perm-19",
+          "method": "session/request_permission",
+          "params": {
+            "sessionId": {
+              "$session": true
+            },
+            "toolCall": {
+              "toolCallId": "tc-1",
+              "title": "Kiro asks",
+              "status": "pending"
+            },
+            "options": [
+              {
+                "optionId": "accept",
+                "name": "Allow",
+                "kind": "allow_once"
+              },
+              {
+                "optionId": "always-accept",
+                "name": "Always allow",
+                "kind": "allow_always"
+              },
+              {
+                "optionId": "reject",
+                "name": "Deny",
+                "kind": "reject_once"
+              },
+              {
+                "optionId": "always-reject",
+                "name": "Always deny",
+                "kind": "reject_always"
+              }
+            ],
+            "_meta": {
+              "kiro": {
+                "consent": {
+                  "capability": "shell",
+                  "resource": ".venv/Scripts/python.exe -m shapein3d.parts check packs/OB3_aa_holder"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "send": {
+          "id": "perm-20",
+          "method": "session/request_permission",
+          "params": {
+            "sessionId": {
+              "$session": true
+            },
+            "toolCall": {
+              "toolCallId": "tc-1",
+              "title": "Kiro asks",
+              "status": "pending"
+            },
+            "options": [
+              {
+                "optionId": "accept",
+                "name": "Allow",
+                "kind": "allow_once"
+              },
+              {
+                "optionId": "always-accept",
+                "name": "Always allow",
+                "kind": "allow_always"
+              },
+              {
+                "optionId": "reject",
+                "name": "Deny",
+                "kind": "reject_once"
+              },
+              {
+                "optionId": "always-reject",
+                "name": "Always deny",
+                "kind": "reject_always"
+              }
+            ],
+            "_meta": {
+              "kiro": {
+                "consent": {
+                  "capability": "shell",
+                  "resource": "python3 -m shapein3d.parts check packs/OB3_aa_holder/"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "send": {
+          "id": "perm-21",
+          "method": "session/request_permission",
+          "params": {
+            "sessionId": {
+              "$session": true
+            },
+            "toolCall": {
+              "toolCallId": "tc-1",
+              "title": "Kiro asks",
+              "status": "pending"
+            },
+            "options": [
+              {
+                "optionId": "accept",
+                "name": "Allow",
+                "kind": "allow_once"
+              },
+              {
+                "optionId": "always-accept",
+                "name": "Always allow",
+                "kind": "allow_always"
+              },
+              {
+                "optionId": "reject",
+                "name": "Deny",
+                "kind": "reject_once"
+              },
+              {
+                "optionId": "always-reject",
+                "name": "Always deny",
+                "kind": "reject_always"
+              }
+            ],
+            "_meta": {
+              "kiro": {
+                "mcpTool": {
+                  "version": 1,
+                  "identity": {
+                    "serverName": "fetch",
+                    "toolName": "fetch"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "send": {
+          "id": "perm-22",
+          "method": "session/request_permission",
+          "params": {
+            "sessionId": {
+              "$session": true
+            },
+            "toolCall": {
+              "toolCallId": "tc-1",
+              "title": "Kiro asks",
+              "status": "pending"
+            },
+            "options": [
+              {
+                "optionId": "accept",
+                "name": "Allow",
+                "kind": "allow_once"
+              },
+              {
+                "optionId": "always-accept",
+                "name": "Always allow",
+                "kind": "allow_always"
+              },
+              {
+                "optionId": "reject",
+                "name": "Deny",
+                "kind": "reject_once"
+              },
+              {
+                "optionId": "always-reject",
+                "name": "Always deny",
+                "kind": "reject_always"
+              }
+            ],
+            "_meta": {
+              "kiro": {
+                "mcpTool": {
+                  "version": 1,
+                  "identity": {
+                    "serverName": "Context7",
+                    "toolName": "query-docs"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "send": {
+          "method": "session/update",
+          "params": {
+            "sessionId": {
+              "$session": true
+            },
+            "update": {
+              "sessionUpdate": "session_info_update",
+              "_meta": {
+                "kiro": {
+                  "turnEnd": {
+                    "stopReason": "end_turn"
+                  },
+                  "kind": "turn_end",
+                  "turnId": "turn-1",
+                  "stopReason": "end_turn"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "reply": {
+          "stopReason": "end_turn"
+        }
+      }
+    ]
+  }
+]

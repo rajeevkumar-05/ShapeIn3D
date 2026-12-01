@@ -1,0 +1,373 @@
+[
+  {
+    "on": "initialize",
+    "do": [
+      {
+        "reply": {
+          "protocolVersion": 1,
+          "agentCapabilities": {
+            "loadSession": true,
+            "promptCapabilities": {
+              "image": true,
+              "embeddedContext": true
+            },
+            "mcpCapabilities": {
+              "http": true,
+              "sse": true
+            },
+            "sessionCapabilities": {
+              "list": {},
+              "close": {}
+            }
+          },
+          "authMethods": [
+            {
+              "id": "aws-builder-id",
+              "name": "AWS Builder ID"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "on": "session/new",
+    "do": [
+      {
+        "send": {
+          "method": "session/update",
+          "params": {
+            "sessionId": {
+              "$session": true
+            },
+            "update": {
+              "sessionUpdate": "config_option_update",
+              "configOptions": [
+                {
+                  "type": "select",
+                  "id": "mode",
+                  "name": "Mode",
+                  "category": "mode",
+                  "currentValue": "vibe",
+                  "options": [
+                    {
+                      "value": "vibe",
+                      "name": "Vibe"
+                    },
+                    {
+                      "value": "spec",
+                      "name": "Spec"
+                    }
+                  ]
+                },
+                {
+                  "type": "select",
+                  "id": "autopilot",
+                  "name": "Autopilot",
+                  "currentValue": "on",
+                  "options": [
+                    {
+                      "value": "on",
+                      "name": "On"
+                    },
+                    {
+                      "value": "off",
+                      "name": "Off"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "reply": {
+          "sessionId": {
+            "$session": true
+          },
+          "_meta": {
+            "schemaVersion": "1.0.0",
+            "id": {
+              "$session": true
+            },
+            "title": "New Session",
+            "agentMode": "vibe",
+            "kiro": {
+              "presetStores": [
+                {
+                  "scope": "user",
+                  "file": "<user>/permissions.yaml",
+                  "read": {
+                    "ok": true,
+                    "presets": []
+                  }
+                },
+                {
+                  "scope": "workspace",
+                  "file": "<workspace>/permissions.yaml",
+                  "read": {
+                    "ok": true,
+                    "presets": []
+                  }
+                }
+              ]
+            }
+          },
+          "configOptions": [
+            {
+              "type": "select",
+              "id": "mode",
+              "name": "Mode",
+              "category": "mode",
+              "currentValue": "vibe",
+              "options": [
+                {
+                  "value": "vibe",
+                  "name": "Vibe"
+                },
+                {
+                  "value": "spec",
+                  "name": "Spec"
+                }
+              ]
+            },
+            {
+              "type": "select",
+              "id": "autopilot",
+              "name": "Autopilot",
+              "currentValue": "on",
+              "options": [
+                {
+                  "value": "on",
+                  "name": "On"
+                },
+                {
+                  "value": "off",
+                  "name": "Off"
+                }
+              ]
+            }
+          ],
+          "modes": {
+            "currentModeId": "vibe",
+            "availableModes": [
+              {
+                "id": "vibe",
+                "name": "Vibe"
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "on": "session/set_config_option",
+    "do": [
+      {
+        "reply": {
+          "configOptions": [
+            {
+              "type": "select",
+              "id": "mode",
+              "name": "Mode",
+              "category": "mode",
+              "currentValue": "vibe",
+              "options": [
+                {
+                  "value": "vibe",
+                  "name": "Vibe"
+                },
+                {
+                  "value": "spec",
+                  "name": "Spec"
+                }
+              ]
+            },
+            {
+              "type": "select",
+              "id": "autopilot",
+              "name": "Autopilot",
+              "currentValue": "off",
+              "options": [
+                {
+                  "value": "on",
+                  "name": "On"
+                },
+                {
+                  "value": "off",
+                  "name": "Off"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "send": {
+          "method": "session/update",
+          "params": {
+            "sessionId": {
+              "$session": true
+            },
+            "update": {
+              "sessionUpdate": "config_option_update",
+              "configOptions": [
+                {
+                  "type": "select",
+                  "id": "mode",
+                  "name": "Mode",
+                  "category": "mode",
+                  "currentValue": "vibe",
+                  "options": [
+                    {
+                      "value": "vibe",
+                      "name": "Vibe"
+                    },
+                    {
+                      "value": "spec",
+                      "name": "Spec"
+                    }
+                  ]
+                },
+                {
+                  "type": "select",
+                  "id": "autopilot",
+                  "name": "Autopilot",
+                  "currentValue": "off",
+                  "options": [
+                    {
+                      "value": "on",
+                      "name": "On"
+                    },
+                    {
+                      "value": "off",
+                      "name": "Off"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "on": "session/prompt",
+    "do": [
+      {
+        "raw": "this is not json"
+      },
+      {
+        "raw": "{\"jsonrpc\":\"2.0\",\"id\":\"bad-1\",\"method\":\"unknown/thing\",\"params\":1,\"id\":2}"
+      },
+      {
+        "send": {
+          "id": "unk-1",
+          "method": "_kiro/unknown_request",
+          "params": {}
+        }
+      },
+      {
+        "send": {
+          "method": "_kiro/memory/syncStatus",
+          "params": {
+            "state": "off"
+          }
+        }
+      },
+      {
+        "send": {
+          "method": "session/update",
+          "params": {
+            "sessionId": "sess_other",
+            "update": {
+              "sessionUpdate": "agent_message_chunk",
+              "content": {
+                "type": "text",
+                "text": "FOREIGN"
+              }
+            }
+          }
+        }
+      },
+      {
+        "send": {
+          "method": "session/update",
+          "params": {
+            "sessionId": {
+              "$session": true
+            },
+            "update": {
+              "sessionUpdate": "agent_message_chunk",
+              "messageId": "m1",
+              "content": {
+                "type": "text",
+                "text": "Real"
+              }
+            }
+          }
+        }
+      },
+      {
+        "send": {
+          "method": "session/update",
+          "params": {
+            "sessionId": {
+              "$session": true
+            },
+            "update": {
+              "sessionUpdate": "session_info_update",
+              "_meta": {
+                "kiro": {
+                  "promptTurnSummaries": [
+                    {
+                      "unit": "credit",
+                      "unitPlural": "credits",
+                      "usage": 0.03826251824212272
+                    }
+                  ],
+                  "elapsedTime": 4370,
+                  "status": "success",
+                  "kind": "turn_completion",
+                  "executionId": "exec-1",
+                  "turnId": "turn-1"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "send": {
+          "method": "session/update",
+          "params": {
+            "sessionId": {
+              "$session": true
+            },
+            "update": {
+              "sessionUpdate": "session_info_update",
+              "_meta": {
+                "kiro": {
+                  "turnEnd": {
+                    "stopReason": "end_turn"
+                  },
+                  "kind": "turn_end",
+                  "turnId": "turn-1",
+                  "stopReason": "end_turn"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "reply": {
+          "stopReason": "end_turn"
+        }
+      }
+    ]
+  }
+]

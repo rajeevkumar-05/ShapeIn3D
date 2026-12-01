@@ -1,0 +1,1434 @@
+{
+  "pbtResults": {
+    "8.2 Write the property test for the wire format in `tests/test_studio_chat_wire.py`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796063293616
+    },
+    "2.2 Write the property test for pack names in `tests/test_studio_security.py`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796063321679
+    },
+    "3.5 Write the property test for applicability in `tests/test_studio_object.py`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796063773645
+    },
+    "3.6 Write the property test for findings outside the panel in `tests/test_studio_object.py`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796063774004
+    },
+    "3.2 Write the property test for the report round trip in `tests/test_studio_object.py`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796063780101
+    },
+    "3.3 Write the property test for non-conforming reports in `tests/test_studio_errors.py`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796063785662
+    },
+    "3.4 Write the property test for the mark precedence in `tests/test_studio_object.py`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796063791581
+    },
+    "9.2 Write the property test for the write rule in `tests/test_studio_chat_permissions.py`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796065264919
+    },
+    "9.5 Write the property test for deciding by structured fields in `tests/test_studio_chat_permissions.py`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796065277180
+    },
+    "9.6 Write the property test for one-time answers in `tests/test_studio_chat_permissions.py`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796065265626
+    },
+    "9.7 Write the property test for the web rule in `tests/test_studio_chat_permissions.py`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796065266177
+    },
+    "9.3 Write the property test for the command rule in `tests/test_studio_chat_permissions.py`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796065272479
+    },
+    "4.2 Write the property test for card states in `tests/test_studio_overview.py`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796065385338
+    },
+    "4.4 Write the property test for the next step line in `tests/test_studio_nextstep.py`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796065385969
+    },
+    "4.5 Write the property test for Notice texts in `tests/test_studio_notices.py`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796065386287
+    },
+    "4.3 Write the property test for approval counting in `tests/test_studio_approve.py`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796065394912
+    },
+    "8.4 Write the property test for the Kiro CLI finder in `tests/test_studio_chat_start.py`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796065520414
+    },
+    "6.2 Write the property test for the inserted text in `tests/test_studio_approve.py`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796065931831
+    },
+    "14.5 Write the property test for Chat_Available in `tests/test_studio_chat_start.py`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796072241826
+    },
+    "14.6 Write the property test for the saved-rules line in `tests/test_studio_chat_saved_rules.py`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796072242199
+    }
+  },
+  "executionHistory": {
+    "1.1 Run every gate before any change and record the results": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061484091
+      },
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061526057
+      },
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796062890420
+      }
+    ],
+    "1.2 Add the Studio's test tools and the offline test fixtures": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061484391
+      },
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796062900658
+      },
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796063162908
+      }
+    ],
+    "2.1 Implement `my_apps/Studio/studio_paths.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061484577
+      },
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796063179874
+      },
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796063811932
+      }
+    ],
+    "2.2 Write the property test for pack names in `tests/test_studio_security.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061484733
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065535636
+      }
+    ],
+    "2.3 Implement `my_apps/Studio/studio_files.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061485064
+      },
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796063180844
+      },
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796063812516
+      }
+    ],
+    "3.1 Implement `my_apps/Studio/studio_report.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061485295
+      },
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796063181250
+      },
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796063812967
+      }
+    ],
+    "3.2 Write the property test for the report round trip in `tests/test_studio_object.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061485633
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065536581
+      }
+    ],
+    "3.3 Write the property test for non-conforming reports in `tests/test_studio_errors.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061485813
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065537097
+      }
+    ],
+    "3.4 Write the property test for the mark precedence in `tests/test_studio_object.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061486161
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065763690
+      }
+    ],
+    "3.5 Write the property test for applicability in `tests/test_studio_object.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061486346
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065776559
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065958609
+      }
+    ],
+    "4.1 Implement `my_apps/Studio/studio_status.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061486499
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796064993313
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065417936
+      }
+    ],
+    "4.2 Write the property test for card states in `tests/test_studio_overview.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061486901
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065764085
+      }
+    ],
+    "4.3 Write the property test for approval counting in `tests/test_studio_approve.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061487060
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065764618
+      }
+    ],
+    "4.4 Write the property test for the next step line in `tests/test_studio_nextstep.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061487201
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065764871
+      }
+    ],
+    "4.6 Write examples for every next step row and every Print_Gate condition in `tests/test_studio_nextstep.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061487378
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065776897
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065960850
+      }
+    ],
+    "5.1 Implement `my_apps/Studio/studio_history.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061487533
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796064993865
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065417457
+      }
+    ],
+    "5.2 Write the property test for Version numbering in `tests/test_studio_history.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061487902
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065765267
+      }
+    ],
+    "5.3 Write the property test for Version results in `tests/test_studio_history.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061488110
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065777204
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065961892
+      }
+    ],
+    "5.5 Write the property test for the append-only History in `tests/test_studio_history.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061488326
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065963348
+      }
+    ],
+    "6.1 Implement `my_apps/Studio/studio_approve.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061488502
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065547992
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065763235
+      }
+    ],
+    "6.2 Write the property test for the inserted text in `tests/test_studio_approve.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061488814
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065777559
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065964442
+      }
+    ],
+    "6.3 Write the property test for writing both files or neither in `tests/test_studio_approve.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061488998
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065964788
+      }
+    ],
+    "6.4 Write the property test for a second Approve in `tests/test_studio_approve.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061489199
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065965282
+      }
+    ],
+    "7.1 Confirm the slicer locations with Fetch and implement `my_apps/Studio/studio_slicers.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061489572
+      },
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796063181890
+      },
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796063813587
+      }
+    ],
+    "7.2 Write the property test for the slicer finder in `tests/test_studio_slicers.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061489800
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065538075
+      }
+    ],
+    "7.3 Read the printers' official spec pages with Fetch and write `my_apps/Studio/Assets/printers.json`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061490055
+      },
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796063823377
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796064484150
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796064980797
+      }
+    ],
+    "7.4 Write the property test for the Printer_List in `tests/test_studio_printers.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061490301
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065427015
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065534760
+      }
+    ],
+    "7.5 Implement `my_apps/Studio/studio_settings.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061490648
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796064994191
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065416562
+      }
+    ],
+    "8.1 Implement `my_apps/Studio/studio_jsonrpc.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061490951
+      },
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796063182253
+      },
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796063814219
+      }
+    ],
+    "8.2 Write the property test for the wire format in `tests/test_studio_chat_wire.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061491164
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065538543
+      }
+    ],
+    "8.3 Implement `my_apps/Studio/studio_kiro_cli.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061491483
+      },
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796063823932
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796064473430
+      }
+    ],
+    "8.4 Write the property test for the Kiro CLI finder in `tests/test_studio_chat_start.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061491835
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065427372
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065535186
+      }
+    ],
+    "9.1 Re-read the ACP pages with Fetch and implement `my_apps/Studio/studio_permissions.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061492150
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796064995003
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065418244
+      }
+    ],
+    "9.2 Write the property test for the write rule in `tests/test_studio_chat_permissions.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061492422
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065766623
+      }
+    ],
+    "9.3 Write the property test for the command rule in `tests/test_studio_chat_permissions.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061492690
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065777968
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065965869
+      }
+    ],
+    "9.4 Write the property test for the MCP rule in `tests/test_studio_chat_permissions.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061492948
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065966167
+      }
+    ],
+    "9.5 Write the property test for deciding by structured fields in `tests/test_studio_chat_permissions.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061493292
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065966529
+      }
+    ],
+    "9.6 Write the property test for one-time answers in `tests/test_studio_chat_permissions.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061493642
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065967006
+      }
+    ],
+    "9.7 Write the property test for the web rule in `tests/test_studio_chat_permissions.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061494039
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065967390
+      }
+    ],
+    "9.8 Implement `my_apps/Studio/studio_saved_rules.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061494360
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796064995551
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065416966
+      }
+    ],
+    "10. Checkpoint: the pure logic": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061494627
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065974092
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796066474226
+      }
+    ],
+    "11.1 Implement `my_apps/Studio/studio_runner.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061494882
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796066482656
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796066657592
+      }
+    ],
+    "11.2 Implement `my_apps/Studio/studio_build_worker.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061495137
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796066483099
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796066658161
+      }
+    ],
+    "11.3 Implement `my_apps/Studio/studio_builds.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061495493
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796066671508
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796066917559
+      }
+    ],
+    "11.4 Write the property test for size and volume in `tests/test_studio_object.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061496123
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796066918178
+      }
+    ],
+    "11.5 Write the property test for the mesh payload in `tests/test_studio_object.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061496486
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796066919124
+      }
+    ],
+    "11.7 Implement `my_apps/Studio/studio_watcher.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061496704
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796066920809
+      },
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796067268499
+      }
+    ],
+    "12.1 Implement `my_apps/Studio/studio_server.py` and `my_apps/Studio/studio.html`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061496917
+      }
+    ],
+    "12.2 Implement the read routes in `my_apps/Studio/studio_app.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061497141
+      }
+    ],
+    "12.3 Implement the change and download routes in `my_apps/Studio/studio_app.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061497436
+      }
+    ],
+    "12.4 Write the property test for served paths in `tests/test_studio_security.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061497800
+      }
+    ],
+    "12.5 Write the property test for response headers in `tests/test_studio_security.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061498530
+      }
+    ],
+    "12.6 Write the property test for the cards in `tests/test_studio_overview.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061498871
+      }
+    ],
+    "12.8 Write the property test for the Print_Gate in `tests/test_studio_nextstep.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061499279
+      }
+    ],
+    "12.9 Write the property test for downloads in `tests/test_studio_slicers.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061499574
+      }
+    ],
+    "12.10 Write the property test for plain error answers in `tests/test_studio_errors.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061499758
+      }
+    ],
+    "12.11 Write the property test for the Studio's SDK imports in `tests/test_studio_imports.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061499945
+      }
+    ],
+    "12.12 Write the overview examples of Requirement 22.3 in `tests/test_studio_overview.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061500181
+      }
+    ],
+    "12.13 Write the object examples of Requirement 22.4 in `tests/test_studio_object.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061500412
+      }
+    ],
+    "12.14 Write the Approve examples of Requirement 22.5 in `tests/test_studio_approve.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061500613
+      }
+    ],
+    "12.15 Write the slicer examples of Requirement 22.7 in `tests/test_studio_slicers.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061500940
+      }
+    ],
+    "12.16 Write the broken-pack examples of Requirement 22.8 in `tests/test_studio_errors.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061501207
+      }
+    ],
+    "13. Checkpoint: the server": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061501382
+      }
+    ],
+    "14.1 Write the Chat_Stand_In and its scenarios": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061501577
+      }
+    ],
+    "14.2 Write the test of the observed shapes in `tests/test_studio_chat_shapes.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061501773
+      }
+    ],
+    "14.3 Implement the process handling of `my_apps/Studio/studio_chat.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061501944
+      }
+    ],
+    "14.4 Implement the lifecycle in `my_apps/Studio/studio_chat.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061502108
+      }
+    ],
+    "14.5 Write the property test for Chat_Available in `tests/test_studio_chat_start.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061502446
+      }
+    ],
+    "14.6 Write the property test for the saved-rules line in `tests/test_studio_chat_saved_rules.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061503201
+      }
+    ],
+    "14.7 Write the start examples of Requirements 31.4, 31.5 and 31.8 in `tests/test_studio_chat_start.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061503398
+      }
+    ],
+    "14.8 Write the close examples of Requirement 31.9 in `tests/test_studio_chat_close.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061503598
+      }
+    ],
+    "14.9 Write the saved-rules examples of Requirement 31.14 in `tests/test_studio_chat_saved_rules.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061503783
+      }
+    ],
+    "15.1 Implement Turns, permission answers and the reply stream in `my_apps/Studio/studio_chat.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061503980
+      }
+    ],
+    "15.2 Implement the message texts in `my_apps/Studio/studio_chat.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061504200
+      }
+    ],
+    "15.3 Write the property test for answering every request in `tests/test_studio_chat_wire.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061504380
+      }
+    ],
+    "15.4 Write the property test for the methods sent in `tests/test_studio_chat_close.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061504567
+      }
+    ],
+    "15.5 Write the property test for Signed_Out in `tests/test_studio_chat_start.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061504931
+      }
+    ],
+    "15.6 Write the property test for one Chat_Process per Conversation in `tests/test_studio_chat_turns.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061505196
+      }
+    ],
+    "15.7 Write the property test for how a Turn ends in `tests/test_studio_chat_turns.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061505648
+      }
+    ],
+    "15.8 Write the property test for the reply text in `tests/test_studio_chat_turns.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061505859
+      }
+    ],
+    "15.9 Write the property test for Stop in `tests/test_studio_chat_stop.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061506071
+      }
+    ],
+    "15.10 Write the property test for the Credits_Line in `tests/test_studio_chat_turns.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061506279
+      }
+    ],
+    "15.11 Write the property test for the button modes in `tests/test_studio_buttons.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061506514
+      }
+    ],
+    "15.12 Write the property test for the sent text in `tests/test_studio_buttons.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061506814
+      }
+    ],
+    "15.15 Write the property test for keeping chat text off the disk in `tests/test_studio_chat_privacy.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061507156
+      }
+    ],
+    "15.17 Write the Turn examples of Requirements 31.2, 31.4 and 31.12 in `tests/test_studio_chat_turns.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061507351
+      }
+    ],
+    "15.18 Write the Stop examples of Requirements 31.3 and 31.8 in `tests/test_studio_chat_stop.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061507566
+      }
+    ],
+    "15.19 Write the permission examples of Requirements 31.6, 31.7 and 31.13 in `tests/test_studio_chat_permissions.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061507770
+      }
+    ],
+    "16.1 Wire the Chat_Bridge into `my_apps/Studio/studio_app.py` and `my_apps/Studio/studio_server.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061507942
+      }
+    ],
+    "16.2 Write the property test for change and chat requests in `tests/test_studio_security.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061508107
+      }
+    ],
+    "16.3 Write the property test for what the Studio writes in `tests/test_studio_boundary.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061508256
+      }
+    ],
+    "16.4 Write the security examples of Requirements 22.9 and 31.10 in `tests/test_studio_security.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061508411
+      }
+    ],
+    "16.5 Write the restart example of Requirement 31.11 in `tests/test_studio_chat_close.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061508556
+      }
+    ],
+    "16.6 Implement the Live_Check harness `my_apps/Studio/tests/live_check.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061508705
+      }
+    ],
+    "16.7 Write the observer test in `tests/test_studio_live_check_observer.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061508855
+      }
+    ],
+    "17. Checkpoint: the chat": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061509004
+      }
+    ],
+    "18.1 Implement `my_apps/Studio/main.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061509154
+      }
+    ],
+    "18.2 Implement `my_apps/Studio/studio_launcher.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061509351
+      }
+    ],
+    "18.3 Write the launcher integration tests in `tests/test_studio_launcher.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061509512
+      }
+    ],
+    "19.1 Write `my_apps/Studio/Assets/studio.css` and `Assets/favicon.svg`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061509671
+      }
+    ],
+    "19.2 Write `my_apps/Studio/Assets/studio-view3d.js`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061509958
+      }
+    ],
+    "19.3 Write the core of `my_apps/Studio/Assets/studio.js`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061510107
+      }
+    ],
+    "19.4 Add the welcome checklist, the printer choice and the theme to `my_apps/Studio/Assets/studio.js`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061510271
+      }
+    ],
+    "19.5 Add the three buttons and the Copy_Helper to `my_apps/Studio/Assets/studio.js`, and draw `Assets/kiro-chat.svg`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061510457
+      }
+    ],
+    "19.6 Write `my_apps/Studio/Assets/studio-chat.js`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061510609
+      }
+    ],
+    "19.7 Write the static page test in `tests/test_studio_page.py`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061510791
+      }
+    ],
+    "20.1 Add the Studio's local files to `.gitignore`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061510983
+      }
+    ],
+    "20.2 Make the two additions to `.kiro/steering/design-interview.md`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061511224
+      }
+    ],
+    "20.3 Write `.kiro/hooks/start-studio.json`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061511454
+      }
+    ],
+    "20.4 Check the hook command in each shell": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061511685
+      }
+    ],
+    "20.5 Write `setup.bat` and `setup.sh`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061511892
+      }
+    ],
+    "20.6 Add the Quick start and Chat with Kiro sections to `README.md`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061512060
+      }
+    ],
+    "21. Checkpoint: the whole Studio": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061512287
+      }
+    ],
+    "22.1 Run every gate and compare it with the baseline": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061512493
+      }
+    ],
+    "22.2 Run `setup.bat` in a fresh copy and check `setup.sh`": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061512702
+      }
+    ],
+    "22.3 Check the Studio_Page in a browser": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061512888
+      }
+    ],
+    "22.4 Check the Chat_Panel in a browser with the Chat_Stand_In": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061513088
+      }
+    ],
+    "23.1 Run the Live_Check once": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061513283
+      }
+    ],
+    "23.2 Act on what the Live_Check observed": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061513509
+      }
+    ],
+    "23.3 Report to the person": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061513704
+      }
+    ],
+    "23.4 Stage the change by name and check what is staged": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061513992
+      }
+    ],
+    "23.5 Commit": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061514221
+      }
+    ],
+    "23.6 Push and report the commit's hash": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796061514396
+      }
+    ],
+    "1. Baseline and test tools": [
+      {
+        "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796063163589
+      }
+    ],
+    "2. Paths, files and pack names": [
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065535822
+      }
+    ],
+    "7. Slicers, printers and settings": [
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065538291
+      }
+    ],
+    "8. Chat wire format and the Kiro CLI finder": [
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065538691
+      }
+    ],
+    "3. Report parsing and the 9 checks": [
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065958869
+      }
+    ],
+    "3.6 Write the property test for findings outside the panel in `tests/test_studio_object.py`": [
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065959632
+      }
+    ],
+    "4.5 Write the property test for Notice texts in `tests/test_studio_notices.py`": [
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065960141
+      }
+    ],
+    "4. Pack status, Print_Gate, approvals and the next step line": [
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065961225
+      }
+    ],
+    "5.4 Write the property test for fixed and still-failing checks in `tests/test_studio_history.py`": [
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065962786
+      }
+    ],
+    "5. History": [
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065963987
+      }
+    ],
+    "6. Approve": [
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065965509
+      }
+    ],
+    "9. Permission_Allow_List and the saved-rules finder": [
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065967548
+      }
+    ],
+    "9.9 Write unit tests for the saved-rules finder in `tests/test_studio_chat_saved_rules.py`": [
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796065967891
+      }
+    ],
+    "11.6 Write the property test for the build cache in `tests/test_studio_builds.py`": [
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796066919560
+      }
+    ],
+    "11. Child processes, the build worker and the watcher": [
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796067269243
+      }
+    ],
+    "11.8 Write unit tests for the watcher in `tests/test_studio_watcher.py`": [
+      {
+        "executionId": "117564a7-e56a-4d8e-8d5b-69512b6aa810",
+        "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
+        "timestamp": 1796067270319
+      }
+    ]
+  }
+}
