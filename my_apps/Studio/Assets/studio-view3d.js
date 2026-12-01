@@ -60,7 +60,7 @@ function componentMaterial(item) {
  * show({parts, components}) replaces what is drawn; the old geometries and materials are disposed.
  */
 export function createView(container) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); // transparent: the view's own background shows
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   container.appendChild(renderer.domElement);
 

@@ -12,6 +12,8 @@ The platform aims to bring together 3D geometry processing, intelligent object d
 
 ## Contents
 
+- [Quick start](#quick-start)
+- [Chat with Kiro](#chat-with-kiro)
 - [Vision](#vision)
 - [Current implementation status](#current-implementation-status)
 - [Core architecture](#core-architecture)
@@ -23,6 +25,24 @@ The platform aims to bring together 3D geometry processing, intelligent object d
 - [Documentation](#documentation)
 - [Development and contributing](#development-and-contributing)
 - [License](#license)
+
+## Quick start
+
+1. Run [setup.bat](setup.bat) on Windows, or `sh setup.sh` on macOS and Linux. It creates `.venv`, installs the SDK and checks that the design engine works.
+2. Open this folder in Kiro. ShapeIn3D Studio starts by itself and opens in your browser.
+3. Click **Make something new**. With chat, the request goes to Kiro in the Studio's chat panel; otherwise paste it into Kiro's own chat.
+4. Answer Kiro's questions.
+5. Approve the part and open it in your slicer.
+
+To start the Studio by hand, run `.venv\Scripts\python.exe my_apps\Studio\main.py` (Windows) or `.venv/bin/python my_apps/Studio/main.py` (macOS and Linux) from the repository root. It listens at `http://127.0.0.1:8731/`. The code is in [my_apps/Studio/](my_apps/Studio/).
+
+## Chat with Kiro
+
+- The Studio's chat panel talks to Kiro through the Kiro CLI. Sign in once with `kiro-cli login` in a terminal. If the Kiro CLI is missing, install it with `irm 'https://cli.kiro.dev/install.ps1' | iex` in Windows PowerShell or `curl -fsSL https://cli.kiro.dev/install | bash` on macOS and Linux, then restart the Studio.
+- Every message spends Kiro credits. The small text under each reply shows how many.
+- From the chat panel, the Studio lets Kiro save files in `packs/` and `catalogue/` (never the check's own files or the history), run `python -m shapein3d.parts check` on one object and `python -m shapein3d.parts blocks`, use the fetch and Context7 MCP servers, and read the web with Kiro's own web fetch and web search. Anything else is refused and shown, and can be done in Kiro's own window.
+- Rules saved in Kiro's own settings (for example the `autoApprove` list in `.kiro/settings/mcp.json`, or allow rules made with "Always allow") let Kiro act without asking the Studio. The chat panel says so in one line when it finds any. The rules stay yours to change in Kiro.
+- Without chat (no Kiro CLI, not signed in, or chat not started yet) the three buttons copy their message, and you paste it into Kiro's own chat.
 
 ## Vision
 

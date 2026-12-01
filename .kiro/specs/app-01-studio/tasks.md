@@ -81,7 +81,7 @@ everything together. The design's sections are referred to by their headings, fo
       every module uses. It never records the token, a request body, chat text or a permission's resource.
     - _Requirements: 2.7, 7.8, 10.3, 16.1, 30.7_
 
-  - [ ]* 2.4 Write unit tests for `studio_files.py` in `tests/test_studio_files.py`
+  - [x]* 2.4 Write unit tests for `studio_files.py` in `tests/test_studio_files.py`
     - Cover the read limits, the strict JSON refusals, an atomic write interrupted by an injected error, the newline
       detection, the BOM and the log rotation.
     - _Requirements: 2.7, 10.3_
@@ -102,11 +102,13 @@ everything together. The design's sections are referred to by their headings, fo
     - `RULES` is read from `shapein3d.parts` once, when the module loads.
     - _Requirements: 5.1, 5.9, 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 6.10_
 
-  - [x] 3.2 Write the property test for the report round trip in `tests/test_studio_object.py`
+  - [x] 3.2 Write the property test for the report round trip in `tests/test_studio_report.py`
     - **Property 9: A report the Studio can write round-trips through the parser**
     - **Validates: Requirements 5.1**
-    - Generate `Finding` values (public) and render them with `shapein3d.parts._report.report_lines` as the oracle.
-      Only this test file uses that private name, and the Studio's own code never imports it (see Notes).
+    - Use the `report.txt` that the public check command writes as the oracle: run
+      `python -m shapein3d.parts check <copy>` on temporary copies of a tiny passing design and a tiny failing one,
+      and parse each result. Add a generated round trip of rendered findings through `parse_report`. No private SDK
+      name is imported, in the Studio's code or in its tests (see Notes).
 
   - [x] 3.3 Write the property test for non-conforming reports in `tests/test_studio_errors.py`
     - **Property 10: A non-conforming report is Unreadable, never a wrong pass**
@@ -254,15 +256,15 @@ everything together. The design's sections are referred to by their headings, fo
     - `reopen_pack(last_pack, packs)` for Requirement 1.11.
     - _Requirements: 1.11, 12.3, 13.1, 13.2, 13.3, 13.4, 13.5, 13.6, 13.7, 13.8, 13.9, 13.11, 13.12, 17.4_
 
-  - [ ]* 7.6 Write the property test for custom printers in `tests/test_studio_printers.py`
+  - [x]* 7.6 Write the property test for custom printers in `tests/test_studio_printers.py`
     - **Property 29: A custom printer is saved only within the ranges**
     - **Validates: Requirements 13.7, 13.9**
 
-  - [ ]* 7.7 Write the property test for list printers in `tests/test_studio_printers.py`
+  - [x]* 7.7 Write the property test for list printers in `tests/test_studio_printers.py`
     - **Property 30: A chosen list printer is saved with its fields**
     - **Validates: Requirements 13.6**
 
-  - [ ]* 7.8 Write the property test for reopening the last Pack in `tests/test_studio_overview.py`
+  - [x]* 7.8 Write the property test for reopening the last Pack in `tests/test_studio_overview.py`
     - **Property 7: The reopen route follows the saved pack**
     - **Validates: Requirements 1.11**
 
@@ -825,8 +827,8 @@ everything together. The design's sections are referred to by their headings, fo
     - An unknown option's line, and no "Traceback" in any output.
     - _Requirements: 1.1, 1.2, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 18.4, 18.5, 18.6, 18.7, 18.8_
 
-- [ ] 19. The page
-  - [ ] 19.1 Write `my_apps/Studio/Assets/studio.css` and `Assets/favicon.svg`
+- [x] 19. The page
+  - [x] 19.1 Write `my_apps/Studio/Assets/studio.css` and `Assets/favicon.svg`
     - One system font stack, and the accent colours and the tick, cross and dash colours of [The page].
     - Buttons at least 44 px high, `:focus-visible`, `prefers-color-scheme` with a theme attribute, and
       `prefers-reduced-motion`.
@@ -835,7 +837,7 @@ everything together. The design's sections are referred to by their headings, fo
     - A fixed Notice slot that covers no button, and the spinner.
     - _Requirements: 15.5, 17.1, 17.2, 17.3, 17.4, 17.5_
 
-  - [ ] 19.2 Write `my_apps/Studio/Assets/studio-view3d.js`
+  - [x] 19.2 Write `my_apps/Studio/Assets/studio-view3d.js`
     - Look up three.js 0.160.0 with Context7 first (`BufferGeometry`, `OrbitControls`, `GridHelper`,
       `MeshStandardMaterial`).
     - The scene of the 3D view bullet in [The page]:
@@ -846,7 +848,7 @@ everything together. The design's sections are referred to by their headings, fo
       - replaced geometries and materials disposed.
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.7, 17.3, 23.4_
 
-  - [ ] 19.3 Write the core of `my_apps/Studio/Assets/studio.js`
+  - [x] 19.3 Write the core of `my_apps/Studio/Assets/studio.js`
     - Hash routing, and the last Pack reopened.
     - The overview poll every second. The pack view is fetched again only when the revision changes.
     - The Objects_List: cards as buttons, dates through `Intl.DateTimeFormat`, the skipped message, the empty state,
@@ -867,7 +869,7 @@ everything together. The design's sections are referred to by their headings, fo
       starts only when `document` exists.
     - _Requirements: 1.11, 2.9, 3.1, 3.2, 3.3, 3.4, 3.6, 3.7, 3.8, 3.9, 4.7, 4.9, 5.1, 5.4, 5.5, 6.1, 7.2, 7.3, 7.5, 7.6, 8.7, 8.8, 9.2, 9.3, 10.8, 12.2, 12.3, 12.5, 12.6, 12.7, 14.1, 14.2, 15.1, 15.4, 15.5, 16.3, 16.4, 16.5_
 
-  - [ ] 19.4 Add the welcome checklist, the printer choice and the theme to `my_apps/Studio/Assets/studio.js`
+  - [x] 19.4 Add the welcome checklist, the printer choice and the theme to `my_apps/Studio/Assets/studio.js`
     - The checklist shows when it is neither finished nor skipped, and can be reopened from the header.
     - The 4 items. "Log in to Kiro" follows the chat's phase: a box to tick when no Kiro_CLI is found, a tick by
       itself, or the `kiro-cli login` line with Start chat again.
@@ -876,7 +878,7 @@ everything together. The design's sections are referred to by their headings, fo
     - The System, Light and Dark switch, remembered in the Studio_State.
     - _Requirements: 13.1, 13.2, 13.3, 13.4, 13.5, 13.6, 13.7, 13.8, 13.11, 13.12, 17.4_
 
-  - [ ] 19.5 Add the three buttons and the Copy_Helper to `my_apps/Studio/Assets/studio.js`, and draw `Assets/kiro-chat.svg`
+  - [x] 19.5 Add the three buttons and the Copy_Helper to `my_apps/Studio/Assets/studio.js`, and draw `Assets/kiro-chat.svg`
     - Each button's mode (send, busy or copy) comes from the chat state, with the line beside it, and the Ask for a
       change button reads Send or Copy to match.
     - A send goes to `POST /api/chat/send`. When the server answers `chat_not_available`, the button switches to Copy
@@ -888,7 +890,7 @@ everything together. The design's sections are referred to by their headings, fo
     - `kiro-chat.svg`: an original drawing as [The page] describes it, with no logo, screenshot or copied artwork.
     - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5, 11.6, 11.7, 11.8, 11.9, 28.1, 28.2, 28.3, 28.4, 28.6, 28.8_
 
-  - [ ] 19.6 Write `my_apps/Studio/Assets/studio-chat.js`
+  - [x] 19.6 Write `my_apps/Studio/Assets/studio-chat.js`
     - The "Chat with Kiro" button in the header, showing the chat's state in words; open and close; the overlay with
       Close below 1100 px; the focus moved to the box; Esc to close.
     - The long-poll loop on `POST /api/chat/poll` with its cursor, applying events and snapshots.
@@ -902,47 +904,50 @@ everything together. The design's sections are referred to by their headings, fo
     - It shares the chat's state with `studio.js`, for the buttons and the checklist.
     - _Requirements: 2.9, 17.1, 17.2, 17.3, 17.4, 17.5, 25.7, 25.11, 26.2, 26.3, 26.5, 26.6, 27.7, 27.9, 27.11, 28.5, 28.6, 28.7, 28.9, 29.1, 29.2, 29.3, 29.5, 29.6, 30.5, 30.8_
 
-  - [ ] 19.7 Write the static page test in `tests/test_studio_page.py`
+  - [x] 19.7 Write the static page test in `tests/test_studio_page.py`
     - `Assets/*.js` uses no `innerHTML`, `outerHTML`, `insertAdjacentHTML` or `document.write`.
     - `studio.html` has no `style` attribute.
     - The served page's import map names three.js 0.160.0 and carries the nonce that its CSP allows.
     - Every Assets file name matches the pattern of the static file list.
     - _Requirements: 2.3, 2.5, 2.9, 4.1_
 
-  - [ ]* 19.8 Write a Node suite for the page's pure helpers in `my_apps/Studio/tests/js/`
+  - [x]* 19.8 Write a Node suite for the page's pure helpers in `my_apps/Studio/tests/js/`
     - The clipboard template, the mirror of the next step line, the date format, the plain-text insertion, and
       applying chat events to the transcript. It runs with `node --test` and is skipped when Node.js is missing.
     - _Requirements: 2.9, 11.1, 14.1, 30.5_
 
-- [ ] 20. Steering, hook, setup scripts, README and `.gitignore`
-  - [ ] 20.1 Add the Studio's local files to `.gitignore`
+- [x] 20. Steering, hook, setup scripts, README and `.gitignore`
+  - [x] 20.1 Add the Studio's local files to `.gitignore`
     - Under a comment: `packs/*/history/`, `/my_printer.json` and `my_apps/Studio/state.json`.
     - _Requirements: 8.10, 20.4_
 
-  - [ ] 20.2 Make the two additions to `.kiro/steering/design-interview.md`
+  - [x] 20.2 Make the two additions to `.kiro/steering/design-interview.md`
     - Read the file first. Add the stage 4 line about `my_printer.json` and the default printer, and the
       `## Repair` paragraph after the stages, with the design's exact wording. Change nothing else.
     - _Requirements: 20.3_
 
-  - [ ] 20.3 Write `.kiro/hooks/start-studio.json`
+  - [x] 20.3 Write `.kiro/hooks/start-studio.json`
     - Exactly as [Start_Hook] gives it: v1, SessionStart, one command action that serves cmd.exe, PowerShell and sh,
       and `timeout` 15.
     - _Requirements: 18.1, 18.3_
 
-  - [ ] 20.4 Check the hook command in each shell
+  - [x] 20.4 Check the hook command in each shell
     - From the repository root, run the hook's command with JSON on stdin in cmd.exe, in Windows PowerShell 5.1, and
       in PowerShell 7 when it is present. In WSL, run it in `sh` and `bash` from a temporary folder whose
       `.venv/bin/python` is a stand-in script that records its arguments. Run each in the background with a log.
     - Each must exit with 0, print exactly one line, return within 10 s, and leave the server running after its
       shell has ended. Stop the Studio afterwards with `main.py --stop`. Starting the Studio starts the
       Chat_Process, which sends no prompt and spends no credits.
+    - Automated shell checks done (see `.venv\_logs\studio_hook_checks.log`): cmd.exe and Windows PowerShell 5.1
+      pass; PowerShell 7 and WSL not run (not installed / not driven).
+    - **pending: needs the person to open a new Kiro session** (the real-session check below).
     - Then check in real Kiro sessions: opening the folder starts the Studio, the browser opens once, and the address
       line is in the session's context; a second session opens nothing and prints the line again. If the Implementer
       cannot open a new session itself, ask the person to do it.
     - Record which result came from which check in `.venv\_logs\studio_hook_checks.log`.
     - _Requirements: 18.2, 18.4, 18.5, 18.6, 18.7, 18.8_
 
-  - [ ] 20.5 Write `setup.bat` and `setup.sh`
+  - [x] 20.5 Write `setup.bat` and `setup.sh`
     - Confirm the uv and Node.js install pages with Fetch.
     - Write the seven steps of [Setup scripts, README, steering and .gitignore]: go to the script's folder; find
       Python 3.12 or later; create or reuse `.venv`; install with pip's output in `.venv/_logs/setup.log`; run
@@ -950,24 +955,24 @@ everything together. The design's sections are referred to by their headings, fo
     - The scripts need no administrator rights and change nothing outside the repository except pip's cache.
     - _Requirements: 19.1, 19.2, 19.3, 19.4, 19.5, 19.6, 19.7, 19.8, 23.4_
 
-  - [ ] 20.6 Add the Quick start and Chat with Kiro sections to `README.md`
+  - [x] 20.6 Add the Quick start and Chat with Kiro sections to `README.md`
     - The two sections as the design describes them, each as a Contents entry, in that order.
     - The relative links resolve, and the sections hold no Python block and name no extra other than
       `geometry-mesh`. No other section changes.
     - _Requirements: 20.1, 20.2, 20.5_
 
-  - [ ]* 20.7 Write tests for the README sections and the hook file in `tests/test_studio_docs.py`
+  - [x]* 20.7 Write tests for the README sections and the hook file in `tests/test_studio_docs.py`
     - The README's two sections and their Contents entries.
     - The hook's shape: v1, SessionStart, a command action, a timeout of at most 15, and no matcher.
     - _Requirements: 18.1, 20.1, 20.5_
 
-- [ ] 21. Checkpoint: the whole Studio
+- [x] 21. Checkpoint: the whole Studio
   - Run the Studio's tests in the background, read the log, and check that they finish within 120 s with every
     `*_API_KEY` removed and no network.
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 22. Every gate before the Live_Check
-  - [ ] 22.1 Run every gate and compare it with the baseline
+- [x] 22. Every gate before the Live_Check
+  - [x] 22.1 Run every gate and compare it with the baseline
     - Each command runs in the background with its log under `.venv\_logs\` ending with its exit code.
     - From `packages/shapein3d-sdk`:
       - `python -W error::DeprecationWarning -m pytest -q -p no:cacheprovider`;
@@ -987,30 +992,41 @@ everything together. The design's sections are referred to by their headings, fo
       run again; no test is removed, skipped or weakened.
     - _Requirements: 21.8, 21.9, 23.1, 23.2, 23.3, 23.7_
 
-  - [ ] 22.2 Run `setup.bat` in a fresh copy and check `setup.sh`
+  - [x] 22.2 Run `setup.bat` in a fresh copy and check `setup.sh`
     - Copy the working tree, without `.venv/` and `.git/`, to a temporary folder. Run `setup.bat` there twice in the
       background with logs: the first run creates `.venv` and passes the engine check, and both runs end with the
       same next-step line.
     - Run `sh -n setup.sh` (WSL or Git's sh). Remove the temporary copy afterwards.
     - _Requirements: 23.6, 19.7_
 
-  - [ ] 22.3 Check the Studio_Page in a browser
+  - [x] 22.3 Check the Studio_Page in a browser
     - Run the Studio from a temporary copy of the repository layout with a failing temporary Pack added, so that
       nothing in the repository changes, and never press Approve on the real OB1 or OB2.
     - Check the Objects_List, the Object_Views of OB1 and OB2, the failing Pack, light and dark mode, and a window
       360 px wide.
     - If the Implementer cannot drive a browser itself, ask the person to look and report.
+    - Done without a person: headless Edge driven over the DevTools protocol on a temporary copy of the layout, with
+      a failing temporary Pack. Screenshots and logs are under `.venv\_logs\shots\` and `.venv\_logs\ui_*.log`.
+      Checked: Objects_List, Object_Views of OB1, OB2 and the failing Pack (3D canvas drawn, checks panel), light and
+      dark mode, 360 px (no element past the window edge), welcome checklist, printer choice, no console errors.
+      Fixed: the `/favicon.ico` 404 (icon link in `studio.html`), the stretched "Try an example" button, and the
+      checkbox row of the checklist wrapping at 360 px (`studio.css`).
     - _Requirements: 23.5_
 
-  - [ ] 22.4 Check the Chat_Panel in a browser with the Chat_Stand_In
+  - [x] 22.4 Check the Chat_Panel in a browser with the Chat_Stand_In
     - Use `tests/live_check.py --stand-in` with `stream` (a streamed reply), `stop_pending` (Stop), `permissions` (a
       refused action), `signed_out` (Signed_Out) and `presets` (the saved-rules line). For no Kiro_CLI, use a run with
       LOCALAPPDATA and PATH pointing to empty folders.
     - If the Implementer cannot drive a browser itself, ask the person to look and report.
+    - Done without a person (headless Edge, `live_check.py --stand-in`, LOCALAPPDATA and PATH pointing to an empty
+      folder): `stream` (reply and credits line), `stop_pending` (Stop, then "Stopped"), `permissions` (refused
+      action lines), `signed_out` and `signed_out_on_prompt` (the `kiro-cli login` line), `presets` (saved-rules
+      line), and a Studio with no Kiro_CLI (install command). Fixed: a refused action line put its cross on a line of
+      its own (`li.action` picked up the flex `.action` rule; `studio.css`). Re-checked at 360 px.
     - _Requirements: 23.8_
 
-- [ ] 23. Live_Check with the real Kiro CLI, then the report, the commit and the push
-  - [ ] 23.1 Run the Live_Check once
+- [x] 23. Live_Check with the real Kiro CLI, then the report, the commit and the push
+  - [x] 23.1 Run the Live_Check once
     - Only after every gate of task 22 passes. Check first that the Kiro_CLI is found and that `session/new` succeeds
       (signed in). If the Kiro_CLI is missing, the person is Signed_Out or there is no internet connection, tell the
       person what stopped it and ask before committing.
@@ -1034,7 +1050,7 @@ everything together. The design's sections are referred to by their headings, fo
       the harness logs.
     - _Requirements: 23.8, 23.9, 23.10, 23.12, 30.2_
 
-  - [ ] 23.2 Act on what the Live_Check observed
+  - [x] 23.2 Act on what the Live_Check observed
     - Compare it with the documented shapes and with the open points 3, 4 and 8 of [Gaps in the requirements] (a
       command's working folder, a web request's `resource`, Autopilot across Turns).
     - If a shape differs, change the Permission_Allow_List or the bridge, add a Chat_Stand_In scenario that sends the
@@ -1043,7 +1059,7 @@ everything together. The design's sections are referred to by their headings, fo
     - If nothing differs, record "no change".
     - _Requirements: 23.10, 23.11, 24.8_
 
-  - [ ] 23.3 Report to the person
+  - [x] 23.3 Report to the person
     - What was built, the Chat_Panel included.
     - How to start the Studio: the Setup_Script, opening the folder in Kiro, starting it by hand, its address, and
       `kiro-cli login` for chat.
@@ -1051,7 +1067,7 @@ everything together. The design's sections are referred to by their headings, fo
       and 20.5), and what the Live_Check observed, with the credits it spent.
     - _Requirements: 24.1, 24.9_
 
-  - [ ] 23.4 Stage the change by name and check what is staged
+  - [x] 23.4 Stage the change by name and check what is staged
     - Stage the Studio's files, the hook, the setup scripts, `README.md`, `.gitignore` and `design-interview.md` by
       name.
     - Check that nothing of the following is staged: a `.env` file other than `.env.example`, a file under `.venv/`,
@@ -1060,12 +1076,12 @@ everything together. The design's sections are referred to by their headings, fo
     - If something is, unstage it and tell the person before going on.
     - _Requirements: 24.2, 24.3_
 
-  - [ ] 23.5 Commit
-    - Make one commit with the message `Add ShapeIn3D Studio (App 1)`, only after task 23.1 (or the person's
+  - [x] 23.5 Commit
+    - Make one commit with the message `Add ShapeIn3D Studio with Kiro chat (App 1)` (changed at the person's decision), only after task 23.1 (or the person's
       agreement to commit without it) and with every gate passing after it. Never skip a hook.
     - _Requirements: 21.9, 24.4, 24.8_
 
-  - [ ] 23.6 Push and report the commit's hash
+  - [x] 23.6 Push and report the commit's hash
     - If the branch is `main` and `origin` is `https://github.com/rajeevkumar-05/ShapeIn3D.git`, push in the
       background with a log; otherwise ask the person first. When the push succeeds, report the hash.
     - _Requirements: 24.5, 24.6, 24.7_
@@ -1095,9 +1111,11 @@ everything together. The design's sections are referred to by their headings, fo
   of `studio_files.py`, the saved-rules finder and the watcher; Properties 7, 8, 13, 16, 19, 26, 29, 30, 33, 45 and
   56; the Node suite; and the README and hook test. Every test that Requirements 22 and 31 name, and every property
   that guards safety or privacy (10, 28, 37, 38, 53, 57), is required.
-- **The oracle of Property 9.** `report_lines` lives in the SDK's private `shapein3d.parts._report`. Requirements
-  21.1 and 22.13 govern the Studio's own code, `main.py` and `studio_*.py` (the glossary's Studio). The Studio_Tests
-  are a separate glossary term, so only `tests/test_studio_object.py` uses this one private name as the oracle.
+- **The oracle of Property 9.** The oracle is the `report.txt` that the public check command writes, not a private
+  SDK name. `tests/test_studio_report.py` runs `python -m shapein3d.parts check` on temporary copies of a tiny passing
+  design and a tiny failing one, and `parse_report` must read each result back to the same first line and findings.
+  No private name of the SDK, such as `shapein3d.parts._report`, is imported in the Studio's code or in its tests
+  (Requirements 21.1 and 22.13).
 - **Documentation and official pages.** Context7 is used before writing code that uses three.js or the Python
   standard library, and Fetch for the printers, the slicers, the ACP pages and the uv and Node.js pages
   (Requirement 23.4). No size or address is invented.

@@ -1724,9 +1724,11 @@ port in order and records it in the Studio_State; with all 11 occupied it does n
 
 ### Property 9: A report the Studio can write round-trips through the parser
 
-*For any* `CheckReport` the SDK can produce (any set of findings over the rules, with their measured, required, bound
-and unit), rendering it to report lines with the SDK's `report_lines` and parsing the result back yields the same
-first line and, for each finding, the same rule, message, measured, required, bound and unit.
+*For any* report the public check command writes (the `report.txt` of a tiny passing design and of a tiny failing one,
+checked on temporary copies with `python -m shapein3d.parts check`) and *for any* set of findings rendered in the
+report's format (any rule, with its measured, required, bound and unit), parsing the text yields the same first line
+and, for each finding, the same rule, message, measured, required, bound and unit, and the parsed lines equal the
+text's lines.
 
 **Validates: Requirements 5.1**
 

@@ -182,10 +182,20 @@ def _read_request(params: object, paths: StudioPaths, resolve: Resolver) -> _Req
         if not isinstance(server_name, str) or not server_name or not isinstance(tool_name, str) or not tool_name:
             raise _Unreadable("unreadable")
         server, tool = server_name, tool_name
-        if consent is not None and not (isinstance(consent, dict) and consent.get("capability") == "mcp"):
+        consent_capability = consent.get("capability") if isinstance(consent, dict) else None
+        if (
+            server == "remote"
+            and tool in ("web_search", "web_fetch")
+            and consent_capability == tool
+        ):
+            # Kiro's own web tools carry an mcpTool block (server "remote") next to their own capability.
+            has_mcp_block = False
+            server = tool = None
+        elif consent is not None and consent_capability != "mcp":
             raise _Unreadable("contradictory")
-        capability = "mcp"
-    else:
+        else:
+            capability = "mcp"
+    if not has_mcp_block:
         if not isinstance(consent, dict) or not isinstance(consent.get("capability"), str):
             raise _Unreadable("unreadable")
         capability = str(consent["capability"])
@@ -371,6 +381,8 @@ def command_key(
 def web_refusal(capability: str, resources: Sequence[str]) -> bool:
     """True when the built-in web request must be refused."""
     for resource in resources:
+        if capability == "web_search" and resource == "":
+            continue  # observed: a web search names no resource
         if not 1 <= len(resource) <= WEB_RESOURCE_MAX or _has_control(resource):
             return True
         if capability == "web_fetch" and not resource.lower().startswith(("http://", "https://")):
@@ -432,7 +444,11 @@ def _decide_action(request: _Request, paths: StudioPaths, resolve: Resolver) -> 
         if not web_refusal(capability, resources):
             if capability == "web_fetch":
                 return True, "web_fetch_ok", f"Kiro reads a web page: {_shown_all(resources, None)}"
-            return True, "web_search_ok", f"Kiro searches the web for: {_shown_all(resources, None)}"
+            return True, "web_search_ok", (
+                f"Kiro searches the web for: {_shown_all(resources, None)}"
+                if any(resources)
+                else "Kiro searches the web"
+            )
         return (
             False,
             "web_refused",

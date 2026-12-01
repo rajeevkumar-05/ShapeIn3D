@@ -40,3 +40,8 @@ out/
 Thumbs.db
 .idea/
 .vscode/
+
+# ShapeIn3D Studio local files
+packs/*/history/
+/my_printer.json
+my_apps/Studio/state.json

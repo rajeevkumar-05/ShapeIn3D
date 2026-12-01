@@ -238,3 +238,36 @@ def test_the_empty_list_line_once_the_welcome_is_finished(tmp_path: Path) -> Non
         app.close()
     assert body["packs"] == []
     assert body["nextStep"] == "No objects yet: click Make something new"
+
+
+# --- Property 7 ------------------------------------------------------------------------------------------------------
+
+_PACK_POOL = ["OB1_cup", "OB2_vase", "OB3_hook", "OB10_box"]
+_LAST_PACKS = st.one_of(
+    st.sampled_from(_PACK_POOL + ["OB4_gone", "ob1_cup", "OB0_zero", "drafts", "..", "OB1_cup/..", ""]),
+    st.text(max_size=12),
+)
+
+
+@settings(max_examples=30)
+@given(existing=st.sets(st.sampled_from(_PACK_POOL)), last_pack=st.one_of(st.none(), _LAST_PACKS))
+def test_the_reopen_route_follows_the_saved_pack(existing: set[str], last_pack: str | None) -> None:
+    # Feature: app-01-studio, Property 7: The reopen route follows the saved pack
+    """**Property 7: The reopen route follows the saved pack**
+
+    **Validates: Requirements 1.11**
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp) / "repo"
+        for name in sorted(existing):
+            write_pack(root, name)
+        app, paths, _ = make_app(root)
+        try:
+            settle(app)
+            if last_pack is not None:
+                app.state.update(lambda state: state.__setitem__("lastPack", last_pack))
+            body = call(app, paths, "GET", "/api/overview?view=list").body
+        finally:
+            app.close()
+    expected = last_pack if last_pack is not None and last_pack in existing else None
+    assert body["settings"]["lastPack"] == expected

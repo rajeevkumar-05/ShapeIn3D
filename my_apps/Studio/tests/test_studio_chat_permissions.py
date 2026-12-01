@@ -421,7 +421,8 @@ def test_p58_web_rule(paths: StudioPaths, capability: str, resource: Any, with_m
     if with_mcp:
         params["_meta"]["kiro"]["mcpTool"] = {"version": 1, "identity": {"serverName": "fetch", "toolName": "t"}}
     ok_resource = all(
-        1 <= len(r) <= 2048
+        (capability == "web_search" and r == "")  # observed live: a web search names no resource
+        or 1 <= len(r) <= 2048
         and not any(ord(c) < 0x20 or ord(c) == 0x7F for c in r)
         and (capability != "web_fetch" or r.lower().startswith(("http://", "https://")))
         for r in resources
@@ -438,7 +439,7 @@ def test_p58_whatever_is_allowed_is_one_of_the_four_kinds(paths: StudioPaths, pa
         return
     kiro = params["_meta"]["kiro"]
     if "mcpTool" in kiro:
-        assert kiro["mcpTool"]["identity"]["serverName"] in ("fetch", "Context7")
+        assert kiro["mcpTool"]["identity"]["serverName"] in ("fetch", "Context7", "remote")
         return
     consent = kiro["consent"]
     assert consent["capability"] in ("fs_write", "shell", "web_fetch", "web_search")
@@ -450,6 +451,27 @@ def test_p58_whatever_is_allowed_is_one_of_the_four_kinds(paths: StudioPaths, pa
             assert real.startswith(os.path.normcase(os.path.realpath(paths.packs)) + os.sep) or real.startswith(
                 os.path.normcase(os.path.realpath(paths.catalogue)) + os.sep
             )
+
+
+def _real_web(tool: str, resource: Any, server: str = "remote", capability: Any = None) -> dict[str, Any]:
+    """The shape the real Kiro CLI sent for web_search: an mcpTool block (server remote) beside consent."""
+    params = _mcp(server, tool, consent={"askType": "implicit", "capability": capability or tool, "resource": resource})
+    return params
+
+
+def test_real_web_search_shape_is_allowed(paths: StudioPaths) -> None:
+    """Observed in the Live_Check: capability web_search, empty resource, mcpTool remote/web_search."""
+    decision = decide(_real_web("web_search", ""), paths)
+    assert decision.allowed and decision.reason == "web_search_ok"
+    assert decision.summary == "Kiro searches the web"
+    assert decide(_real_web("web_search", "kiro cli docs"), paths).allowed
+    assert decide(_real_web("web_fetch", "https://kiro.dev/docs/cli/"), paths).allowed
+    assert not decide(_real_web("web_fetch", ""), paths).allowed
+    assert not decide(_real_web("web_fetch", "file:///etc/passwd"), paths).allowed
+    # another server, or a tool whose name does not match its capability, stays refused
+    assert not decide(_real_web("web_search", "", server="other"), paths).allowed
+    assert not decide(_real_web("web_search", "", capability="fs_write"), paths).allowed
+    assert not decide(_real_web("shell", "", capability="shell"), paths).allowed
 
 
 def test_plain_words_for_each_allowed_action(paths: StudioPaths) -> None:

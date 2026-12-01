@@ -177,7 +177,7 @@ textarea { width: 100%; min-height: 6rem; resize: vertical; }
   }
 }
 
-.row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 1rem; }
+.row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.5rem; margin: 0 0 1rem; }
 
 /* Objects_List */
 .cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); }
@@ -197,6 +197,8 @@ textarea { width: 100%; min-height: 6rem; resize: vertical; }
 .card .card-title { font-weight: 600; overflow-wrap: anywhere; }
 .card .card-folder { font-size: 0.875rem; color: var(--muted); overflow-wrap: anywhere; }
 .card .card-state { font-weight: 600; }
+.card .card-approved { font-weight: 600; color: var(--tick); }
+.print-gate { margin: 0 0 1rem; overflow-wrap: anywhere; }
 .card .card-state.passes { color: var(--tick); }
 .card .card-state.fails, .card .card-state.cant_be_read { color: var(--cross); }
 .card .card-state.not_checked, .card .card-state.no_design { color: var(--dash); }
@@ -304,10 +306,50 @@ textarea { width: 100%; min-height: 6rem; resize: vertical; }
   * { scroll-behavior: auto !important; transition: none !important; }
 }
 
+/* Buttons with their one-line help, and the Copy_Helper. */
+.action { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; max-width: 100%; }
+.action .action-line { flex: 1 1 12rem; min-width: 0; }
+.row > .help-host { flex: 1 0 100%; min-width: 0; }
+.help-host:empty { display: none; }
+
+/* Welcome checklist and the printer choice. */
+.welcome-items { list-style: none; padding-left: 0; }
+.welcome-item { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; padding: 0.25rem 0; }
+.welcome-item input[type="checkbox"] { width: 1.5rem; height: 1.5rem; flex: 0 0 auto; }
+.welcome-item input[type="checkbox"] + label { flex: 1 1 10rem; min-width: 0; }
+.printer-panel { margin: 0 0 1rem; padding: 0.75rem; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+.printer-panel select { max-width: 100%; }
+.printer-panel summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--accent); }
+.fields { display: grid; gap: 0.5rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr)); margin: 0 0 0.5rem; }
+.field { display: flex; flex-direction: column; gap: 0.25rem; }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* Chat panel contents (filled by studio-chat.js). */
+.chat-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.chat-head h2 { margin: 0; }
+.chat-state { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin: 0.5rem 0; }
+.chat-state .chat-state-line { margin: 0; flex: 1 1 10rem; min-width: 0; }
+.chat-fix pre { margin: 0 0 0.5rem; padding: 0.5rem; overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); white-space: pre-wrap; overflow-wrap: anywhere; }
 .chat-messages { list-style: none; margin: 0 0 0.75rem; padding: 0; max-height: 60vh; overflow-y: auto; }
-.chat-messages li { padding: 0.5rem; margin: 0 0 0.5rem; border-radius: 6px; background: var(--bg); overflow-wrap: anywhere; white-space: pre-wrap; }
+.chat-messages li { padding: 0.5rem; margin: 0 0 0.5rem; border-radius: 6px; background: var(--bg); overflow-wrap: anywhere; }
 .chat-messages li.person { border: 1px solid var(--accent); }
+.chat-messages .chat-who { display: block; font-weight: 600; }
+.chat-messages .chat-body { white-space: pre-wrap; }
+.chat-messages .chat-note, .chat-messages .chat-credits { display: block; color: var(--muted); font-size: 0.875rem; }
+.chat-messages li.action { display: block; font-size: 0.875rem; background: transparent; padding: 0.25rem 0.5rem; }
+.chat-messages li.studio { font-size: 0.875rem; color: var(--muted); background: transparent; padding: 0.25rem 0.5rem; }
+.chat-form textarea { margin: 0.25rem 0; }
 
 @media (max-width: 1099px) {
   #chat-panel.overlay {
