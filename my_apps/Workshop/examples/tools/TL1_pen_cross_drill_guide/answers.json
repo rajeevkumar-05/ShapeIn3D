@@ -1,0 +1,59 @@
+{
+  "object": "Drilling guide: holds a 10 mm ballpoint pen upright and guides a 3 mm drill straight through its side (Workshop example, read-only)",
+  "answers": [
+    {
+      "stage": 1,
+      "question": "Name",
+      "answer": "pen_cross_drill_guide",
+      "source": "the person, ShapeIn3D Workshop, 2026-12-02"
+    },
+    {
+      "stage": 1,
+      "question": "Job_Type",
+      "answer": "drilling guide",
+      "source": "the person, ShapeIn3D Workshop, 2026-12-02"
+    },
+    {
+      "stage": 2,
+      "question": "Workpiece",
+      "answer": {"shape": "cylinder", "diameter": 10, "height": 134},
+      "source": "catalogue/EV3_pen_10mm.json"
+    },
+    {
+      "stage": 2,
+      "question": "How many Workpieces does the tool hold at once?",
+      "answer": 1,
+      "source": "the person, ShapeIn3D Workshop, 2026-12-02"
+    },
+    {
+      "stage": 2,
+      "question": "What must stay reachable?",
+      "answer": "The drill enters from the front (the -y face) at 15 mm height and goes straight through the pen, 3 mm drill; the top and bottom ends of the pen stay free.",
+      "source": "the person, ShapeIn3D Workshop, 2026-12-02 (the 3 mm drill is the example job's own requirement, not a measured size)"
+    },
+    {
+      "stage": 3,
+      "question": "Clearance",
+      "answer": {"clearance_mm": 0.3, "bore_diameter_mm": 10.6},
+      "source": "the person, ShapeIn3D Workshop, 2026-12-02 (default 0.3 mm; bore = 10 + 2 x 0.3 = 10.6 mm, Requirement 7.6)"
+    },
+    {
+      "stage": 4,
+      "question": "Workshop_Printer",
+      "answer": {"bed": [180, 180, 180], "nozzle": 0.4},
+      "source": "my_apps/Workshop/Assets/printers.json, Bambu Lab A1 mini, https://us.store.bambulab.com/products/a1-mini"
+    },
+    {
+      "stage": 4,
+      "question": "Material",
+      "answer": "PLA",
+      "source": "the person, ShapeIn3D Workshop, 2026-12-02"
+    },
+    {
+      "stage": 5,
+      "question": "Guide tube size",
+      "answer": {"outer_diameter": 28, "height": 30},
+      "source": "chosen by the designer to leave 8.7 mm of wall around the bore; no outside measurement involved"
+    }
+  ]
+}

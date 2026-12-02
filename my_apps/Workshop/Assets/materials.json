@@ -1,0 +1,6 @@
+{"format": 1, "fill": 0.5, "materials": [
+  {"name": "PLA", "density": 1.17, "densitySource": "https://shop.polymaker.com/products/polylite-pla", "densityRead": "2026-12-01"},
+  {"name": "PETG", "density": 1.3, "densitySource": "https://shop.polymaker.com/products/polylite-petg", "densityRead": "2026-12-01"},
+  {"name": "ABS", "density": 1.04, "densitySource": "https://shop.polymaker.com/products/polylite-abs", "densityRead": "2026-12-01"},
+  {"name": "TPU", "density": 1.22, "densitySource": "https://shop.polymaker.com/products/polyflex-tpu95", "densityRead": "2026-12-01"}
+]}

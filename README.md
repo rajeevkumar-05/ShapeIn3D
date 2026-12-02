@@ -14,6 +14,7 @@ The platform aims to bring together 3D geometry processing, intelligent object d
 
 - [Quick start](#quick-start)
 - [Chat with Kiro](#chat-with-kiro)
+- [Workshop (App 2)](#workshop-app-2)
 - [Vision](#vision)
 - [Current implementation status](#current-implementation-status)
 - [Core architecture](#core-architecture)
@@ -43,6 +44,10 @@ To start the Studio by hand, run `.venv\Scripts\python.exe my_apps\Studio\main.p
 - From the chat panel, the Studio lets Kiro save files in `packs/` and `catalogue/` (never the check's own files or the history), run `python -m shapein3d.parts check` on one object and `python -m shapein3d.parts blocks`, use the fetch and Context7 MCP servers, and read the web with Kiro's own web fetch and web search. Anything else is refused and shown, and can be done in Kiro's own window.
 - Rules saved in Kiro's own settings (for example the `autoApprove` list in `.kiro/settings/mcp.json`, or allow rules made with "Always allow") let Kiro act without asking the Studio. The chat panel says so in one line when it finds any. The rules stay yours to change in Kiro.
 - Without chat (no Kiro CLI, not signed in, or chat not started yet) the three buttons copy their message, and you paste it into Kiro's own chat.
+
+## Workshop (App 2)
+
+The Workshop is for a small workshop that 3D prints its own tools and spare parts. It keeps the tools you made, a parts shelf with stock, a print log and the cost of each print, and it blocks printing of any part that fails its check or is safety-critical. Start it with `python my_apps/Workshop/main.py` and open `http://127.0.0.1:8750/`. It sends nothing off your computer. The steps and the privacy statement are in [my_apps/Workshop/README.md](my_apps/Workshop/README.md). The code is in [my_apps/Workshop/](my_apps/Workshop/).
 
 ## Vision
 

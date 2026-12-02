@@ -1,0 +1,407 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Lay out `my_apps/Workshop/` and the test harness": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141340202
+      },
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141354481
+      },
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141380422
+      }
+    ],
+    "2.1 Implement `workshop_paths.py` and `workshop_files.py`": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141340417
+      }
+    ],
+    "2.3 Implement `workshop_server.py` and the `workshop_app.py` skeleton": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141340581
+      }
+    ],
+    "2.4 Implement `main.py` and `workshop_launcher.py`": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141340724
+      }
+    ],
+    "2.6 Write `tests/test_workshop_server.py` and `tests/test_workshop_imports.py`": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141340818
+      }
+    ],
+    "3. Checkpoint: server foundation": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141341055
+      }
+    ],
+    "4.1 Implement `workshop_settings.py` and the `POST /api/settings/<item>` routes": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141341155
+      }
+    ],
+    "4.2 Create `Assets/printers.json` and `Assets/materials.json`": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141341252
+      }
+    ],
+    "4.4 Write `tests/test_workshop_settings.py` and `tests/test_workshop_data.py`": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141341348
+      }
+    ],
+    "5. Checkpoint: settings": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141341442
+      }
+    ],
+    "6.1 Implement `workshop_report.py` and `workshop_status.py`": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141341536
+      }
+    ],
+    "6.2 Write property test for the Print_Block": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141341624
+      }
+    ],
+    "6.3 Implement the watcher, History, builds and runner": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141341722
+      }
+    ],
+    "6.4 Implement `workshop_checker.py` (AutoChecker) and wire it into the watcher": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141341959
+      }
+    ],
+    "6.6 Implement `workshop_packs.py`": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141342146
+      }
+    ],
+    "6.7 Implement Approve, Slicer_Finder and their routes": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141342291
+      }
+    ],
+    "6.8 Write `tests/test_workshop_checker.py`, `tests/test_workshop_print_routes.py` and `tests/test_workshop_packs.py`": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141342411
+      }
+    ],
+    "7. Checkpoint: packs, checker and print block": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141342531
+      }
+    ],
+    "8.1 Implement `workshop_messages.py`": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141342630
+      }
+    ],
+    "8.2 Write property test for the Job_Message": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141342726
+      }
+    ],
+    "8.4 Implement `POST /api/tools`, the Tools list and the message query": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141342821
+      }
+    ],
+    "8.5 Write `tests/test_workshop_messages.py`": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141342926
+      }
+    ],
+    "9. Checkpoint: tools": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141343031
+      }
+    ],
+    "10.1 Implement `workshop_shelf.py`": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141343129
+      }
+    ],
+    "10.2 Implement `workshop_photos.py` and the Photo routes": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141343229
+      }
+    ],
+    "10.3 Implement the shelf routes and wire the shelf into the Print_Block": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141343331
+      }
+    ],
+    "10.5 Write `tests/test_workshop_shelf.py`": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141343431
+      }
+    ],
+    "11. Checkpoint: parts shelf and safety": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141343526
+      }
+    ],
+    "12.1 Implement `workshop_costs.py`": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141343623
+      }
+    ],
+    "12.2 Write property test for the cost formulas": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141343730
+      }
+    ],
+    "12.3 Write property test for cost monotonicity": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141343912
+      }
+    ],
+    "12.4 Implement `workshop_printlog.py`": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141344067
+      }
+    ],
+    "12.5 Write property test for the Print_Log round trip": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141344171
+      }
+    ],
+    "12.6 Implement `workshop_reprint.py` and the Reprint routes": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141344267
+      }
+    ],
+    "12.7 Write property test for the Reprint record": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141344366
+      }
+    ],
+    "12.8 Write `tests/test_workshop_costs.py` and `tests/test_workshop_reprint.py`": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141344464
+      }
+    ],
+    "13. Checkpoint: costs, log and reprint": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141344568
+      }
+    ],
+    "14.1 Implement `workshop_dashboard.py`, `next_step` and `GET /api/overview`": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141344671
+      }
+    ],
+    "14.3 Build `workshop.html`, `Assets/workshop.js`, `Assets/workshop-view3d.js`, `Assets/workshop.css` and `Assets/favicon.svg`": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141344783
+      }
+    ],
+    "14.4 Write `tests/test_workshop_dashboard.py`, `tests/test_workshop_nextstep.py`, `tests/test_workshop_look.py` and `tests/test_workshop_static.py`": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141344879
+      }
+    ],
+    "15. Checkpoint: dashboard and page": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141344986
+      }
+    ],
+    "16.1 Implement the Chat_Bridge": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141345084
+      }
+    ],
+    "16.2 Implement `workshop_permissions.py` (Workshop_Allow_List)": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141345184
+      }
+    ],
+    "16.3 Write property test for the Workshop_Allow_List": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141345278
+      }
+    ],
+    "16.4 Build `Assets/workshop-chat.js` and wire the buttons": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141345378
+      }
+    ],
+    "16.5 Write `tests/chat_stand_in.py`, `tests/chat_scenarios/*.json` and `tests/test_workshop_chat.py`": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141345479
+      }
+    ],
+    "17. Checkpoint: chat": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141345579
+      }
+    ],
+    "18.1 Make the tool Example_Pack, a drilling guide, in `examples/tools/TL1_<name>/`": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141345817
+      }
+    ],
+    "18.2 Make the spare-part Example_Pack, a knob or a clip, in `examples/parts/PT1_<name>/` and `examples/example_shelf.json`": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141345923
+      }
+    ],
+    "18.3 Implement `workshop_examples.py`, the example routes and the example view": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141346026
+      }
+    ],
+    "18.4 Write `tests/test_workshop_examples.py`": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141346129
+      }
+    ],
+    "19. Checkpoint: examples": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141346230
+      }
+    ],
+    "20.1 Write `my_apps/Workshop/README.md` and `tests/test_workshop_docs.py`": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141346329
+      }
+    ],
+    "20.2 Add the \"Workshop (App 2)\" section to the root `README.md`": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141346429
+      }
+    ],
+    "20.3 Run the full gates once": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141346534
+      }
+    ],
+    "20.4 Commit": [
+      {
+        "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
+        "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
+        "timestamp": 1796141346632
+      }
+    ]
+  }
+}

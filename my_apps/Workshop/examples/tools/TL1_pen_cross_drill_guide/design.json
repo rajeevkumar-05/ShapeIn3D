@@ -1,0 +1,16 @@
+{
+  "name": "pen_cross_drill_guide",
+  "printer": {"bed": [180, 180, 180], "nozzle": 0.4},
+  "components": [
+    {"name": "pen", "shape": "cylinder", "diameter": 10, "height": 134, "at": [0, 0, 0], "source": "catalogue/EV3_pen_10mm.json"}
+  ],
+  "parts": [
+    {
+      "name": "drill_guide",
+      "features": [
+        {"block": "tube", "outer": 28, "inner": 10.6, "height": 30, "at": [0, 0, 0]},
+        {"block": "hole", "diameter": 3.0, "depth": 28, "at": [0, -14, 15], "axis": "y"}
+      ]
+    }
+  ]
+}

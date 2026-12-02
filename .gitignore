@@ -45,3 +45,15 @@ Thumbs.db
 packs/*/history/
 /my_printer.json
 my_apps/Studio/state.json
+
+# ShapeIn3D Workshop: business and run-time files (D2)
+my_apps/Workshop/workshop.json
+my_apps/Workshop/workshop.json.broken-*
+my_apps/Workshop/shelf.json
+my_apps/Workshop/print_log.csv
+my_apps/Workshop/photos/
+my_apps/Workshop/state.json
+my_apps/Workshop/tools/*
+!my_apps/Workshop/tools/.gitkeep
+my_apps/Workshop/parts/*
+!my_apps/Workshop/parts/.gitkeep

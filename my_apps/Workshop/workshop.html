@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="workshop-token" content="{{token}}">
+<meta name="workshop-instance" content="{{instance}}">
+<meta name="workshop-system" content="{{system}}">
+<title>ShapeIn3D Workshop</title>
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="stylesheet" href="/assets/workshop.css">
+<link rel="modulepreload" href="/assets/workshop-chat.js">
+<script type="importmap" nonce="{{nonce}}">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<header id="workshop-header">
+  <h1 id="workshop-name">ShapeIn3D Workshop</h1>
+  <p id="workshop-title"></p>
+  <p id="next-step" aria-live="polite"></p>
+  <div id="header-actions" class="header-actions">
+    <button type="button" id="menu-button" aria-controls="side-nav" aria-expanded="false">Menu</button>
+  </div>
+  <p id="notice" role="status" aria-live="polite"></p>
+</header>
+<p id="banner" class="banner" role="alert" hidden></p>
+<div class="layout">
+  <nav id="side-nav" aria-label="Main">
+    <ul class="nav-list">
+      <li><a class="nav-link" href="#/dashboard" data-route="dashboard">Dashboard</a></li>
+      <li><a class="nav-link" href="#/tools" data-route="tools">Tools</a></li>
+      <li><a class="nav-link" href="#/shelf" data-route="shelf">Parts shelf</a></li>
+      <li><a class="nav-link" href="#/log" data-route="log">Print log</a></li>
+      <li><a class="nav-link" href="#/settings" data-route="settings">Settings</a></li>
+    </ul>
+  </nav>
+  <main id="workshop-main"></main>
+</div>
+<noscript>ShapeIn3D Workshop needs JavaScript. Turn it on in your browser, then reload this page.</noscript>
+<script type="module" src="/assets/workshop.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "entries": [
+    {
+      "pack": "PT1_drawer_knob_m4",
+      "name": "Drawer knob (M4)",
+      "machine": "Example drawer",
+      "keep": 2,
+      "inStock": 1,
+      "costToBuy": null,
+      "safetyCritical": false,
+      "photo": null,
+      "added": "2026-12-01"
+    }
+  ]
+}

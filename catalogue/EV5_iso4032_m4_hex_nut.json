@@ -1,0 +1,9 @@
+{
+  "id": "EV5_iso4032_m4_hex_nut",
+  "kind": "EV",
+  "label": "ISO 4032 hexagon nut M4, style 1 (box: across flats s x across flats s x height m max; the hexagon is not a box)",
+  "shape": "box",
+  "size": [7.0, 7.0, 3.2],
+  "source": "https://www.fasteners.eu/standards/ISO/4032/",
+  "checked": "2026-12-01"
+}

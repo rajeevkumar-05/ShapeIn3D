@@ -1,0 +1,22 @@
+[
+  {"on": "initialize", "do": [
+    {"reply": {"protocolVersion": 1, "agentCapabilities": {"loadSession": true}, "authMethods": []}}
+  ]},
+  {"on": "session/new", "do": [
+    {"reply": {"sessionId": {"$session": true}, "_meta": {"schemaVersion": "1.0.0", "id": {"$session": true}, "kiro": {"presetStores": [
+      {"scope": "user", "file": "<user>/permissions.yaml", "read": {"ok": true, "presets": ["read-workspace"]}},
+      {"scope": "workspace", "file": "<workspace>/permissions.yaml", "read": {"ok": true, "presets": []}}
+    ]}}, "configOptions": [
+      {"type": "select", "id": "autopilot", "name": "Autopilot", "currentValue": "on", "options": [{"value": "on", "name": "On"}, {"value": "off", "name": "Off"}]}
+    ]}}
+  ]},
+  {"on": "session/set_config_option", "do": [
+    {"reply": {"configOptions": [
+      {"type": "select", "id": "autopilot", "name": "Autopilot", "currentValue": "off", "options": [{"value": "on", "name": "On"}, {"value": "off", "name": "Off"}]}
+    ]}}
+  ]},
+  {"on": "session/prompt", "do": [
+    {"send": {"method": "session/update", "params": {"sessionId": {"$session": true}, "update": {"sessionUpdate": "agent_message_chunk", "messageId": "m1", "content": {"type": "text", "text": "Hello"}}}}},
+    {"reply": {"stopReason": "end_turn"}}
+  ]}
+]

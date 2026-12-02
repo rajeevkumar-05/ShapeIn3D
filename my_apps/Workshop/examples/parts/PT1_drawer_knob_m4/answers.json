@@ -1,0 +1,51 @@
+{
+  "object": "Drawer knob for an M4 screw, with a pocket that holds an M4 hex nut (a screw thread cannot be made from the blocks)",
+  "answers": [
+    {
+      "stage": 1,
+      "question": "What do you want made?",
+      "answer": "A spare drawer knob. It is not a safety part: a drawer knob that breaks only means the drawer is pulled by hand another way.",
+      "source": "example for the ShapeIn3D Workshop, 2026-12-01"
+    },
+    {
+      "stage": 2,
+      "question": "How is the knob fixed to the drawer?",
+      "answer": "An M4 screw comes from inside the drawer front and screws into an M4 hex nut held in a pocket in the knob's stem. The knob has no thread of its own.",
+      "source": "example for the ShapeIn3D Workshop, 2026-12-01"
+    },
+    {
+      "stage": 2,
+      "question": "What size is the M4 hex nut?",
+      "answer": {
+        "shape": "box",
+        "size": [7.0, 7.0, 3.2],
+        "note": "across flats 7.0 (s max) and height 3.2 (m max); across corners is 7.0 / cos(30 degrees) = 8.083 by geometry"
+      },
+      "source": "catalogue/EV5_iso4032_m4_hex_nut.json"
+    },
+    {
+      "stage": 2,
+      "question": "How big is the nut pocket and the screw hole?",
+      "answer": "Pocket 7.4 wide across the flats (nut 7.0 + 0.4), 8.7 long (corners 8.083 + 0.6) and 3.6 deep (nut 3.2 + 0.4); screw hole 4.5 mm (screw 4.0 + 0.5). The clearances are a printing allowance: print the knob once and check that the nut drops in and the screw turns.",
+      "source": "catalogue/EV5_iso4032_m4_hex_nut.json plus a clearance chosen for this example (fit test advised)"
+    },
+    {
+      "stage": 3,
+      "question": "How big is the grip?",
+      "answer": "Head 30 mm across and 8 mm high, stem 16 mm across and 12 mm high, 20 mm in all. No official size exists for a hand grip: these are parameters, adjustable by editing design.json; the nut pocket leaves 2.3 mm of wall around it.",
+      "source": "chosen for this example, not measured on any real drawer"
+    },
+    {
+      "stage": 4,
+      "question": "How is it printed?",
+      "answer": "Head down on the bed, pocket facing up, no supports. The nut goes in from the top.",
+      "source": "example for the ShapeIn3D Workshop, 2026-12-01"
+    },
+    {
+      "stage": 5,
+      "question": "Is the part safety-critical?",
+      "answer": "No.",
+      "source": "example for the ShapeIn3D Workshop, 2026-12-01"
+    }
+  ]
+}

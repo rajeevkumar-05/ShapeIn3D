@@ -1,0 +1,8 @@
+[
+  {"on": "initialize", "do": [
+    {"reply": {"protocolVersion": 1, "agentCapabilities": {"loadSession": true}, "authMethods": []}}
+  ]},
+  {"on": "session/new", "do": [
+    {"error": {"code": -32000, "message": "Authentication required. Not logged in. Set the KIRO_API_KEY environment variable or run `kiro-cli login` first. Then reconnect to start the Kiro agent."}}
+  ]}
+]
