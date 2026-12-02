@@ -24,6 +24,7 @@ from workshop_report import (
     build_marks,
     non_panel_findings,
     short_reason,
+    singular_findings,
     status_findings,
 )
 
@@ -339,7 +340,7 @@ def compute_status(facts: PackFacts) -> PackStatus:
         elif state == "passes" or state == "fails":
             assert isinstance(report, ParsedReport)
             note = EARLIER_VERSION_TEXT if facts.maybe_earlier else None
-            status = StatusLine(report.first_line, "pass" if state == "passes" else "fail", note=note)
+            status = StatusLine(singular_findings(report.first_line), "pass" if state == "passes" else "fail", note=note)
         elif state == "kiro_working":
             status = StatusLine("Kiro is working…", "working", spinner=True)
             previous_label = PREVIOUS_LABEL if previous is not None else None
@@ -356,7 +357,7 @@ def compute_status(facts: PackFacts) -> PackStatus:
     age_report = facts.now_ns - facts.report_mtime_ns if facts.report_mtime_ns is not None else PENDING_LIMIT_NS
     return PackStatus(
         card_state=state,
-        card_text=_card_text(state, report if current else None),
+        card_text="Checking…" if facts.checking and state == "kiro_working" else _card_text(state, report if current else None),
         status=status,
         checks=checks,
         findings=findings,
@@ -416,6 +417,7 @@ LINE_EXAMPLE = "This is an example: make your own copy to change or print it"
 LINE_ADD_TO_SHELF = "Add it to the parts shelf"
 LINE_NO_DESIGN = "Answer Kiro's questions in the chat"
 LINE_WORKING = "Kiro is working… wait for the check"
+LINE_CHECKING = "Checking… wait for the check"
 LINE_FIX = "Click Fix with Kiro"
 LINE_APPROVE = "Look at it and approve it"
 LINE_TEST_PIECE = "Print one test piece first, then open it in your slicer"
@@ -470,7 +472,9 @@ def next_step(situation: Situation) -> str:
         return LINE_DASHBOARD
     if status.card_state == "no_design":
         return LINE_NO_DESIGN
-    if status.status.kind == "checking" or status.card_state == "kiro_working":
+    if status.status.kind == "checking":
+        return LINE_CHECKING
+    if status.card_state == "kiro_working":
         return LINE_WORKING
     if status.card_state != "passes":
         return LINE_FIX

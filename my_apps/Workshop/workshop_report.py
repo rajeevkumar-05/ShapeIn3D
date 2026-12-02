@@ -18,6 +18,13 @@ MAX_REPORT_BYTES = 1_000_000
 PASSES_LINE = "PASSES EVERY CHECK"
 
 _FAILS_RE = re.compile(r"FAILS: ([1-9][0-9]*) findings")
+_ONE_FINDINGS_RE = re.compile(r"\b1 findings\b")
+
+
+def singular_findings(text: str) -> str:
+    """``text`` with "1 findings" shown as "1 finding" (the Report's own first line always says "findings")."""
+    return _ONE_FINDINGS_RE.sub("1 finding", text)
+
 _FINDING_RE = re.compile(r"([a-z][a-z0-9_]*): (.*)", re.DOTALL)
 _QUANTITY = r"-?[0-9]+(?:\.[0-9]+)?(?:e[+-]?[0-9]+)?(?: (?:mm2|mm|MPa|pieces|piece|holes|hole))?"
 _VALUES_RE = re.compile(

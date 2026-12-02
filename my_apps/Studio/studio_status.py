@@ -20,6 +20,7 @@ from studio_report import (
     build_marks,
     non_panel_findings,
     short_reason,
+    singular_findings,
     status_findings,
 )
 
@@ -224,7 +225,7 @@ def compute_status(facts: PackFacts) -> PackStatus:
         elif state == "passes" or state == "fails":
             assert isinstance(report, ParsedReport)
             note = EARLIER_VERSION_TEXT if facts.maybe_earlier else None
-            status = StatusLine(report.first_line, "pass" if state == "passes" else "fail", note=note)
+            status = StatusLine(singular_findings(report.first_line), "pass" if state == "passes" else "fail", note=note)
         elif state == "kiro_working":
             status = StatusLine("Kiro is working…", "working", spinner=True)
             previous_label = PREVIOUS_LABEL if previous is not None else None

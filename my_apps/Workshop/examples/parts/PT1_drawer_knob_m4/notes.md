@@ -7,6 +7,8 @@ An example spare part for the ShapeIn3D Workshop. It is not safety-critical.
 - M4 hex nut, across flats 7.0 mm and height 3.2 mm (both maximums): `catalogue/EV5_iso4032_m4_hex_nut.json`, from
   the ISO 4032 table at https://www.fasteners.eu/standards/ISO/4032/ (read 2026-12-01).
 - Grip size (30 mm head, 16 mm stem): chosen for this example, not measured.
+- Printer: the Bambu Lab A1 mini (bed 180 x 180 x 180 mm, nozzle 0.4 mm) from `my_apps/Workshop/Assets/printers.json`,
+  so the "Fits your printer" check runs.
 - Clearances (0.4 mm on the nut pocket, 0.5 mm on the screw hole): a printing allowance; print once to check the fit.
 
 ## Design

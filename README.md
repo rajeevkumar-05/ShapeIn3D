@@ -37,6 +37,8 @@ The platform aims to bring together 3D geometry processing, intelligent object d
 
 To start the Studio by hand, run `.venv\Scripts\python.exe my_apps\Studio\main.py` (Windows) or `.venv/bin/python my_apps/Studio/main.py` (macOS and Linux) from the repository root. It listens at `http://127.0.0.1:8731/`. The code is in [my_apps/Studio/](my_apps/Studio/).
 
+Both apps run in any editor or terminal; only the chat and the design interview need Kiro.
+
 ## Chat with Kiro
 
 - The Studio's chat panel talks to Kiro through the Kiro CLI. Sign in once with `kiro-cli login` in a terminal. If the Kiro CLI is missing, install it with `irm 'https://cli.kiro.dev/install.ps1' | iex` in Windows PowerShell or `curl -fsSL https://cli.kiro.dev/install | bash` on macOS and Linux, then restart the Studio.

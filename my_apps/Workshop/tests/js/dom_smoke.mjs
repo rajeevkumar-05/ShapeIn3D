@@ -207,7 +207,11 @@ globalThis.fetch = async (path, init) => {
   if (url === '/api/packs/PT5_safe') return respond(200, partView({ pack: 'PT5_safe', offers: { approve: false, openInSlicer: false, downloadStl: false, reprint: false, designIt: true, fixWithKiro: false, addToShelf: false, useReplacement: true }, printBlock: { holds: false, reason: { code: 'safety_critical', message: 'Use the official replacement part' } } }));
   if (url === '/api/packs/PT6_orphan') return respond(200, partView({ pack: 'PT6_orphan', offers: { approve: false, openInSlicer: false, downloadStl: false, reprint: false, designIt: true, fixWithKiro: false, addToShelf: true, useReplacement: false }, printBlock: { holds: false, reason: { code: 'not_on_shelf', message: 'This part is not on the Parts shelf; add it to the shelf to print it.' } } }));
   if (url === '/api/packs/TL3_bad') return respond(200, packView({ pack: 'TL3_bad', state: 'fails', status: { line: 'FAILS: 1 finding', kind: 'fail', spinner: false, greyed: false, note: null }, findings: [{ rule: 'fits_bed', label: 'Fits the bed', text: 'Too wide', inPanel: true }], gate: { holds: false, why: 'The part fails a check.' }, printBlock: { holds: false, reason: { code: 'not_ready', message: 'The part fails a check.' } }, offers: { approve: false, openInSlicer: false, downloadStl: false, reprint: false, designIt: true, fixWithKiro: true, addToShelf: false, useReplacement: false } }));
-  if (url === '/api/reprints' && method === 'POST') return respond(200, { id: 'r1', offered: true, opening: 'PrusaSlicer' });
+  if (url === '/api/reprints' && method === 'POST') {
+    if (world.noSlicer) return respond(200, { id: 'r1', offered: false, download: '/api/packs/PT2_seal/part.stl?reprint=r1', message: 'Download the file and open it in your slicer.' });
+    return respond(200, { id: 'r1', offered: true, opening: 'PrusaSlicer' });
+  }
+  if (url === '/api/packs/PT2_seal/part.stl') return respond(200, {});
   if (url === '/api/reprints/r1/printed') return respond(200, { recorded: true, inStock: 4 });
   if (url === '/api/reprints/r1/cancel') return respond(200, { cancelled: true });
   if (url === '/api/packs/TL1_guide/approve') return respond(200, { approved: true, already: false, version: 2 });
@@ -400,6 +404,21 @@ check('Printed? asked after the slicer started', rd.textContent.includes('Printe
 button(rd, 'Printed').click(); await settle(100);
 check('Printed POST', Boolean(lastCall((c) => c.path === '/api/reprints/r1/printed')));
 check('dialog closed after recording', all(body, (n) => n.tagName === 'DIALOG').length === 0);
+
+// Reprint without a slicer: Download STL, then the dialog must not say "Opened in undefined".
+world.noSlicer = true;
+URL.createObjectURL = () => 'blob:test';
+URL.revokeObjectURL = () => {};
+button(main, 'Reprint').click(); await settle(150);
+const rdn = all(body, (n) => n.tagName === 'DIALOG')[0];
+button(rdn, 'Start the reprint').click(); await settle(100);
+check('no slicer: asks for the download first', Boolean(button(rdn, 'Download STL')) && !rdn.textContent.includes('Opened in'), rdn.textContent);
+button(rdn, 'Download STL').click(); await settle(150);
+check('no slicer: downloaded text', rdn.textContent.includes('Downloaded. Open the file in your slicer, print it, then come back here.'), rdn.textContent);
+check('no slicer: never says undefined', !rdn.textContent.includes('undefined') && !rdn.textContent.includes('Opened in'), rdn.textContent);
+check('no slicer: Printed? asked', Boolean(button(rdn, 'Printed')));
+button(rdn, 'Printed').click(); await settle(100);
+world.noSlicer = false;
 
 await go('#/dashboard', 200);
 button(main, 'Reprint').click(); await settle(200);

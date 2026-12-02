@@ -17,6 +17,7 @@ import secrets
 import socket
 import sys
 import threading
+import time
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -32,6 +33,9 @@ PORTS: tuple[int, ...] = tuple(range(8731, 8742))
 APP_ID = "shapein3d-studio"
 SOCKET_TIMEOUT_S = 30
 MAX_BODY_BYTES = 65_536
+DRAIN_CHUNK_BYTES = 65_536
+DRAIN_MAX_BYTES = 1_048_576
+DRAIN_MAX_SECONDS = 5.0
 EXIT_ALREADY_RUNNING = 3
 EXIT_NO_FREE_PORT = 4
 PROBE_TIMEOUT_S = 1.5
@@ -296,14 +300,16 @@ class StudioRequestHandler(BaseHTTPRequestHandler):
         try:
             self._route(method)
         except _Refusal as refusal:
-            self._drain()
             self._refuse(refusal)
         except (ConnectionError, TimeoutError):
             self.close_connection = True
+            return
         except Exception:  # noqa: BLE001  (any unexpected error gives a plain 500)
             get_logger().error("request_failed", exc_info=sys.exc_info())
             if not self._sent:
                 self._refuse(_Refusal(500, "internal", MSG_INTERNAL), api=self.path.startswith("/api/"))
+        # The decision was made before any body was read; now the answer is out, drop what is left of the body.
+        self._drain()
 
     # -- The gate -------------------------------------------------------------------------------------------------
 
@@ -397,14 +403,38 @@ class StudioRequestHandler(BaseHTTPRequestHandler):
         return data
 
     def _drain(self) -> None:
-        """Read a small unread body (of any method) so the client still receives the refusal (best effort)."""
+        """After the answer is sent, end the connection cleanly when part of the request body is still unread.
+
+        Closing a socket that still has unread data makes the system send a reset, and the client may then lose
+        the answer. So: half-close the write side (the answer is delivered, then a normal end), then read and drop
+        the rest of the declared body. The reading is bounded in bytes and in total time and never stores anything.
+        """
+        self.close_connection = True
         if self._body_read:
             return
         try:
             length = int(self.headers.get("Content-Length") or 0)
-            if 0 < length <= MAX_BODY_BYTES:
-                self.connection.settimeout(1.0)
-                self.rfile.read(length)
+        except ValueError:
+            length = 0
+        if length <= 0:
+            return
+        try:
+            self.wfile.flush()
+            self.connection.shutdown(socket.SHUT_WR)
+        except (OSError, ValueError):
+            return
+        left = min(length, DRAIN_MAX_BYTES)
+        deadline = time.monotonic() + DRAIN_MAX_SECONDS
+        try:
+            while left > 0:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    break
+                self.connection.settimeout(remaining)
+                piece = self.rfile.read1(min(DRAIN_CHUNK_BYTES, left))
+                if not piece:
+                    break
+                left -= len(piece)
         except (OSError, ValueError):
             pass
 

@@ -205,7 +205,7 @@ def part_message(
 
 
 def _more_line(left_out: int) -> str:
-    return f"and {left_out} more findings in report.txt"
+    return f"and {left_out} more {'finding' if left_out == 1 else 'findings'} in report.txt"
 
 
 def fix_message(pack: str, finding_lines: Sequence[str]) -> Message:

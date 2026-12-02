@@ -83,7 +83,9 @@ export function createView(container) {
   const content = new THREE.Group();
   scene.add(content);
   let grid = null;
-  let fitted = false;
+  let frame = null; // the box of everything drawn; the camera frames it until the person moves the view
+  let framedKey = '';
+  let userMoved = false;
   let disposed = false;
 
   function render() {
@@ -97,6 +99,7 @@ export function createView(container) {
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
+    if (frame && !userMoved) fit(frame); // the view got another size: frame the model again
     render();
   }
 
@@ -120,10 +123,12 @@ export function createView(container) {
   }
 
   function fit(box) {
-    const size = box.getSize(new THREE.Vector3());
     const centre = box.getCenter(new THREE.Vector3());
-    const radius = Math.max(size.x, size.y, size.z, 10) * 0.5;
-    const distance = radius / Math.tan((camera.fov * Math.PI) / 360) * 1.6;
+    const radius = Math.max(box.getBoundingSphere(new THREE.Sphere()).radius, 5);
+    // Fit the whole model in the narrower of the two view angles, so a tall or a narrow view still shows all of it.
+    const vertical = (camera.fov * Math.PI) / 180;
+    const horizontal = 2 * Math.atan(Math.tan(vertical / 2) * camera.aspect);
+    const distance = (radius / Math.sin(Math.min(vertical, horizontal) / 2)) * 1.1;
     const direction = new THREE.Vector3(0.6, -0.9, 0.7).normalize();
     camera.position.copy(centre).addScaledVector(direction, distance);
     camera.near = Math.max(distance / 1000, 0.01);
@@ -137,12 +142,14 @@ export function createView(container) {
     if (disposed) return;
     clearContent();
     const box = new THREE.Box3();
+    const all = new THREE.Box3();
     for (const item of (meshes && meshes.parts) || []) {
       if (!meshIsUsable(item)) continue;
       const mesh = new THREE.Mesh(makeGeometry(item), partMaterial(item.colour));
       mesh.name = String(item.name || 'part');
       content.add(mesh);
       box.union(mesh.geometry.boundingBox);
+      all.union(mesh.geometry.boundingBox);
     }
     for (const item of (meshes && meshes.components) || []) {
       if (!meshIsUsable(item)) continue;
@@ -150,6 +157,7 @@ export function createView(container) {
       mesh.name = String(item.name || 'component');
       mesh.renderOrder = 1;
       content.add(mesh);
+      all.union(mesh.geometry.boundingBox);
     }
     let extent = 0;
     if (!box.isEmpty()) {
@@ -157,14 +165,23 @@ export function createView(container) {
         Math.abs(box.min.x), Math.abs(box.max.x), Math.abs(box.min.y), Math.abs(box.max.y));
     }
     replaceGrid(gridSize(extent));
-    if (!box.isEmpty() && !fitted) {
-      fit(box);
-      fitted = true;
+    if (all.isEmpty()) {
+      frame = null;
+      framedKey = '';
+    } else {
+      frame = all;
+      const key = [...all.min.toArray(), ...all.max.toArray()].map((n) => n.toFixed(2)).join(',');
+      if (key !== framedKey) { // a new model (or a changed one): frame it; the same model keeps the person's view
+        framedKey = key;
+        userMoved = false;
+        fit(all);
+      }
     }
     render();
   }
 
   controls.addEventListener('change', render);
+  controls.addEventListener('start', () => { userMoved = true; });
   const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null;
   if (observer) observer.observe(container);
   else window.addEventListener('resize', resize);

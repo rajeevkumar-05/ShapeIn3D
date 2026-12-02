@@ -273,10 +273,19 @@ def test_all_five_saved_but_no_printer_is_not_finished(app: WorkshopApp) -> None
     assert response.body["setup"]["hasPrinter"] is False
 
 
-def test_a_missing_file_shows_the_checklist(app: WorkshopApp) -> None:
+def test_a_missing_file_shows_a_welcome_not_an_error(app: WorkshopApp) -> None:
     setup = app.settings_summary()["setup"]
-    assert setup["finished"] is False and setup["message"] == ws.MSG_UNREADABLE
+    assert setup["finished"] is False and setup["message"] == ws.MSG_WELCOME
+    assert setup["message"] == "Welcome! Fill in the setup checklist to start."
+    assert "could not be read" not in setup["message"] and "old file" not in setup["message"]
     assert not settings_path(app).exists()
+
+
+def test_an_existing_file_that_cannot_be_read_keeps_the_error_message(app: WorkshopApp) -> None:
+    settings_path(app).write_bytes(b"not json at all")
+    setup = app.settings_summary()["setup"]
+    assert setup["message"] == ws.MSG_UNREADABLE
+    assert "could not be read" in setup["message"]
 
 
 BROKEN_FILES = [

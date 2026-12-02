@@ -109,7 +109,7 @@ def test_row_9_checked_or_designed_right_now() -> None:
     assert next_step(object_view(working)) == "Kiro is working… wait for the check"
     checking = status_of(checking=True)
     assert checking.status.kind == "checking"
-    assert next_step(object_view(checking)) == "Kiro is working… wait for the check"
+    assert next_step(object_view(checking)) == "Checking… wait for the check"
 
 
 @pytest.mark.parametrize(
@@ -156,7 +156,7 @@ def test_the_first_matching_row_wins() -> None:
     assert next_step(object_view(status_of(design=False, report=None), kind="part", block=NOT_ON_SHELF)) == "Add it to the parts shelf"
     # Row 8 beats 9 and 10; row 9 beats 10.
     assert next_step(object_view(status_of(design=False, report=None, checking=True))) == "Answer Kiro's questions in the chat"
-    assert next_step(object_view(status_of(report=FAILS, checking=True))) == "Kiro is working… wait for the check"
+    assert next_step(object_view(status_of(report=FAILS, checking=True))) == "Checking… wait for the check"
 
 
 def test_an_object_view_of_an_unknown_pack_still_gets_a_line() -> None:

@@ -1,5 +1,6 @@
 {
   "name": "drawer_knob_m4",
+  "printer": {"bed": [180, 180, 180], "nozzle": 0.4},
   "components": [
     {"name": "m4_nut", "shape": "box", "size": [7.0, 7.0, 3.2], "at": [0, 0, 16.6], "source": "catalogue/EV5_iso4032_m4_hex_nut.json"}
   ],

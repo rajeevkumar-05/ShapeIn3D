@@ -1933,7 +1933,9 @@ function buildReprintDialog(pack, view) {
     form.hidden = true;
     const nodes = [];
     if (pending.offered) {
-      nodes.push(el('p', { text: `Opened in ${pending.opening}. Print it, then come back here.` }));
+      nodes.push(el('p', { text: pending.opening
+        ? `Opened in ${pending.opening}. Print it, then come back here.`
+        : 'Downloaded. Open the file in your slicer, print it, then come back here.' }));
     } else {
       nodes.push(el('p', { text: pending.message || 'Download the file and open it in your slicer.' }));
       nodes.push(

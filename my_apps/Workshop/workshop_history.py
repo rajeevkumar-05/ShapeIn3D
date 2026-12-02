@@ -29,7 +29,7 @@ from workshop_files import (
     read_bounded,
 )
 from workshop_paths import WorkshopPaths, pack_kind
-from workshop_report import ParsedReport
+from workshop_report import ParsedReport, singular_findings
 
 HISTORY_DIR = "history"
 LOG_NAME = "history.jsonl"
@@ -130,7 +130,7 @@ def _result_from_record(record: Mapping[str, Any]) -> VersionResult | None:
     recorded = record.get("recorded")
     return VersionResult(
         result=str(result),
-        summary=summary if isinstance(summary, str) else None,
+        summary=singular_findings(summary) if isinstance(summary, str) else None,
         findings=_strings(record.get("findings")),
         problems=_strings(record.get("problems")),
         report_time=report_time if isinstance(report_time, str) else None,

@@ -11,7 +11,13 @@ from pathlib import Path
 
 import pytest
 from studio_paths import StudioPaths
-from studio_server import ApiRequest, ApiResponse, StudioServer, create_server
+from studio_server import (
+    MAX_BODY_BYTES,
+    ApiRequest,
+    ApiResponse,
+    StudioServer,
+    create_server,
+)
 
 
 class _App:
@@ -97,6 +103,21 @@ def test_post_needs_origin_token_and_json(server: StudioServer) -> None:
     resp, data = _ask(server, "POST", "/api/x", ok, b'{"a": 1}')
     assert resp.status == 200 and json.loads(data)["body"] == {"a": 1}
     assert resp.getheader("Cache-Control") == "no-store"
+
+
+def test_json_body_limit_is_64_kb_and_a_larger_one_gets_413_with_a_plain_message(server: StudioServer) -> None:
+    ok = _post_headers(server)
+    filler = "x" * (MAX_BODY_BYTES - len('{"a": ""}'))
+    exact = ('{"a": "' + filler + '"}').encode()
+    assert len(exact) == MAX_BODY_BYTES
+    assert _ask(server, "POST", "/api/x", ok, exact)[0].status == 200
+    for size in (MAX_BODY_BYTES + 1, 600_000):
+        big = ('{"a": "' + "x" * size + '"}').encode()
+        resp, data = _ask(server, "POST", "/api/x", ok, big)  # a dropped connection would raise here
+        assert resp.status == 413
+        error = json.loads(data)["error"]
+        assert error["code"] == "body_too_large"
+        assert error["message"] == "That is too much text for one request. Make it shorter."
 
 
 def test_pack_gate_and_plain_500(server: StudioServer) -> None:

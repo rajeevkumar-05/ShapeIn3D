@@ -53,6 +53,7 @@ LIST_ID_RE = re.compile(r"[a-z0-9][a-z0-9\-]{0,79}")
 MSG_UNREADABLE = (
     "The Workshop's settings could not be read. Fill in the setup checklist; the old file is kept until you save."
 )
+MSG_WELCOME = "Welcome! Fill in the setup checklist to start."
 MSG_ONE_VALUE = "Send one value for this setting."
 MSG_NO_ITEM = "There is no such setting."
 
@@ -379,7 +380,7 @@ def setup_state(read: SettingsRead) -> dict[str, Any]:
         "saved": list(settings.saved),
         "items": done,
         "hasPrinter": len(settings.printers) >= 1,
-        "message": None if read.ok else MSG_UNREADABLE,
+        "message": None if read.ok else MSG_WELCOME if read.status == "missing" else MSG_UNREADABLE,
     }
 
 
