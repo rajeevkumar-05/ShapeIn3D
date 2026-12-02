@@ -31,7 +31,7 @@ if ! .venv/bin/python -m pip install -e "packages/shapein3d-sdk[geometry-mesh]" 
 fi
 
 # 5. Check that the design engine works.
-if ! .venv/bin/python my_apps/Studio/main.py --check-engine; then
+if ! .venv/bin/python my_apps/MoldAndMagic/main.py --check-engine; then
   echo "The design engine check failed. See .venv/_logs/setup.log and the line above."
   exit 1
 fi
@@ -41,5 +41,5 @@ command -v uvx >/dev/null 2>&1 || echo "uv is missing (needed for the Fetch serv
 command -v npx >/dev/null 2>&1 || echo "Node.js is missing (needed for Context7 and thingfinder): install it from https://nodejs.org/en/download"
 
 # 7. Say what to do next.
-echo "Setup is done. Next: open this folder in Kiro; ShapeIn3D Studio starts by itself. To start it by hand: .venv/bin/python my_apps/Studio/main.py"
+echo "Setup is done. Next: open this folder in Kiro; Mold & Magic starts by itself. To start it by hand: .venv/bin/python my_apps/MoldAndMagic/main.py"
 exit 0

@@ -14,7 +14,7 @@ The platform aims to bring together 3D geometry processing, intelligent object d
 
 - [Quick start](#quick-start)
 - [Chat with Kiro](#chat-with-kiro)
-- [Workshop (App 2)](#workshop-app-2)
+- [BenchKeeper (App 2)](#benchkeeper-app-2)
 - [Vision](#vision)
 - [Current implementation status](#current-implementation-status)
 - [Core architecture](#core-architecture)
@@ -30,26 +30,26 @@ The platform aims to bring together 3D geometry processing, intelligent object d
 ## Quick start
 
 1. Run [setup.bat](setup.bat) on Windows, or `sh setup.sh` on macOS and Linux. It creates `.venv`, installs the SDK and checks that the design engine works.
-2. Open this folder in Kiro. ShapeIn3D Studio starts by itself and opens in your browser.
-3. Click **Make something new**. With chat, the request goes to Kiro in the Studio's chat panel; otherwise paste it into Kiro's own chat.
+2. Open this folder in Kiro. Mold & Magic starts by itself and opens in your browser.
+3. Click **Make something new**. With chat, the request goes to Kiro in Mold & Magic's chat panel; otherwise paste it into Kiro's own chat.
 4. Answer Kiro's questions.
 5. Approve the part and open it in your slicer.
 
-To start the Studio by hand, run `.venv\Scripts\python.exe my_apps\Studio\main.py` (Windows) or `.venv/bin/python my_apps/Studio/main.py` (macOS and Linux) from the repository root. It listens at `http://127.0.0.1:8731/`. The code is in [my_apps/Studio/](my_apps/Studio/).
+To start Mold & Magic by hand, run `.venv\Scripts\python.exe my_apps\MoldAndMagic\main.py` (Windows) or `.venv/bin/python my_apps/MoldAndMagic/main.py` (macOS and Linux) from the repository root. It listens at `http://127.0.0.1:8731/`. The code is in [my_apps/MoldAndMagic/](my_apps/MoldAndMagic/).
 
 Both apps run in any editor or terminal; only the chat and the design interview need Kiro.
 
 ## Chat with Kiro
 
-- The Studio's chat panel talks to Kiro through the Kiro CLI. Sign in once with `kiro-cli login` in a terminal. If the Kiro CLI is missing, install it with `irm 'https://cli.kiro.dev/install.ps1' | iex` in Windows PowerShell or `curl -fsSL https://cli.kiro.dev/install | bash` on macOS and Linux, then restart the Studio.
+- Mold & Magic's chat panel talks to Kiro through the Kiro CLI. Sign in once with `kiro-cli login` in a terminal. If the Kiro CLI is missing, install it with `irm 'https://cli.kiro.dev/install.ps1' | iex` in Windows PowerShell or `curl -fsSL https://cli.kiro.dev/install | bash` on macOS and Linux, then restart Mold & Magic.
 - Every message spends Kiro credits. The small text under each reply shows how many.
-- From the chat panel, the Studio lets Kiro save files in `packs/` and `catalogue/` (never the check's own files or the history), run `python -m shapein3d.parts check` on one object and `python -m shapein3d.parts blocks`, use the fetch and Context7 MCP servers, and read the web with Kiro's own web fetch and web search. Anything else is refused and shown, and can be done in Kiro's own window.
-- Rules saved in Kiro's own settings (for example the `autoApprove` list in `.kiro/settings/mcp.json`, or allow rules made with "Always allow") let Kiro act without asking the Studio. The chat panel says so in one line when it finds any. The rules stay yours to change in Kiro.
+- From the chat panel, Mold & Magic lets Kiro save files in `packs/` and `catalogue/` (never the check's own files or the history), run `python -m shapein3d.parts check` on one object and `python -m shapein3d.parts blocks`, use the fetch and Context7 MCP servers, and read the web with Kiro's own web fetch and web search. Anything else is refused and shown, and can be done in Kiro's own window.
+- Rules saved in Kiro's own settings (for example the `autoApprove` list in `.kiro/settings/mcp.json`, or allow rules made with "Always allow") let Kiro act without asking Mold & Magic. The chat panel says so in one line when it finds any. The rules stay yours to change in Kiro.
 - Without chat (no Kiro CLI, not signed in, or chat not started yet) the three buttons copy their message, and you paste it into Kiro's own chat.
 
-## Workshop (App 2)
+## BenchKeeper (App 2)
 
-The Workshop is for a small workshop that 3D prints its own tools and spare parts. It keeps the tools you made, a parts shelf with stock, a print log and the cost of each print, and it blocks printing of any part that fails its check or is safety-critical. Start it with `python my_apps/Workshop/main.py` and open `http://127.0.0.1:8750/`. It sends nothing off your computer. The steps and the privacy statement are in [my_apps/Workshop/README.md](my_apps/Workshop/README.md). The code is in [my_apps/Workshop/](my_apps/Workshop/).
+BenchKeeper is for a small workshop that 3D prints its own tools and spare parts. It keeps the tools you made, a parts shelf with stock, a print log and the cost of each print, and it blocks printing of any part that fails its check or is safety-critical. Start it with `python my_apps/BenchKeeper/main.py` and open `http://127.0.0.1:8750/`. It sends nothing off your computer. The steps and the privacy statement are in [my_apps/BenchKeeper/README.md](my_apps/BenchKeeper/README.md). The code is in [my_apps/BenchKeeper/](my_apps/BenchKeeper/).
 
 ## Vision
 

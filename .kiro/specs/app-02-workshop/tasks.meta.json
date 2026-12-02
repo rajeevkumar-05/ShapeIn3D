@@ -1,7 +1,7 @@
 {
   "pbtResults": {},
   "executionHistory": {
-    "1. Lay out `my_apps/Workshop/` and the test harness": [
+    "1. Lay out `my_apps/BenchKeeper/` and the test harness": [
       {
         "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
         "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
@@ -375,14 +375,14 @@
         "timestamp": 1796141346230
       }
     ],
-    "20.1 Write `my_apps/Workshop/README.md` and `tests/test_workshop_docs.py`": [
+    "20.1 Write `my_apps/BenchKeeper/README.md` and `tests/test_workshop_docs.py`": [
       {
         "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
         "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",
         "timestamp": 1796141346329
       }
     ],
-    "20.2 Add the \"Workshop (App 2)\" section to the root `README.md`": [
+    "20.2 Add the \"BenchKeeper (App 2)\" section to the root `README.md`": [
       {
         "executionId": "a4e8a20d-dd55-4449-8605-01be8c43e97f",
         "chatSessionId": "sess_10fb8476-5787-4aa4-a29e-54b8cbfdff8a",

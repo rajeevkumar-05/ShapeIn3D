@@ -2,23 +2,23 @@
 
 ## Introduction
 
-ShapeIn3D Studio (App 1) lives in `my_apps/Studio/`. It is for anyone who wants a printed part that fits a real item
+Mold & Magic (App 1) lives in `my_apps/MoldAndMagic/`. It is for anyone who wants a printed part that fits a real item
 and does not know CAD. The roles stay as in `.kiro/steering/product.md`:
 
-- **Kiro is the brain.** The person talks to Kiro (`/design-interview`): in the Studio's Chat_Panel while the Studio
+- **Kiro is the brain.** The person talks to Kiro (`/design-interview`): in Mold & Magic's Chat_Panel while Mold & Magic
   is Chat_Available, and otherwise in Kiro's own chat, by copy and paste. Kiro writes and repairs each pack's
   `design.json`, runs the check through the `auto-check-design` hook and records the answers.
-- **The Studio is the window.** It shows, checks and prints what Kiro makes: it lists the packs, shows one in 3D with
+- **Mold & Magic is the window.** It shows, checks and prints what Kiro makes: it lists the packs, shows one in 3D with
   its check results, keeps every version, records the person's approval and opens a passing part in a slicer. While
   it is Chat_Available, it also carries the person's messages to Kiro through the Kiro_CLI and Kiro's replies back,
   and lets Kiro do only what the Permission_Allow_List allows.
-- **The SDK is the geometry layer.** The Studio uses only public names of `shapein3d.parts` and its public check
+- **The SDK is the geometry layer.** Mold & Magic uses only public names of `shapein3d.parts` and its public check
   command, and builds no geometry itself.
 
-The change adds `my_apps/Studio/` (`main.py` with the Chat_Bridge, one web page with the Chat_Panel, `Assets/`,
+The change adds `my_apps/MoldAndMagic/` (`main.py` with the Chat_Bridge, one web page with the Chat_Panel, `Assets/`,
 `tests/` with the Chat_Stand_In), `.kiro/hooks/start-studio.json`, `setup.bat` and `setup.sh`. It changes `README.md`
 (a Quick start and a "Chat with Kiro" section), `.gitignore` and `.kiro/steering/design-interview.md` (Q2 to Q4). It
-changes no SDK module, `shapein3d.parts` included. In a pack, the Studio writes only `history/` and, on Approve,
+changes no SDK module, `shapein3d.parts` included. In a pack, Mold & Magic writes only `history/` and, on Approve,
 `answers.json` and `notes.md`; `report.txt`, `part.stl`, `part_NOT_OK.stl` and `preview.html` stay the check
 command's. What Kiro writes through the Chat_Panel is Kiro's work, and the Permission_Allow_List limits it.
 
@@ -94,9 +94,9 @@ Out of scope: new packs, any change to `shapein3d.parts`, and the unseen-request
 which is run before the project is submitted. Also out of scope: signing in to Kiro for the person, choosing Kiro's
 model or mode, and showing an earlier chat again after a restart.
 
-Known limits: versions saved while the Studio is not running are not kept; "current" is decided from file times, so a
+Known limits: versions saved while Mold & Magic is not running are not kept; "current" is decided from file times, so a
 file restored with an older time can look out of date until it is checked again; the 3D view needs an internet
-connection to load three.js. While the Studio is Chat_Available, it knows from the Kiro_CLI whether the person is
+connection to load three.js. While Mold & Magic is Chat_Available, it knows from the Kiro_CLI whether the person is
 signed in and whether Kiro is still answering; otherwise (no Kiro_CLI, Signed_Out, or chat not started) it cannot see
 whether the person is signed in to Kiro or whether Kiro is waiting for an answer, and the person copies and pastes.
 Chat needs the Kiro_CLI, a one-time `kiro-cli login` and an internet connection, takes about 8 to 21 s to start,
@@ -110,40 +110,40 @@ expected to end when its standard input closes, as the probe observed.
 ## Decisions
 
 On 2026-11-30 the person accepted every proposed default of Q1 to Q8; each of these points states the decision. On
-the same day the person asked for Kiro chat inside the Studio (Requirements 25 to 31), and Q8 changed with it. Q9 to
+the same day the person asked for Kiro chat inside Mold & Magic (Requirements 25 to 31), and Q8 changed with it. Q9 to
 Q23 were then proposed for details the chat request left open, and on 2026-11-30 the person decided them: Q15 and Q20
 changed at the person's request, the others as proposed. The person's answers of the same day also added Q24 and
 Q25.
 
 - **Q1 Volume.** `shapein3d.parts` and the objects it returns give no volume: `Mesh3D` has `bounds`, which gives the
-  size, but no volume. The person agreed that the Studio may call `shapein3d.geometry.measure_mesh` on the meshes
+  size, but no volume. The person agreed that Mold & Magic may call `shapein3d.geometry.measure_mesh` on the meshes
   `build_design` returns, because that public SDK function only measures. It is the one SDK name outside
-  `shapein3d.parts` that the Studio imports.
+  `shapein3d.parts` that Mold & Magic imports.
 - **Q2 Saved printer.** `my_printer.json` in the repository root, git-ignored (it describes this person's printer),
   and one line in stage 4 of `.kiro/steering/design-interview.md` that offers it as the default.
 - **Q3 "I don't know" printer.** A 220 x 220 x 250 mm bed and a 0.4 mm nozzle. No file defines a default printer
   today: these are the values the person accepted as the default in the OB1 interview
   (`packs/OB1_galaxy_a36_case/answers.json`, stage 4). The Implementer writes them into stage 4 of
-  `design-interview.md`, so that the interview and the Studio use the same values.
+  `design-interview.md`, so that the interview and Mold & Magic use the same values.
 - **Q4 Repair.** `/design-interview repair: ` asks for a part that mends or replaces a broken real item. A short
   Repair paragraph in `design-interview.md`: Kiro asks what broke, what it fits or attaches to, and the broken piece's
   sizes (measured, or from a photo next to a bank card), then follows the usual stages.
-- **Q5 Browser at session start.** The Start_Hook opens the browser only when it starts the Studio, not when the
-  Studio is already running.
+- **Q5 Browser at session start.** The Start_Hook opens the browser only when it starts Mold & Magic, not when the
+  Mold & Magic is already running.
 - **Q6 History in git.** `packs/*/history/` is git-ignored.
 - **Q7 Where each value comes from.** The status line, the findings and the 9 checks come from `report.txt` (Kiro's
-  check). The 3D view, the size and the volume come from `build_design`, run by the Studio in the background and kept
+  check). The 3D view, the size and the volume come from `build_design`, run by Mold & Magic in the background and kept
   by the design's SHA-256. "Within 2 seconds" means that the change and the new state show within 2 s; the new 3D view
   follows when its build ends, with a spinner until then.
 - **Q8 Kiro login.** Chat when available, copy and paste otherwise. Where the Kiro_CLI is found, a `session/new`
   that succeeds shows that the person is signed in, so the Welcome_Checklist ticks "log in to Kiro" by itself once the
-  Studio is Chat_Available, and shows `kiro-cli login` while Signed_Out (Requirement 13.12). Where the Kiro_CLI is not
-  found, the Studio cannot see the sign-in state, so the person ticks that item (Requirement 13.4). Changed on
+  Mold & Magic is Chat_Available, and shows `kiro-cli login` while Signed_Out (Requirement 13.12). Where the Kiro_CLI is not
+  found, Mold & Magic cannot see the sign-in state, so the person ticks that item (Requirement 13.4). Changed on
   2026-11-30 at the person's request.
 - **Q9 When chat starts.** The Chat_Bridge starts the Chat_Process when the Server starts, also when the Start_Hook
-  starts the Studio, so that chat is ready about 8 to 21 s later; until then the buttons copy (Requirements 25.1 and
+  starts Mold & Magic, so that chat is ready about 8 to 21 s later; until then the buttons copy (Requirements 25.1 and
   28.4). Starting sends no `session/prompt`.
-- **Q10 What closing the Studio covers.** Ctrl+C, closing the console window, `main.py --stop`, and the Server ending
+- **Q10 What closing Mold & Magic covers.** Ctrl+C, closing the console window, `main.py --stop`, and the Server ending
   after an error it catches. A killed Server or a power loss runs no shutdown; the Chat_Process is then expected to
   end when its standard input closes (Requirement 30).
 - **Q11 New chat.** One "New chat" button, which reads "Start chat again" after chat fails or the person is
@@ -151,7 +151,7 @@ Q25.
   Conversation (Requirement 30.6).
 - **Q12 Matching a file write.** A write is allowed only when the file's real path, with `..` and links resolved, lies
   inside this repository's `packs/` or `catalogue/`. Also refused: a path on another drive or share, a Windows
-  alternate data stream (a `:` after the drive), a file in a Pack's `history/` (the Studio's History), and a Pack's
+  alternate data stream (a `:` after the drive), a file in a Pack's `history/` (Mold & Magic's History), and a Pack's
   `report.txt`, `part.stl`, `part_NOT_OK.stl` and `preview.html` (the Check_Command's files, so that a written Report
   can never fake a pass) (Requirement 27.3).
 - **Q13 Matching the check command.** Allowed only when the whole command is `<python> -m shapein3d.parts check
@@ -172,18 +172,18 @@ Q25.
   `usage` in the unit `credit`, the Credits_Line reads "credits not reported" (Requirement 29.6).
 - **Q17 Page reload during a reply.** The Server keeps the Conversation's messages in memory; a reloaded Studio_Page
   shows them, with the reply streamed so far, and goes on streaming (Requirement 30.5).
-- **Q18 Chat text on disk.** The Studio saves no chat text to disk; the Studio_Log records chat events and errors
+- **Q18 Chat text on disk.** Mold & Magic saves no chat text to disk; the Studio_Log records chat events and errors
   without the messages' text (Requirement 30.7).
 - **Q19 How replies show.** Kiro's replies show as plain text with their line breaks; Markdown is not rendered
   (Requirement 25.11).
-- **Q20 Saved permission rules.** Saved_Permission_Rules stay the person's own settings, and the Studio refuses no
-  chat because of them (Requirement 27.13), although such a rule can let Kiro act without asking the Studio. When a Conversation starts
-  and any Saved_Permission_Rule is found, the Chat_Panel shows one line: "Kiro has saved permission rules the Studio
-  can't see" (Requirement 27.9). The Studio reads no file outside the repository (Requirement 2.8), so it finds the
+- **Q20 Saved permission rules.** Saved_Permission_Rules stay the person's own settings, and Mold & Magic refuses no
+  chat because of them (Requirement 27.13), although such a rule can let Kiro act without asking Mold & Magic. When a Conversation starts
+  and any Saved_Permission_Rule is found, the Chat_Panel shows one line: "Kiro has saved permission rules Mold & Magic
+  can't see" (Requirement 27.9). Mold & Magic reads no file outside the repository (Requirement 2.8), so it finds the
   rules in two places: in the `session/new` answer, whose `_meta.kiro.presetStores` names each store's `file` (the
   user's and this workspace's `permissions.yaml`, both outside the repository), whether Kiro read it and its presets;
   and in Kiro's settings files inside this repository, such as the `autoApprove` lists of `.kiro/settings/mcp.json`.
-  The design settles the exact files and fields and how an allow rule is told from another rule. Where the Studio
+  The design settles the exact files and fields and how an allow rule is told from another rule. Where Mold & Magic
   cannot tell whether such rules exist (the answer has no `presetStores`, or a store was not read), it shows nothing
   extra (Requirement 27.14). Today `.kiro/settings/mcp.json` auto-approves Context7's `query-docs`, so the line shows
   at every chat start in this repository. Changed on 2026-11-30 at the person's request.
@@ -207,7 +207,7 @@ Q25.
 
 Each one avoids a dead end or a part wrongly shown as ready. On 2026-11-30 the person kept all of them.
 
-- **A1** Check it now, for a pack whose design has had no report for 15 minutes (Requirement 7.5), so that the Studio
+- **A1** Check it now, for a pack whose design has had no report for 15 minutes (Requirement 7.5), so that Mold & Magic
   never says "Kiro is working…" forever.
 - **A2** No Approve or slicer when the design changed twice before its report came (Requirement 9.3).
 - **A3** An approval belongs to one version of the design (Requirement 10.6).
@@ -219,11 +219,11 @@ Each one avoids a dead end or a part wrongly shown as ready. On 2026-11-30 the p
 
 ## Glossary
 
-- **Studio**: ShapeIn3D Studio, the app in `my_apps/Studio/`: the Launcher, the Server and the Studio_Page.
-- **Launcher**: `my_apps/Studio/main.py`, the one program the person runs.
+- **Mold & Magic**: Mold & Magic, the app in `my_apps/MoldAndMagic/`: the Launcher, the Server and the Studio_Page.
+- **Launcher**: `my_apps/MoldAndMagic/main.py`, the one program the person runs.
 - **Server**: the local web server that the Launcher starts, written with the Python standard library.
 - **Studio_Page**: the one web page that the Server serves, with three.js 0.160.0.
-- **Studio_State**: `my_apps/Studio/state.json`, git-ignored: the Welcome_Checklist's progress, the Pack opened last,
+- **Studio_State**: `my_apps/MoldAndMagic/state.json`, git-ignored: the Welcome_Checklist's progress, the Pack opened last,
   the light or dark choice, the chosen Slicer and the running Server's port.
 - **Studio_Log**: `.venv/_logs/studio.log`, where the details of errors go.
 - **Pack**: a folder `packs/OB<n>_<name>/` directly inside `packs/`, where `<n>` is a number from 1 and `<name>` uses
@@ -241,11 +241,11 @@ Each one avoids a dead end or a part wrongly shown as ready. On 2026-11-30 the p
   one pack's check may take in `tests/test_packs.py`.
 - **Not_Checked**: Pending, with `design.json` changed 15 minutes ago or more.
 - **Version**: one content of a Pack's `design.json`, identified by the SHA-256 of its bytes and numbered 1, 2, 3, ...
-  per Pack in the order the Studio first sees it.
+  per Pack in the order Mold & Magic first sees it.
 - **History**: a Pack's `history/` folder: a copy of every Version, with its result.
 - **History_Keeper**: the part of the Server that records Versions and their results.
 - **Rule**: one of the 9 entries of `shapein3d.parts.RULES`. A finding may also name `build`, `design` or `export`.
-- **Print_Gate**: the condition under which the Studio offers Approve, Open in slicer and Download STL (Requirement 9).
+- **Print_Gate**: the condition under which Mold & Magic offers Approve, Open in slicer and Download STL (Requirement 9).
 - **Objects_List**: the "My objects" view, with one card per Pack.
 - **Object_View**: the view of one Pack.
 - **Check_Panel**: the part of the Object_View that shows the 9 Rules.
@@ -255,13 +255,13 @@ Each one avoids a dead end or a part wrongly shown as ready. On 2026-11-30 the p
 - **Slicer**: Bambu Studio, PrusaSlicer, OrcaSlicer or UltiMaker Cura.
 - **Slicer_Finder**: the part of the Server that looks for an installed Slicer.
 - **Welcome_Checklist**: the checklist shown on first start.
-- **Printer_List**: `my_apps/Studio/Assets/printers.json`: printers with their official bed size and nozzle.
+- **Printer_List**: `my_apps/MoldAndMagic/Assets/printers.json`: printers with their official bed size and nozzle.
 - **Printer_File**: the person's chosen printer (Q2: `my_printer.json`).
 - **Default_Printer**: the printer used for "I don't know" (Q3).
 - **Start_Hook**: `.kiro/hooks/start-studio.json`, a SessionStart hook in the v1 format with a command action.
 - **Setup_Script**: `setup.bat` (Windows) or `setup.sh` (macOS and Linux) in the repository root.
 - **README**: the repository's root `README.md`.
-- **Studio_Tests**: the offline tests in `my_apps/Studio/tests/`.
+- **Studio_Tests**: the offline tests in `my_apps/MoldAndMagic/tests/`.
 - **Plain_Message**: words the person sees: everyday words that say what happened and what to do next, with no rule
   identifier, exception name, traceback, HTTP status code or raw JSON. A pack folder name such as
   `OB1_galaxy_a36_case` may appear.
@@ -285,7 +285,7 @@ Each one avoids a dead end or a part wrongly shown as ready. On 2026-11-30 the p
 - **Permission_Allow_List**: the four kinds of action that the Chat_Bridge allows (Requirement 27.3): writing a file
   inside `packs/` or `catalogue/`, running the Check_Command or the Blocks_Command, using a tool of the MCP server
   fetch or Context7, and using Kiro's built-in `web_fetch` or `web_search`.
-- **Saved_Permission_Rule**: a rule saved in Kiro's own settings that lets Kiro act without asking the Studio: a
+- **Saved_Permission_Rule**: a rule saved in Kiro's own settings that lets Kiro act without asking Mold & Magic: a
   preset listed under `_meta.kiro.presetStores` in the `session/new` answer, or an allow rule in Kiro's settings
   files inside this repository, such as an `autoApprove` entry of `.kiro/settings/mcp.json` (Q20).
 - **Live_Check**: the one run of the Chat_Panel against the real Kiro_CLI, after the build, that the person agreed
@@ -345,25 +345,25 @@ Two situations have no row of their own. The person confirmed their wording on 2
 
 ## Requirements
 
-### Requirement 1: Start the Studio
+### Requirement 1: Start Mold & Magic
 
-**User Story:** As the person, I want one command that opens the Studio, so that I never end up with two copies or a
+**User Story:** As the person, I want one command that opens Mold & Magic, so that I never end up with two copies or a
 blank browser.
 
 #### Acceptance Criteria
 
-1. WHEN the Launcher starts and no Studio for this repository is running, THE Launcher SHALL start the Server and open
+1. WHEN the Launcher starts and no Mold & Magic for this repository is running, THE Launcher SHALL start the Server and open
    the Studio_Page in the default browser within 10 seconds.
-2. WHEN the Launcher starts and a Studio for this repository is already running, THE Launcher SHALL open that Studio's
+2. WHEN the Launcher starts and a Mold & Magic for this repository is already running, THE Launcher SHALL open that Mold & Magic's
    page in the browser and exit with code 0 without starting a second Server.
 3. THE Server SHALL listen on 127.0.0.1 only, on a fixed default port.
 4. IF the default port is in use by another program, THEN THE Launcher SHALL use the first free port among the 10
    ports after it and record it in the Studio_State.
-5. WHILE the Launcher runs in a console window, THE Launcher SHALL print only Plain_Messages there: the Studio's
+5. WHILE the Launcher runs in a console window, THE Launcher SHALL print only Plain_Messages there: Mold & Magic's
    address and how to stop it.
 6. WHEN the person presses Ctrl+C or closes the console window, THE Launcher SHALL stop the Server with a one-line
    Plain_Message and no traceback.
-7. WHEN the Launcher is run with `--stop`, THE Launcher SHALL stop the running Studio and exit with code 0 (A5).
+7. WHEN the Launcher is run with `--stop`, THE Launcher SHALL stop the running Mold & Magic and exit with code 0 (A5).
 8. IF the Launcher runs with a Python that cannot import `shapein3d.parts` and the repository's `.venv` Python exists,
    THEN THE Launcher SHALL restart itself with the `.venv` Python (A5).
 9. IF the Launcher runs with a Python that cannot import `shapein3d.parts` and the repository has no `.venv` Python,
@@ -375,7 +375,7 @@ blank browser.
 
 ### Requirement 2: Keep the local server safe
 
-**User Story:** As the person, I want the Studio to answer only my own browser on my own computer, so that no web page
+**User Story:** As the person, I want Mold & Magic to answer only my own browser on my own computer, so that no web page
 or other computer can approve a part, read my files or start a program.
 
 #### Acceptance Criteria
@@ -383,10 +383,10 @@ or other computer can approve a part, read my files or start a program.
 1. THE Server SHALL answer a request only when its Host header is `127.0.0.1:<port>` or `localhost:<port>`, and refuse
    any other request with a short plain text (protection against DNS rebinding).
 2. THE Server SHALL make a change (approve, run a check, open a Slicer, save the printer or a setting, send a chat
-   message, stop a Turn, start a new chat) only for a POST request whose Origin header is the Studio's own address
+   message, stop a Turn, start a new chat) only for a POST request whose Origin header is Mold & Magic's own address
    and which carries the secret token that the Server writes into the Studio_Page at each start.
 3. THE Server SHALL send no cross-origin permission headers, and SHALL send headers that stop other sites from showing
-   the Studio_Page in a frame and that allow scripts only from the Studio itself and `https://cdn.jsdelivr.net`.
+   the Studio_Page in a frame and that allow scripts only from Mold & Magic itself and `https://cdn.jsdelivr.net`.
 4. WHEN a request names a Pack, THE Server SHALL accept the name only if it is a Pack name and the folder's real path,
    with links resolved, is directly inside `packs/`.
 5. THE Server SHALL serve only the Studio_Page, the files in `Assets/`, its own data answers and, while the Print_Gate
@@ -399,10 +399,10 @@ or other computer can approve a part, read my files or start a program.
    programs exist.
 9. THE Studio_Page SHALL insert text from pack files (names, answers, findings) and from the Chat_Process (Kiro's
    replies, the actions Kiro asks for) as plain text, so that markup in a file or a reply never runs.
-10. THE Studio SHALL treat every value from a file, a request or the Chat_Process as data, and evaluate, execute or
+10. THE Mold & Magic SHALL treat every value from a file, a request or the Chat_Process as data, and evaluate, execute or
     import none of them.
 11. THE Server SHALL answer every chat route (the chat state, the reply stream, sending a message, Stop and New chat)
-    only for a POST request that passes the Host check of 2.1, whose Origin header is the Studio's own address and
+    only for a POST request that passes the Host check of 2.1, whose Origin header is Mold & Magic's own address and
     which carries the secret token of 2.2, and refuse any other with a short plain text.
 
 ### Requirement 3: My objects
@@ -424,7 +424,7 @@ or other computer can approve a part, read my files or start a program.
    within 2 seconds.
 6. IF `packs/` holds no Pack, THEN THE Objects_List SHALL show "No objects yet: click Make something new".
 7. IF `packs/` holds a folder whose name is not a Pack name, THEN THE Objects_List SHALL say in one Plain_Message that
-   the Studio skips that folder and that Kiro can rename it.
+   Mold & Magic skips that folder and that Kiro can rename it.
 8. WHEN the person clicks Try an example, THE Studio_Page SHALL open the Object_View of `OB1_galaxy_a36_case`.
 9. IF `packs/OB1_galaxy_a36_case/` is missing, THEN THE Studio_Page SHALL say in a Plain_Message that the example is not
    in this copy of the repository.
@@ -454,7 +454,7 @@ whether it looks right.
    parts.
 9. IF three.js cannot be loaded, THEN THE Object_View SHALL say "The 3D view needs an internet connection to load;
    everything else works" and show everything else.
-10. IF a build fails, stops abnormally or takes longer than 15 minutes, THEN THE Studio SHALL stop that build, keep
+10. IF a build fails, stops abnormally or takes longer than 15 minutes, THEN THE Mold & Magic SHALL stop that build, keep
     running and show a Plain_Message in place of the 3D view.
 
 ### Requirement 5: Status, size and volume
@@ -512,26 +512,26 @@ tell what is good and what Kiro still has to fix.
 
 ### Requirement 7: Live refresh
 
-**User Story:** As the person, I want the Studio to follow Kiro's work by itself, so that I never have to press
+**User Story:** As the person, I want Mold & Magic to follow Kiro's work by itself, so that I never have to press
 refresh.
 
 #### Acceptance Criteria
 
-1. WHILE the Studio runs, THE Server SHALL look at the `design.json` and the Report of every Pack at least once a
+1. WHILE Mold & Magic runs, THE Server SHALL look at the `design.json` and the Report of every Pack at least once a
    second.
 2. WHEN the `design.json` or the Report of the open Pack changes, THE Object_View SHALL show the new state, status line
    and Check_Panel within 2 seconds, with no click.
 3. WHILE the open Pack is Kiro_Working, THE Object_View SHALL show "Kiro is working…" and hide Approve, Open in slicer
    and Download STL.
 4. WHILE the Report has been missing for less than 10 seconds after it was there (the Check_Command removes it before
-   writing its results), THE Studio SHALL keep showing the previous state.
+   writing its results), THE Mold & Magic SHALL keep showing the previous state.
 5. WHILE the open Pack is Not_Checked, THE Object_View SHALL offer Check it now (A1).
-6. WHEN the person clicks Check it now, THE Server SHALL run the Check_Command on that Pack with the Studio's own
+6. WHEN the person clicks Check it now, THE Server SHALL run the Check_Command on that Pack with Mold & Magic's own
    Python, as a background process started with an argument list and with its output in a log under `.venv/_logs/`,
    and THE Object_View SHALL show "Checking…" until it ends.
 7. THE Server SHALL run at most one Check_Command per Pack at a time, and stop one that runs longer than 15 minutes
    with a Plain_Message.
-8. IF a file cannot be read for a moment while it is being written, THEN THE Studio SHALL keep the last good view and
+8. IF a file cannot be read for a moment while it is being written, THEN THE Mold & Magic SHALL keep the last good view and
    read the file again at its next look.
 
 ### Requirement 8: History
@@ -578,7 +578,7 @@ I never print a failing or out-of-date part.
    Report, and THE Object_View SHALL say "This result may be for an earlier version" and offer Check it now (A2).
 4. WHEN a request to approve, open a Slicer or download arrives, THE Server SHALL decide the Print_Gate again itself,
    and refuse the request with a Plain_Message when it does not hold.
-5. THE Studio SHALL offer `part_NOT_OK.stl` to no Slicer and for no download.
+5. THE Mold & Magic SHALL offer `part_NOT_OK.stl` to no Slicer and for no download.
 
 ### Requirement 10: Approve
 
@@ -587,44 +587,44 @@ Kiro reads it.
 
 #### Acceptance Criteria
 
-1. WHEN the person clicks Approve while the Print_Gate holds, THE Studio SHALL add one entry at the end of the
+1. WHEN the person clicks Approve while the Print_Gate holds, THE Mold & Magic SHALL add one entry at the end of the
    `answers` list of the Pack's `answers.json`: `{"stage": "checkpoint 2", "question": "Do you approve the checked
-   part?", "answer": "Approved in ShapeIn3D Studio: version <n>, design <first 12 hex digits of its SHA-256>.",
-   "source": "the person, ShapeIn3D Studio, <YYYY-MM-DD>"}`.
-2. WHEN the person clicks Approve while the Print_Gate holds, THE Studio SHALL add the line `- <YYYY-MM-DD>: the person
-   approved version <n> (design <12 hex digits>) in ShapeIn3D Studio; the check passed.` at the end of the section
+   part?", "answer": "Approved in Mold & Magic: version <n>, design <first 12 hex digits of its SHA-256>.",
+   "source": "the person, Mold & Magic, <YYYY-MM-DD>"}`.
+2. WHEN the person clicks Approve while the Print_Gate holds, THE Mold & Magic SHALL add the line `- <YYYY-MM-DD>: the person
+   approved version <n> (design <12 hex digits>) in Mold & Magic; the check passed.` at the end of the section
    `## Approvals` of the Pack's `notes.md`, adding that section at the end of the file when it is missing.
-3. THE Studio SHALL keep the exact text of every existing entry of `answers.json` and of every existing line of
+3. THE Mold & Magic SHALL keep the exact text of every existing entry of `answers.json` and of every existing line of
    `notes.md`, keep the files' line endings, and write each file through a temporary file that is then moved into
    place.
-4. THE Studio SHALL write both records or neither.
-5. WHEN the person clicks Approve for a Version that is already approved, THE Studio SHALL leave both files unchanged
+4. THE Mold & Magic SHALL write both records or neither.
+5. WHEN the person clicks Approve for a Version that is already approved, THE Mold & Magic SHALL leave both files unchanged
    and say that it is already approved.
-6. THE Studio SHALL count the current Version as approved only when `answers.json` holds a checkpoint 2 approval that
-   names the Version's 12 hex digits, or a checkpoint 2 approval without them (made outside the Studio) while the
+6. THE Mold & Magic SHALL count the current Version as approved only when `answers.json` holds a checkpoint 2 approval that
+   names the Version's 12 hex digits, or a checkpoint 2 approval without them (made outside Mold & Magic) while the
    current Version is the first Version the History_Keeper recorded for the Pack (A3).
-7. IF `answers.json` or `notes.md` is missing, cannot be read, is not in its usual form, or changes while the Studio
-   writes, THEN THE Studio SHALL change neither file and show a Plain_Message with the next step.
+7. IF `answers.json` or `notes.md` is missing, cannot be read, is not in its usual form, or changes while Mold & Magic
+   writes, THEN THE Mold & Magic SHALL change neither file and show a Plain_Message with the next step.
 8. WHEN the approval is recorded, THE Object_View SHALL show "Approved" with its date within 2 seconds.
 
 ### Requirement 11: Messages for Kiro's chat
 
-**User Story:** As the person, I want the Studio to send what I say to Kiro in its Chat_Panel, or prepare it for
+**User Story:** As the person, I want Mold & Magic to send what I say to Kiro in its Chat_Panel, or prepare it for
 pasting when chat is not available, so that I never have to retype it.
 
-While the Studio is Chat_Available, the three buttons send their message in the Chat_Panel (Requirement 28);
+While Mold & Magic is Chat_Available, the three buttons send their message in the Chat_Panel (Requirement 28);
 otherwise they copy, as this requirement says.
 
 #### Acceptance Criteria
 
-1. WHILE the Studio is not Chat_Available, WHEN the person types a change in the Ask for a change box and clicks
+1. WHILE Mold & Magic is not Chat_Available, WHEN the person types a change in the Ask for a change box and clicks
    Copy, THE Copy_Helper SHALL copy `In packs/<pack>: <text>` to the clipboard.
 2. IF the Ask for a change box is empty, THEN THE Studio_Page SHALL send or copy nothing and ask the person to type
    what to change.
 3. THE Studio_Page SHALL accept up to 2,000 characters in the Ask for a change box.
-4. WHILE the Studio is not Chat_Available, WHEN the person clicks Make something new, THE Copy_Helper SHALL copy
+4. WHILE Mold & Magic is not Chat_Available, WHEN the person clicks Make something new, THE Copy_Helper SHALL copy
    `/design-interview ` (with its trailing space).
-5. WHILE the Studio is not Chat_Available, WHEN the person clicks Fix something broken, THE Copy_Helper SHALL copy
+5. WHILE Mold & Magic is not Chat_Available, WHEN the person clicks Fix something broken, THE Copy_Helper SHALL copy
    `/design-interview repair: ` (Q4).
 6. WHEN a copy succeeds, THE Studio_Page SHALL show "Copied: now paste it into Kiro's chat (Ctrl+V)", with Cmd+V on a
    Mac, and a small picture from `Assets/` of where Kiro's chat is.
@@ -633,7 +633,7 @@ otherwise they copy, as this requirement says.
    the pasted words in Kiro's chat, for example "a holder for two AA batteries".
 8. IF copying to the clipboard fails, THEN THE Studio_Page SHALL show the text, selected, in a box with "Copy this text
    by hand (Ctrl+C), then paste it into Kiro's chat".
-9. THE Studio SHALL use its own drawing as the picture of where the chat is.
+9. THE Mold & Magic SHALL use its own drawing as the picture of where the chat is.
 
 ### Requirement 12: Open in slicer and Download STL
 
@@ -645,7 +645,7 @@ otherwise they copy, as this requirement says.
    and Linux, each taken from the Slicer's official installer or documentation during the design.
 2. WHEN the Print_Gate holds and one Slicer is found, THE Object_View SHALL offer "Open in <Slicer>".
 3. WHEN the Print_Gate holds and more than one Slicer is found, THE Object_View SHALL let the person choose one, and
-   THE Studio SHALL remember the choice in the Studio_State.
+   THE Mold & Magic SHALL remember the choice in the Studio_State.
 4. WHEN the person clicks Open in <Slicer>, THE Server SHALL start that Slicer's program from its found path, with an
    argument list and no shell, and with the absolute path of the Pack's `part.stl` as its only file, and THE
    Object_View SHALL show "Opening in <Slicer>…".
@@ -663,29 +663,29 @@ printer.
 #### Acceptance Criteria
 
 1. WHEN the Studio_Page opens and the Welcome_Checklist is neither finished nor skipped, THE Studio_Page SHALL show it
-   with 4 items: design engine ready, Studio running, log in to Kiro, and your printer.
+   with 4 items: design engine ready, Mold & Magic running, log in to Kiro, and your printer.
 2. THE Welcome_Checklist SHALL tick "design engine ready" only when the Server built a small built-in design with a cut
-   through `build_design` without a problem, and otherwise say to run the Setup_Script and restart the Studio.
-3. THE Welcome_Checklist SHALL tick "Studio running" once the Studio_Page has loaded its data from the Server.
+   through `build_design` without a problem, and otherwise say to run the Setup_Script and restart Mold & Magic.
+3. THE Welcome_Checklist SHALL tick "Mold & Magic running" once the Studio_Page has loaded its data from the Server.
 4. WHERE the Kiro_CLI is not found, THE Welcome_Checklist SHALL show "log in to Kiro" as a box that the person ticks
    after signing in to Kiro and opening this folder (Q8).
 5. THE Welcome_Checklist SHALL offer under "your printer" every printer of the Printer_List, "My printer is not in the
    list" and "I don't know".
-6. WHEN the person picks a printer from the list, THE Studio SHALL save the Printer_File with the printer's maker and
+6. WHEN the person picks a printer from the list, THE Mold & Magic SHALL save the Printer_File with the printer's maker and
    model, `bed` as [x, y, z] in mm, `nozzle` in mm, its source and the date.
-7. WHEN the person picks "My printer is not in the list", THE Studio SHALL ask for its bed size and nozzle from the
+7. WHEN the person picks "My printer is not in the list", THE Mold & Magic SHALL ask for its bed size and nozzle from the
    printer's manual (each bed side 50 to 1000 mm, the nozzle 0.1 to 2.0 mm) and save them with the source "the
    person" (A7).
-8. WHEN the person picks "I don't know", THE Studio SHALL save the Default_Printer with the source "the design
+8. WHEN the person picks "I don't know", THE Mold & Magic SHALL save the Default_Printer with the source "the design
    interview's default" (Q3).
-9. THE Studio SHALL write the Printer_File with the field names of a design's `printer` (`bed`, `nozzle`), so that
+9. THE Mold & Magic SHALL write the Printer_File with the field names of a design's `printer` (`bed`, `nozzle`), so that
    Kiro can copy them into a design.
 10. THE Printer_List SHALL hold at least 6 printers from at least 2 makers, each with its bed size and nozzle read
     from the maker's official spec page with Fetch, that page's https URL and the date it was read, and leave out a
     printer whose page does not state them. Changed on 2026-12-01 at the person's decision from "at least 3 makers":
     other makers are covered by typing a printer in from its manual and by the "I don't know" defaults.
 11. THE Studio_Page SHALL let the person reopen the Welcome_Checklist at any time to change the printer.
-12. WHERE the Kiro_CLI is found, THE Welcome_Checklist SHALL tick "log in to Kiro" by itself once the Studio is
+12. WHERE the Kiro_CLI is found, THE Welcome_Checklist SHALL tick "log in to Kiro" by itself once Mold & Magic is
     Chat_Available, show `kiro-cli login` and Start chat again while Signed_Out, and otherwise show the Chat_Panel's
     reason why chat is not available (Q8).
 
@@ -725,19 +725,19 @@ always know what is happening.
 
 #### Acceptance Criteria
 
-1. THE Studio SHALL show the person only Plain_Messages, in the Studio_Page and in its console window, apart from
+1. THE Mold & Magic SHALL show the person only Plain_Messages, in the Studio_Page and in its console window, apart from
    Kiro's own replies in the Chat_Panel, and write the details of each error to the Studio_Log.
 2. IF anything unexpected fails while the Server handles a request, THEN THE Server SHALL answer with a Plain_Message,
    write the details to the Studio_Log and keep running.
 3. WHILE the Studio_Page loads the Objects_List, an Object_View or the 3D view, THE Studio_Page SHALL show a spinner
    with what it is loading.
 4. THE Studio_Page SHALL put words in every empty list or view: what it is waiting for and what to do.
-5. IF the Server stops answering, THEN THE Studio_Page SHALL say "The Studio has stopped: start it again with
+5. IF the Server stops answering, THEN THE Studio_Page SHALL say "Mold & Magic has stopped: start it again with
    <command>" and reconnect by itself once the Server answers again.
 
 ### Requirement 17: Look and feel
 
-**User Story:** As the person, I want a clean, calm window that works on any screen, so that the Studio is easy to
+**User Story:** As the person, I want a clean, calm window that works on any screen, so that Mold & Magic is easy to
 use.
 
 #### Acceptance Criteria
@@ -753,22 +753,22 @@ use.
 
 ### Requirement 18: Start with Kiro
 
-**User Story:** As the person, I want the Studio to start when I open Kiro, so that I never have to start it myself.
+**User Story:** As the person, I want Mold & Magic to start when I open Kiro, so that I never have to start it myself.
 
 #### Acceptance Criteria
 
 1. THE Start_Hook SHALL be one file, `.kiro/hooks/start-studio.json`, in the v1 format, with the trigger SessionStart,
    a command action and a timeout of at most 15 seconds.
-2. WHEN a Kiro session starts and no Studio for this repository is running, THE Start_Hook SHALL start the Studio as a
+2. WHEN a Kiro session starts and no Mold & Magic for this repository is running, THE Start_Hook SHALL start Mold & Magic as a
    detached background process (Requirement 1.10) and return within 10 seconds, on Windows, macOS and Linux.
 3. WHERE one command cannot serve every system, THE Start_Hook SHALL hold one entry per system, and an entry for
    another system SHALL end at once with no effect.
-4. WHEN the Start_Hook starts the Studio, THE Launcher SHALL open the Studio_Page in the browser (Q5).
-5. WHEN a Kiro session starts and the Studio is already running, THE Start_Hook SHALL leave it running and open
+4. WHEN the Start_Hook starts Mold & Magic, THE Launcher SHALL open the Studio_Page in the browser (Q5).
+5. WHEN a Kiro session starts and Mold & Magic is already running, THE Start_Hook SHALL leave it running and open
    nothing.
-6. WHEN the Studio is running at the end of the Start_Hook's command, THE Start_Hook SHALL print one line with the
-   Studio's address, which Kiro receives.
-7. IF the Setup_Script has not been run or the Studio cannot start, THEN THE Start_Hook SHALL end within 10 seconds
+6. WHEN Mold & Magic is running at the end of the Start_Hook's command, THE Start_Hook SHALL print one line with the
+   Mold & Magic's address, which Kiro receives.
+7. IF the Setup_Script has not been run or Mold & Magic cannot start, THEN THE Start_Hook SHALL end within 10 seconds
    without blocking the session.
 8. THE Start_Hook SHALL run without reading any input.
 
@@ -800,60 +800,60 @@ Python.
 #### Acceptance Criteria
 
 1. THE README SHALL have a short "Quick start" section, listed in its Contents list, that says: run the Setup_Script,
-   open the folder in Kiro (the Studio opens by itself), click Make something new (with chat it goes to Kiro in the
+   open the folder in Kiro (Mold & Magic opens by itself), click Make something new (with chat it goes to Kiro in the
    Chat_Panel; otherwise paste it into Kiro's chat), answer Kiro's questions, approve the part and open it in the
-   slicer; and how to start the Studio by hand.
+   slicer; and how to start Mold & Magic by hand.
 2. THE README SHALL keep every relative link and anchor resolving, as `packages/shapein3d-sdk/tests/test_docs.py`
    checks.
 3. THE Implementer SHALL add to `.kiro/steering/design-interview.md` one line in stage 4 about the Printer_File and the
    Default_Printer (Q2, Q3) and one short Repair paragraph (Q4), and change nothing else in it.
-4. THE Implementer SHALL list the Studio's local files in `.gitignore`: `packs/*/history/`, the Printer_File and the
+4. THE Implementer SHALL list Mold & Magic's local files in `.gitignore`: `packs/*/history/`, the Printer_File and the
    Studio_State.
 5. THE README SHALL have a short "Chat with Kiro" section, listed in its Contents list, that says: sign in once with
    `kiro-cli login`, with the install commands of Requirement 26.2 when the Kiro_CLI is missing; every message spends
-   Kiro credits, shown in small text under each reply; what the Studio lets Kiro do (the Permission_Allow_List); and
+   Kiro credits, shown in small text under each reply; what Mold & Magic lets Kiro do (the Permission_Allow_List); and
    that without chat the copy buttons still work, with Kiro's own chat.
 
-### Requirement 21: What the Studio uses and writes
+### Requirement 21: What Mold & Magic uses and writes
 
-**User Story:** As the owner of the repository, I want the Studio to stay inside its limits, so that the SDK, the
+**User Story:** As the owner of the repository, I want Mold & Magic to stay inside its limits, so that the SDK, the
 packs and the hooks keep working as they do.
 
 #### Acceptance Criteria
 
-1. THE Studio SHALL import from the SDK only the public names of `shapein3d.parts` (its `__all__`) and, per Q1,
+1. THE Mold & Magic SHALL import from the SDK only the public names of `shapein3d.parts` (its `__all__`) and, per Q1,
    `shapein3d.geometry.measure_mesh`, and no module whose name starts with `_`.
-2. THE Studio SHALL take its meshes from `build_design` and its checks from the Check_Command, and build no geometry
+2. THE Mold & Magic SHALL take its meshes from `build_design` and its checks from the Check_Command, and build no geometry
    itself.
-3. THE Studio SHALL need only the Python 3.12 standard library and the SDK installed with `geometry-mesh`.
-4. THE Studio's own code SHALL open no network connection other than its 127.0.0.1 Server and need no API key; only
+3. THE Mold & Magic SHALL need only the Python 3.12 standard library and the SDK installed with `geometry-mesh`.
+4. THE Mold & Magic's own code SHALL open no network connection other than its 127.0.0.1 Server and need no API key; only
    the browser loads three.js from cdn.jsdelivr.net, and only the Kiro_CLI that the Chat_Bridge starts connects to
    Kiro's service, with the person's `kiro-cli login`.
-5. THE Studio SHALL write only History files, the Studio_State, the Printer_File, the Studio_Log, the Check_Command's
+5. THE Mold & Magic SHALL write only History files, the Studio_State, the Printer_File, the Studio_Log, the Check_Command's
    logs under `.venv/_logs/` and, on Approve, the Pack's `answers.json` and `notes.md`; what Kiro writes through the
    Chat_Panel is Kiro's, and the Permission_Allow_List limits it (Requirement 27).
-6. THE Studio SHALL leave `design.json` to Kiro, and `report.txt`, `part.stl`, `part_NOT_OK.stl` and `preview.html`
-   to the Check_Command, which the Studio runs only when the person clicks Check it now and Kiro runs only through the
+6. THE Mold & Magic SHALL leave `design.json` to Kiro, and `report.txt`, `part.stl`, `part_NOT_OK.stl` and `preview.html`
+   to the Check_Command, which Mold & Magic runs only when the person clicks Check it now and Kiro runs only through the
    Permission_Allow_List.
-7. THE Studio SHALL write nothing inside `catalogue/`, `packages/` or `.kiro/`.
+7. THE Mold & Magic SHALL write nothing inside `catalogue/`, `packages/` or `.kiro/`.
 8. THE Implementer SHALL leave every file under `packages/shapein3d-sdk/` unchanged.
-9. THE Implementer SHALL name no AI vendor, model or coding assistant in the Studio's code, comments, documents and
+9. THE Implementer SHALL name no AI vendor, model or coding assistant in Mold & Magic's code, comments, documents and
    specs or in the commit message; only Kiro, the Kiro_CLI, the MCP servers of `tech.md` and the Slicers are named.
-10. THE Implementer SHALL lay out `my_apps/Studio/` as `.kiro/steering/structure.md` describes an app: `main.py` (the
+10. THE Implementer SHALL lay out `my_apps/MoldAndMagic/` as `.kiro/steering/structure.md` describes an app: `main.py` (the
     one program the person runs, with any helper modules beside it), one web page, `Assets/` and `tests/`, plus the
     git-ignored Studio_State.
-11. THE Studio SHALL start the Kiro_CLI only from the two locations of Requirement 26.1, as a child process with the
+11. THE Mold & Magic SHALL start the Kiro_CLI only from the two locations of Requirement 26.1, as a child process with the
     argument list `acp --agent-engine v3`, no shell and the repository root as its working folder, and start no other
     program for the chat.
 
 ### Requirement 22: Offline tests
 
-**User Story:** As the owner of the repository, I want offline tests of the Studio, so that a change that breaks it is
+**User Story:** As the owner of the repository, I want offline tests of Mold & Magic, so that a change that breaks it is
 caught at once.
 
 #### Acceptance Criteria
 
-1. THE Studio_Tests SHALL run from the repository root with `python -m pytest -q -p no:cacheprovider my_apps/Studio`,
+1. THE Studio_Tests SHALL run from the repository root with `python -m pytest -q -p no:cacheprovider my_apps/MoldAndMagic`,
    with every network connection except to 127.0.0.1 blocked and every variable whose name ends in `_API_KEY`
    removed, and finish within 120 seconds.
 2. THE Studio_Tests SHALL work on temporary copies and change no file in the repository, and their file names SHALL
@@ -867,7 +867,7 @@ caught at once.
 6. THE Studio_Tests SHALL show that the History_Keeper keeps one copy per new content and records each Version's
    result.
 7. THE Studio_Tests SHALL show that the Slicer_Finder finds nothing on a computer with no Slicer (an empty temporary
-   root), that the Studio then offers Download STL and the free Slicer's link, and that a found Slicer is started with
+   root), that Mold & Magic then offers Download STL and the free Slicer's link, and that a found Slicer is started with
    an argument list that holds only `part.stl` (with the start replaced by a stand-in).
 8. THE Studio_Tests SHALL show that a broken Pack (no `design.json`, invalid JSON, a design with problems, an
    unreadable Report, a missing `answers.json`) gives a Plain_Message, that the Server keeps answering, and that no
@@ -878,16 +878,16 @@ caught at once.
     Print_Gate.
 11. THE Studio_Tests SHALL show that every Printer_List entry has all its fields, positive sizes, an https source and a
     real date.
-12. THE Studio_Tests SHALL check every path that the Studio writes in the tests against the `matcher` of every hook in
+12. THE Studio_Tests SHALL check every path that Mold & Magic writes in the tests against the `matcher` of every hook in
     `.kiro/hooks/`, and fail when one matches.
-13. THE Studio_Tests SHALL check that the Studio's Python files import only the SDK names that Requirement 21.1 allows.
+13. THE Studio_Tests SHALL check that Mold & Magic's Python files import only the SDK names that Requirement 21.1 allows.
 14. THE Studio_Tests SHALL include the chat tests of Requirement 31, under the conditions of 22.1 (every network
     connection except to 127.0.0.1 blocked, every variable whose name ends in `_API_KEY` removed, within the same 120
     seconds), with the Chat_Stand_In in place of the Kiro_CLI, so that no test signs in or spends credits.
 
 ### Requirement 23: Quality gates
 
-**User Story:** As the owner of the repository, I want every existing check to keep passing, so that the Studio breaks
+**User Story:** As the owner of the repository, I want every existing check to keep passing, so that Mold & Magic breaks
 nothing.
 
 #### Acceptance Criteria
@@ -897,7 +897,7 @@ nothing.
 2. THE Implementer SHALL run, before the change and after it, from `packages/shapein3d-sdk`:
    `python -W error::DeprecationWarning -m pytest -q -p no:cacheprovider`, `python scripts/check_types.py`,
    `python -W error scripts/determinism_report.py`, `python -m ruff check --config pyproject.toml . ../../examples`
-   (with `../../my_apps/Studio` added after the change) and
+   (with `../../my_apps/MoldAndMagic` added after the change) and
    `python -W error -m compileall -q src tests scripts benchmarks ../../examples` (likewise); and from the repository
    root `tests/test_packs.py`, `tests/test_catalogue.py` and `git diff --check`; and SHALL find every one passing.
 3. THE Implementer SHALL find the Studio_Tests passing after the change.
@@ -914,7 +914,7 @@ nothing.
    action, Signed_Out, no Kiro_CLI and the Saved_Permission_Rule line), and with the real Kiro_CLI once, in the
    Live_Check of 23.9, which the person agreed to on 2026-11-30 (Q25).
 9. WHEN every gate of 23.2 to 23.8 other than the Live_Check passes after the build, THE Implementer SHALL run the
-   Live_Check once, as the last step before the commit of Requirement 24.4: start the Studio with the real Kiro_CLI
+   Live_Check once, as the last step before the commit of Requirement 24.4: start Mold & Magic with the real Kiro_CLI
    and, in one Conversation of a few messages that change no file, see a streamed reply with its Credits_Line, an
    allowed Permission_Request (the Blocks_Command), a refused one, a Stop, and a use of the fetch or Context7 MCP
    server and of `web_fetch` or `web_search`.
@@ -935,14 +935,14 @@ safe in the repository.
 #### Acceptance Criteria
 
 1. WHEN every gate passes, THE Implementer SHALL report what was built, the Chat_Panel included, and how to start the
-   Studio: the Setup_Script, opening the folder in Kiro, starting it by hand, its address, and `kiro-cli login` for
+   Mold & Magic: the Setup_Script, opening the folder in Kiro, starting it by hand, its address, and `kiro-cli login` for
    chat.
 2. WHEN the Implementer is about to commit, THE Implementer SHALL stage files by name and check that no `.env` file
    other than `.env.example`, no file under `.venv/`, no History, no Printer_File, no Studio_State and no API key (a
    value given to a name that ends in `_API_KEY`, or a string shaped like a key) is staged.
 3. IF such a file or value is staged, THEN THE Implementer SHALL unstage it and tell the person before going on.
 4. THE Implementer SHALL commit the whole change, the Chat_Panel, the Chat_Bridge and the Chat_Stand_In included, in
-   one commit with the message `Add ShapeIn3D Studio (App 1)`.
+   one commit with the message `Add Mold & Magic (App 1)`.
 5. WHEN the branch is `main` and its remote is `origin` (`https://github.com/rajeevkumar-05/ShapeIn3D.git`), THE
    Implementer SHALL push the commit.
 6. IF the branch or the remote is not the one in 24.5, THEN THE Implementer SHALL ask the person before pushing.
@@ -954,7 +954,7 @@ safe in the repository.
 
 ### Requirement 25: Chat with Kiro through one Kiro CLI process
 
-**User Story:** As the person, I want to talk to Kiro inside the Studio, so that I can design a part without switching
+**User Story:** As the person, I want to talk to Kiro inside Mold & Magic, so that I can design a part without switching
 windows.
 
 #### Acceptance Criteria
@@ -966,7 +966,7 @@ windows.
    UTF-8, written to its standard input and read from its standard output.
 4. WHEN the Chat_Process has started, THE Chat_Bridge SHALL send `initialize` and, once `initialize` answers without
    error, `session/new` with the params `{"cwd": "<repository root>", "mcpServers": []}`.
-5. WHEN the person sends a message while the Studio is Chat_Available and no Turn runs, THE Chat_Bridge SHALL send the
+5. WHEN the person sends a message while Mold & Magic is Chat_Available and no Turn runs, THE Chat_Bridge SHALL send the
    message as one `session/prompt` request in the Conversation's session, to the same Chat_Process.
 6. THE Chat_Bridge SHALL send every message of a Conversation to that Conversation's one Chat_Process, and start a
    Chat_Process only for a new Conversation (25.1, 30.4 and 30.6), never one per message.
@@ -989,13 +989,13 @@ windows.
     Conversation going.
 15. THE Chat_Bridge SHALL send the Chat_Process only `initialize`, `session/new`, `session/set_config_option` (for
     Autopilot), `session/prompt` and `session/cancel`, and answers to the Chat_Process's own requests.
-16. IF the Chat_Process ends while the Studio runs, THEN THE Chat_Bridge SHALL end any running Turn with a
-    Plain_Message, count the Studio as not Chat_Available, resend no message, and offer Start chat again
+16. IF the Chat_Process ends while Mold & Magic runs, THEN THE Chat_Bridge SHALL end any running Turn with a
+    Plain_Message, count Mold & Magic as not Chat_Available, resend no message, and offer Start chat again
     (Requirement 30.6).
 
 ### Requirement 26: Find the Kiro CLI and the sign-in
 
-**User Story:** As the person, I want the Studio to tell me exactly what to do when chat cannot work, so that I can fix
+**User Story:** As the person, I want Mold & Magic to tell me exactly what to do when chat cannot work, so that I can fix
 it or go on with copy and paste.
 
 #### Acceptance Criteria
@@ -1005,24 +1005,24 @@ it or go on with copy and paste.
 2. IF the Kiro_CLI is found at neither location, THEN THE Chat_Panel SHALL show "Kiro chat needs the Kiro CLI", the
    install command for the person's system from Kiro's CLI page (in Windows PowerShell
    `irm 'https://cli.kiro.dev/install.ps1' | iex`; on macOS and Linux `curl -fsSL https://cli.kiro.dev/install | bash`),
-   then "run `kiro-cli login`, then restart the Studio", and say that the copy buttons work meanwhile.
+   then "run `kiro-cli login`, then restart Mold & Magic", and say that the copy buttons work meanwhile.
 3. IF the Chat_Process answers `session/new` or a `session/prompt` with the authentication-required error
-   ("Authentication required"), THEN THE Chat_Bridge SHALL count the Studio as Signed_Out, and THE Chat_Panel SHALL
+   ("Authentication required"), THEN THE Chat_Bridge SHALL count Mold & Magic as Signed_Out, and THE Chat_Panel SHALL
    show "Sign in to Kiro: run `kiro-cli login` in a terminal, then click Start chat again" and say that the copy
    buttons work meanwhile.
-4. IF the Chat_Process cannot be started, ends before the Studio is Chat_Available, or has not answered `initialize`,
+4. IF the Chat_Process cannot be started, ends before Mold & Magic is Chat_Available, or has not answered `initialize`,
    `session/new` and the Autopilot change within 120 seconds (Q21), THEN THE Chat_Bridge SHALL stop the Chat_Process
    as in Requirement 30.1, and THE Chat_Panel SHALL show a Plain_Message with the next step and Start chat again, with
    the details in the Studio_Log.
 5. WHILE the Chat_Bridge starts the Chat_Process, THE Chat_Panel SHALL show "Starting Kiro chat…" with a spinner.
-6. WHEN the Studio becomes Chat_Available or stops being Chat_Available, THE Studio_Page SHALL show the change, with
+6. WHEN Mold & Magic becomes Chat_Available or stops being Chat_Available, THE Studio_Page SHALL show the change, with
    the reason, within 2 seconds.
 7. THE Chat_Bridge SHALL leave sign-in to the person, with no `kiro-cli login` run and no `authenticate` request sent
-   by the Studio.
+   by Mold & Magic.
 
 ### Requirement 27: Keep Kiro's actions inside the allow-list
 
-**User Story:** As the person, I want Kiro in the Studio to do only the few things a design needs, so that a chat can
+**User Story:** As the person, I want Kiro in Mold & Magic to do only the few things a design needs, so that a chat can
 never change other files, run other programs or reach services other than the web pages and documentation it reads.
 
 #### Acceptance Criteria
@@ -1031,7 +1031,7 @@ never change other files, run other programs or reach services other than the we
    `session/set_config_option`, and count Autopilot as off only when the answer or a later `config_option_update`
    shows its `currentValue` as `off`.
 2. WHEN a `config_option_update` shows Autopilot `on`, THE Chat_Bridge SHALL send `session/cancel` for a running Turn,
-   set Autopilot `off` again and count the Studio as not Chat_Available until the change is confirmed (Q22).
+   set Autopilot `off` again and count Mold & Magic as not Chat_Available until the change is confirmed (Q22).
 3. THE Permission_Allow_List SHALL hold exactly four kinds of action: (a) writing a file whose real path, with `..`
    and links resolved, lies inside this repository's `packs/` or `catalogue/`, apart from the files that Q12 excludes;
    (b) running the Check_Command on one Pack, in the form that Q13 gives, or the Blocks_Command, in the form that Q15
@@ -1045,25 +1045,25 @@ never change other files, run other programs or reach services other than the we
 6. IF a Permission_Request is not on the Permission_Allow_List, lacks a field that the decision needs, or cannot be
    read, THEN THE Chat_Bridge SHALL refuse it with the option of kind `reject_once`.
 7. WHEN the Chat_Bridge refuses a Permission_Request, THE Chat_Panel SHALL show in plain words what Kiro asked to do
-   and that the Studio refused it, with the hint that the person can do it in Kiro's own window.
+   and that Mold & Magic refused it, with the hint that the person can do it in Kiro's own window.
 8. THE Chat_Bridge SHALL answer every Permission_Request with a one-time choice only (`allow_once`, `reject_once` or
    the outcome `cancelled`), choose no option of kind `allow_always` or `reject_always`, send no `_meta.kiro.consent`,
    and start the Kiro_CLI without `--trust-all-tools` or `--trust-tools`, so that no permission is saved and nothing
    is trusted for all.
 9. WHEN a Conversation starts and a Saved_Permission_Rule is found (Q20), THE Chat_Panel SHALL show the one line
-   "Kiro has saved permission rules the Studio can't see" at the start of that Conversation.
+   "Kiro has saved permission rules Mold & Magic can't see" at the start of that Conversation.
 10. IF a Permission_Request lacks the option kind that 27.4 or 27.6 needs, THEN THE Chat_Bridge SHALL refuse the
     request with its `reject_once` option when it has one, and otherwise with the outcome `cancelled`.
 11. WHEN the Chat_Bridge allows a Permission_Request, THE Chat_Panel SHALL show one line of plain words with what Kiro
     does, for example "Kiro saves packs/OB3_aa_holder/design.json".
 12. THE Server SHALL serve every chat route on 127.0.0.1 only (Requirement 1.3) and with the checks of
     Requirement 2.11.
-13. WHEN a Saved_Permission_Rule is found as a Conversation starts, THE Chat_Bridge SHALL make the Studio
+13. WHEN a Saved_Permission_Rule is found as a Conversation starts, THE Chat_Bridge SHALL make Mold & Magic
     Chat_Available as for any other Conversation (Q20).
-14. IF the Studio cannot tell whether a Saved_Permission_Rule exists (the `session/new` answer has no
+14. IF Mold & Magic cannot tell whether a Saved_Permission_Rule exists (the `session/new` answer has no
     `presetStores`, or a store's `read.ok` is not true), THEN THE Chat_Panel SHALL add no line about saved rules
     because of the missing list or the unread store (Q20).
-15. THE Studio SHALL find Saved_Permission_Rules only from the `session/new` answer and from files inside this
+15. THE Mold & Magic SHALL find Saved_Permission_Rules only from the `session/new` answer and from files inside this
     repository (Requirement 2.8).
 
 ### Requirement 28: Send from the three buttons and the chat box
@@ -1073,15 +1073,15 @@ do not have to copy and paste.
 
 #### Acceptance Criteria
 
-1. WHILE the Studio is Chat_Available and no Turn runs, WHEN the person clicks Make something new, THE Chat_Bridge
+1. WHILE Mold & Magic is Chat_Available and no Turn runs, WHEN the person clicks Make something new, THE Chat_Bridge
    SHALL send `/design-interview` as a message.
-2. WHILE the Studio is Chat_Available and no Turn runs, WHEN the person clicks Fix something broken, THE Chat_Bridge
+2. WHILE Mold & Magic is Chat_Available and no Turn runs, WHEN the person clicks Fix something broken, THE Chat_Bridge
    SHALL send `/design-interview repair: ` as a message (Q4).
-3. WHILE the Studio is Chat_Available and no Turn runs, WHEN the person types a change in the Ask for a change box and
+3. WHILE Mold & Magic is Chat_Available and no Turn runs, WHEN the person types a change in the Ask for a change box and
    clicks Send, THE Chat_Bridge SHALL send `In packs/<pack>: <text>` as a message, with the open Pack's folder name.
-4. WHILE the Studio is not Chat_Available, THE Studio_Page SHALL keep the copy behaviour of Requirement 11 for Make
+4. WHILE Mold & Magic is not Chat_Available, THE Studio_Page SHALL keep the copy behaviour of Requirement 11 for Make
    something new, Fix something broken and Ask for a change.
-5. WHILE the Studio is Chat_Available, THE Chat_Panel SHALL offer a box for up to 2,000 characters and a Send button
+5. WHILE Mold & Magic is Chat_Available, THE Chat_Panel SHALL offer a box for up to 2,000 characters and a Send button
    that sends its text as a message, and ask the person to type something when the box is empty.
 6. WHILE a Turn runs, THE Studio_Page SHALL send no new message, keep the typed text, and say "Kiro is still
    answering: press Stop to send something else" (Q23).
@@ -1114,26 +1114,26 @@ cost, so that I stay in control of my credits.
 
 ### Requirement 30: Close and restart
 
-**User Story:** As the person, I want closing the Studio to close Kiro's chat too, and a restart to keep my objects,
+**User Story:** As the person, I want closing Mold & Magic to close Kiro's chat too, and a restart to keep my objects,
 so that nothing keeps running and nothing is lost.
 
 #### Acceptance Criteria
 
-1. WHEN the Studio stops (Ctrl+C, closing the console window, `main.py --stop`, or the Server ending after an error
+1. WHEN Mold & Magic stops (Ctrl+C, closing the console window, `main.py --stop`, or the Server ending after an error
    it catches; Q10), THE Chat_Bridge SHALL send `session/cancel` for a running Turn, close the Chat_Process's standard
    input, wait up to 10 seconds for the Chat_Process to end (Q21), and then stop it.
 2. THE Chat_Bridge SHALL stop a Chat_Process together with the programs that the Chat_Process started, so that none of
-   them runs after the Studio stops.
+   them runs after Mold & Magic stops.
 3. THE Launcher SHALL finish the steps of 30.1 before it prints its one-line stop message (Requirement 1.6) and exits.
-4. WHEN the Studio starts again, THE Chat_Bridge SHALL start a fresh Conversation with `session/new` and load no
+4. WHEN Mold & Magic starts again, THE Chat_Bridge SHALL start a fresh Conversation with `session/new` and load no
    earlier session.
 5. WHEN the Studio_Page reloads, THE Chat_Panel SHALL show the current Conversation's messages that the Server keeps in
    memory, with any reply streamed so far, and go on streaming that reply (Q17).
 6. WHEN the person clicks New chat (or Start chat again) while no Turn runs, THE Chat_Bridge SHALL stop the
    Chat_Process as in 30.1 and start a fresh one with a new Conversation (Q11).
-7. THE Studio SHALL save no chat text to disk, and THE Studio_Log SHALL record chat events and errors without the
+7. THE Mold & Magic SHALL save no chat text to disk, and THE Studio_Log SHALL record chat events and errors without the
    messages' text (Q18).
-8. WHEN a new Conversation starts, THE Studio SHALL keep every Pack, its History and the Studio_State, and THE
+8. WHEN a new Conversation starts, THE Mold & Magic SHALL keep every Pack, its History and the Studio_State, and THE
    Chat_Panel SHALL start empty with the line "New chat: Kiro knows your objects from their files, not from the
    earlier chat."
 
@@ -1160,10 +1160,10 @@ that breaks the chat or its safety is caught without signing in or spending cred
    tool of another MCP server, a read, and a request whose title alone claims an allowed action.
 7. THE Studio_Tests SHALL show that the Chat_Bridge answers each allowed Permission_Request with `allow_once`, and that
    no answer chooses `allow_always` or `reject_always` or carries `_meta.kiro.consent`.
-8. THE Studio_Tests SHALL show that a Chat_Stand_In that starts with Autopilot `on` is set `off` before the Studio is
-   Chat_Available, that one that keeps Autopilot `on` leaves the Studio not Chat_Available, and that the
+8. THE Studio_Tests SHALL show that a Chat_Stand_In that starts with Autopilot `on` is set `off` before Mold & Magic is
+   Chat_Available, that one that keeps Autopilot `on` leaves Mold & Magic not Chat_Available, and that the
    Chat_Stand_In never receives `--trust-all-tools` or `--trust-tools`.
-9. THE Studio_Tests SHALL show that stopping the Studio closes the Chat_Stand_In's standard input and ends it, and that
+9. THE Studio_Tests SHALL show that stopping Mold & Magic closes the Chat_Stand_In's standard input and ends it, and that
    a Chat_Stand_In that ignores its closed input is stopped after the waiting time.
 10. THE Studio_Tests SHALL show that every chat route refuses a wrong Host, a wrong or missing Origin and a wrong or
     missing token.
@@ -1175,8 +1175,8 @@ that breaks the chat or its safety is caught without signing in or spending cred
     Blocks_Command, for `web_fetch` and for `web_search`, and refuses with `reject_once` the Blocks_Command with
     another argument, chaining, a pipe, a redirection, a substitution or a line break.
 14. THE Studio_Tests SHALL show that a Chat_Stand_In whose `session/new` answer lists a saved permission preset, and a
-    temporary repository whose Kiro settings hold an allow rule, each leave the Studio Chat_Available with the line
-    "Kiro has saved permission rules the Studio can't see", and that empty preset lists, a missing `presetStores` or
+    temporary repository whose Kiro settings hold an allow rule, each leave Mold & Magic Chat_Available with the line
+    "Kiro has saved permission rules Mold & Magic can't see", and that empty preset lists, a missing `presetStores` or
     an unread store add no such line.
 15. THE Chat_Stand_In SHALL send the shapes observed from the Kiro_CLI (Introduction): the authentication-required
     error with code `-32000`, `agent_message_chunk` updates with `content.text`, `turn_completion` with

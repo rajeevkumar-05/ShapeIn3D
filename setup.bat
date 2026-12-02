@@ -43,7 +43,7 @@ if errorlevel 1 (
 )
 
 rem 5. Check that the design engine works.
-".venv\Scripts\python.exe" my_apps\Studio\main.py --check-engine
+".venv\Scripts\python.exe" my_apps\MoldAndMagic\main.py --check-engine
 if errorlevel 1 (
   echo The design engine check failed. See .venv\_logs\setup.log and the line above.
   exit /b 1
@@ -56,6 +56,6 @@ where npx >nul 2>nul
 if errorlevel 1 echo Node.js is missing (needed for Context7 and thingfinder): install it from https://nodejs.org/en/download
 
 rem 7. Say what to do next.
-echo Setup is done. Next: open this folder in Kiro; ShapeIn3D Studio starts by itself. To start it by hand: .venv\Scripts\python.exe my_apps\Studio\main.py
+echo Setup is done. Next: open this folder in Kiro; Mold ^& Magic starts by itself. To start it by hand: .venv\Scripts\python.exe my_apps\MoldAndMagic\main.py
 endlocal
 exit /b 0

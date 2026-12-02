@@ -1,34 +1,34 @@
-# Design: ShapeIn3D Workshop (App 2)
+# Design: BenchKeeper (App 2)
 
 ## Overview
 
-ShapeIn3D Workshop is a local web app in `my_apps/Workshop/` for a small business. A Python standard-library server
+BenchKeeper is a local web app in `my_apps/BenchKeeper/` for a small business. A Python standard-library server
 on `127.0.0.1:8750` keeps the business's settings, its Parts_Shelf (`shelf.json`), its Print_Log (`print_log.csv`)
 and its Packs: Tool_Packs in `tools/TL<n>_<name>/` and Part_Packs in `parts/PT<n>_<name>/`. One web page with
 three.js 0.160.0 shows a Dashboard, the Tools, the Parts shelf, the Print log and the Settings, and an Object_View for
 each Pack with its 3D view, the 9 checks, its History, a Cost_Estimate and the print actions. A Chat_Bridge in the
-same server runs one `kiro-cli acp --agent-engine v3` process, as the Studio does, with the Workshop_Allow_List.
-Two committed, read-only Example_Packs in `my_apps/Workshop/examples/` (a drilling guide and a knob or clip) show
-what the Workshop makes; "Make my own copy" turns one into an ordinary Pack (D14, Req 21).
+same server runs one `kiro-cli acp --agent-engine v3` process, as Mold & Magic does, with the Workshop_Allow_List.
+Two committed, read-only Example_Packs in `my_apps/BenchKeeper/examples/` (a drilling guide and a knob or clip) show
+what BenchKeeper makes; "Make my own copy" turns one into an ordinary Pack (D14, Req 21).
 
-The roles stay as `requirements.md` sets them. Kiro writes each Pack's `design.json` and answers. The Workshop
+The roles stay as `requirements.md` sets them. Kiro writes each Pack's `design.json` and answers. BenchKeeper
 creates Pack folders, prepares messages for Kiro, runs the Check_Command when a design changes (D3), keeps the
 shelf, stock, log, History and approvals, works out costs and starts a Slicer. The SDK builds and checks; the
-Workshop imports only `shapein3d.parts` public names and `shapein3d.geometry.measure_mesh`.
+BenchKeeper imports only `shapein3d.parts` public names and `shapein3d.geometry.measure_mesh`.
 
-The Workshop is a separate product. It has no code in common with `my_apps/Studio/` at run time: the modules it
-needs from the Studio's design (`.kiro/specs/app-01-studio/design.md`) are written again in `my_apps/Workshop/` under
-`workshop_*` names, each with the adaptations listed in [Modules copied from the Studio's design](#modules-copied-from-the-studios-design).
-Nothing is imported or read from `my_apps/Studio/` (Req 16.2).
+BenchKeeper is a separate product. It has no code in common with `my_apps/MoldAndMagic/` at run time: the modules it
+needs from Mold & Magic's design (`.kiro/specs/app-01-studio/design.md`) are written again in `my_apps/BenchKeeper/` under
+`workshop_*` names, each with the adaptations listed in [Modules copied from Mold & Magic's design](#modules-copied-from-the-studios-design).
+Nothing is imported or read from `my_apps/MoldAndMagic/` (Req 16.2).
 
 ### What changes
 
 | Kind | Files |
 |---|---|
-| Added | `my_apps/Workshop/`: `main.py`, the `workshop_*.py` helper modules, `workshop.html`, `Assets/` (`workshop.js`, `workshop-chat.js`, `workshop-view3d.js`, `workshop.css`, `favicon.svg`, `printers.json`, `materials.json`), `tests/` (`conftest.py`, `test_workshop_*.py`, `chat_stand_in.py`, `chat_scenarios/*.json`, `requirements.txt`), `examples/` (`tools/TL1_<name>/`, `parts/PT1_<name>/`, each a full checked Pack, and `example_shelf.json`), `README.md`, `tools/.gitkeep`, `parts/.gitkeep`; possibly `catalogue/<KIND><n>_<name>.json` entries for sizes of the Example_Packs read from an official spec page (Req 21.2) |
-| Changed | Root `README.md` (a "Workshop (App 2)" section and its Contents entry), `.gitignore` (the D2 lines) |
-| Written at run time | `my_apps/Workshop/workshop.json`, `shelf.json`, `print_log.csv`, `photos/`, `state.json`, new Pack folders with their `answers.json` and `notes.md`, each Pack's `history/`; `.venv/_logs/workshop.log`, `.venv/_logs/workshop-check-<pack>.log`; by Kiro through the chat, `design.json` and answers inside existing Packs and entries in `catalogue/` (D13) |
-| Unchanged | Everything under `packages/shapein3d-sdk/` and `my_apps/Studio/`, `packs/`, `.kiro/` (hooks, steering, settings), `.github/`; existing `catalogue/` entries |
+| Added | `my_apps/BenchKeeper/`: `main.py`, the `workshop_*.py` helper modules, `workshop.html`, `Assets/` (`workshop.js`, `workshop-chat.js`, `workshop-view3d.js`, `workshop.css`, `favicon.svg`, `printers.json`, `materials.json`), `tests/` (`conftest.py`, `test_workshop_*.py`, `chat_stand_in.py`, `chat_scenarios/*.json`, `requirements.txt`), `examples/` (`tools/TL1_<name>/`, `parts/PT1_<name>/`, each a full checked Pack, and `example_shelf.json`), `README.md`, `tools/.gitkeep`, `parts/.gitkeep`; possibly `catalogue/<KIND><n>_<name>.json` entries for sizes of the Example_Packs read from an official spec page (Req 21.2) |
+| Changed | Root `README.md` (a "BenchKeeper (App 2)" section and its Contents entry), `.gitignore` (the D2 lines) |
+| Written at run time | `my_apps/BenchKeeper/workshop.json`, `shelf.json`, `print_log.csv`, `photos/`, `state.json`, new Pack folders with their `answers.json` and `notes.md`, each Pack's `history/`; `.venv/_logs/workshop.log`, `.venv/_logs/workshop-check-<pack>.log`; by Kiro through the chat, `design.json` and answers inside existing Packs and entries in `catalogue/` (D13) |
+| Unchanged | Everything under `packages/shapein3d-sdk/` and `my_apps/MoldAndMagic/`, `packs/`, `.kiro/` (hooks, steering, settings), `.github/`; existing `catalogue/` entries |
 
 ### Research findings
 
@@ -36,31 +36,31 @@ From the repository (2026-12-01):
 
 - **SDK public names.** `shapein3d.parts.__all__` is `BLOCKS`, `BlockField`, `BlockInfo`, `BuildResult`,
   `CheckReport`, `Design`, `DesignError`, `Finding`, `Problem`, `ProblemCode`, `RULES`, `RuleField`, `RuleInfo`,
-  `build_design`, `check_design` and `load_design`. The Workshop uses `load_design`, `build_design`, `DesignError`,
+  `build_design`, `check_design` and `load_design`. BenchKeeper uses `load_design`, `build_design`, `DesignError`,
   `RULES` and, for annotations, `Design`, `BuildResult` and `Problem`, plus `shapein3d.geometry.measure_mesh`. It does
   not call `check_design`: the Check_Command writes the files the Print_Gate needs, so one path decides "passes".
 - **Check_Command.** `python -m shapein3d.parts check <folder>` writes `report.txt`, `part.stl` or `part_NOT_OK.stl`
   and `preview.html` into the folder and exits 0, 1 or 2 (module docstring of `shapein3d.parts`). The command works
-  on any folder, so a Pack under `my_apps/Workshop/` checks the same way as one under `packs/`.
+  on any folder, so a Pack under `my_apps/BenchKeeper/` checks the same way as one under `packs/`.
 - **Pack answers format.** `packs/OB2_galaxy_a36_test_frame/answers.json` is `{"object": <title>, "answers": [{"stage",
   "question", "answer", "source"}]}`, where `answer` is a string or an object (for example `{"shape": "box", "size":
-  [...]}`). The Workshop writes the same shape, so Kiro's interview and the copied Approve logic read it unchanged.
+  [...]}`). BenchKeeper writes the same shape, so Kiro's interview and the copied Approve logic read it unchanged.
 - **Catalogue entries** hold `id`, `kind`, `label`, `shape` (`box` with `size` or `cylinder` with `diameter` and
   `height`), `source` and `checked` (for example `EV1_aa_battery.json`: cylinder 14.5 x 50.5 mm). The Make a tool
   form reads these fields to fill a Workpiece.
 - **`.gitignore`** ignores `.venv/`, `*.log` and `*.tmp` already, and nothing under `my_apps/`.
 - **The hook and the pack test.** As `requirements.md` records, `auto-check-design.json` and `tests/test_packs.py`
-  reach only `packs/`, so Workshop Packs are checked by the Workshop itself (D3), and the two Example_Packs are
+  reach only `packs/`, so BenchKeeper Packs are checked by BenchKeeper itself (D3), and the two Example_Packs are
   re-checked only by the Workshop_Tests (Req 19.14).
 - **Catalogue hooks.** `.kiro/hooks/catalogue-entry-guard.json` and `catalogue-entry-guard-created.json` run
   `tests/test_catalogue.py` when a `catalogue/*.json` entry is saved or created. A write the Chat_Bridge allows into
-  `catalogue/` is therefore checked by those hooks; the Workshop adds no check of its own and changes no hook (D13,
+  `catalogue/` is therefore checked by those hooks; BenchKeeper adds no check of its own and changes no hook (D13,
   Req 18.15).
 - **File times after a checkout.** Git keeps no file times, so a committed `report.txt` may look older than its
-  `design.json`. The Workshop decides an Example_Pack's state from its committed Report and its own `build_design`
+  `design.json`. BenchKeeper decides an Example_Pack's state from its committed Report and its own `build_design`
   result, never from file times, and never prints it (Req 21.9, D14).
 
-From the Studio's design (`.kiro/specs/app-01-studio/design.md`, its Research findings), reused here without new
+From Mold & Magic's design (`.kiro/specs/app-01-studio/design.md`, its Research findings), reused here without new
 probes: the Kiro_CLI's observed JSON-RPC shapes (signed-out error, `prompt`, `agent_message_chunk`, `turn_completion`
 credits, `presetStores`, Autopilot `on` after `session/new`), the documented permission request fields, the start
 times (8 s to more than 120 s), port binding on Windows (`SO_EXCLUSIVEADDRUSE`, `127.0.0.1` rather than `localhost`),
@@ -78,7 +78,7 @@ From documentation:
   ([PNG specification](https://www.w3.org/TR/png/#5PNG-file-signature)); a JPEG with `FF D8 FF`; a WebP is a RIFF file
   with `RIFF` at byte 0 and `WEBP` at byte 8 ([RFC 9649](https://www.rfc-editor.org/rfc/rfc9649)).
 - **Python standard library** (`csv`, `http.server`, `os.replace`, `os.truncate`, `subprocess`): the Implementer
-  looks them up with Context7 before writing the code (Req 20.5); no API beyond what the Studio's design uses is
+  looks them up with Context7 before writing the code (Req 20.5); no API beyond what Mold & Magic's design uses is
   needed, plus `csv.reader`/`csv.writer` and `os.truncate`.
 
 Content from these sources was rephrased for compliance with licensing restrictions.
@@ -92,8 +92,8 @@ one module and its tests:
 |---|---|
 | D1 Port 8750 on 127.0.0.1 only; if taken, a Plain_Message and exit code 4, no other port | `workshop_launcher.PORT = 8750` |
 | D2 Business and run-time files git-ignored; `examples/` committed | `.gitignore` block |
-| D3 The Workshop runs the Check_Command 5 s after `design.json` changes with no Current_Report, once per design version; no new hook | `workshop_checker.AutoChecker` |
-| D4 Every message names the Workshop Pack folder; `design-interview.md` unchanged | `workshop_messages` |
+| D3 BenchKeeper runs the Check_Command 5 s after `design.json` changes with no Current_Report, once per design version; no new hook | `workshop_checker.AutoChecker` |
+| D4 Every message names BenchKeeper Pack folder; `design-interview.md` unchanged | `workshop_messages` |
 | D5 Safety flag on Shelf_Entries only, answered yes or no, typed name to clear, line in `notes.md` | `workshop_shelf.set_safety` |
 | D6 Log and stock change only after "Printed" | `workshop_reprint` |
 | D7 Every Reason, "broke" included, adds the quantity; Take one from stock lowers by 1; cap 10,000 | `workshop_reprint.record_reprint`, `workshop_shelf.take_one` |
@@ -102,7 +102,7 @@ one module and its tests:
 | D10 No printer: no Design it, Reprint or Open in slicer | `workshop_status.next_step` and `print_offer` |
 | D11 Densities have sourced defaults; price per kg, machine cost per hour and grams per hour are "not set" until entered | `Assets/materials.json` (densities only) |
 | D12 Own copy of the Printer_List | `Assets/printers.json` |
-| D13 Kiro writes only inside existing Packs (not their check files or `history/`) and inside `catalogue/`; never `examples/`, the Workshop's own files or a new pack folder | `workshop_permissions.write_rule` |
+| D13 Kiro writes only inside existing Packs (not their check files or `history/`) and inside `catalogue/`; never `examples/`, BenchKeeper's own files or a new pack folder | `workshop_permissions.write_rule` |
 | D14 Two committed, read-only Example_Packs and the Example_Shelf; Make my own copy | `workshop_examples` |
 | D15 Test_Piece_Tip on every Tool_Pack | `workshop_status.pack_view` and the Object_View |
 
@@ -112,14 +112,14 @@ The settled safer choices N1 to N10:
 |---|---|---|---|
 | N1 | A Part_Pack with no Shelf_Entry (the entry was deleted, or the folder was made by hand) | Counted as blocked like a Safety_Critical part: "This part is not on the Parts shelf; add it to the shelf to print it." | Otherwise deleting a Safety_Critical entry would make its part printable without the typed confirmation of D5 |
 | N2 | Formula-like Print_Log fields | A field starting with `=`, `+`, `-`, `@`, tab or carriage return, and every field already starting with `'`, is quoted and prefixed with one `'` (OWASP); the reader removes that one `'` | Quotes alone are still evaluated by spreadsheets; escaping values that already start with `'` keeps 13.7 and 13.8 both true |
-| N3 | The auto-check (D3) | Runs once per design SHA-256, only when `design.json` loads, and waits while Kiro has an allowed check of that Pack in progress | No loop on a design that cannot be checked; no two checks of one folder at once from the Workshop's side |
+| N3 | The auto-check (D3) | Runs once per design SHA-256, only when `design.json` loads, and waits while Kiro has an allowed check of that Pack in progress | No loop on a design that cannot be checked; no two checks of one folder at once from BenchKeeper's side |
 | N4 | Printing a Part_Pack | Only through Reprint (with Download STL inside it); a Part_Pack has no bare Open in slicer | Every spare-part print reaches the Print_Log and the stock |
 | N5 | A pending Reprint (dialog confirmed, Printed not yet clicked) | Kept in memory; a Server restart drops it and the person reprints or records nothing | No half-recorded state on disk |
 | N6 | Stock above 10,000 after a Reprint | Refused before the Slicer starts | Keeps `shelf.json` within the ranges of Req 8.2, so it stays readable |
 | N7 | Print_Log lines in another currency than the current one | Left out of the Monthly_Saving and counted as "in another currency" | Sums never mix currencies |
 | N8 | Fix with Kiro on a Report longer than the 2,000-character message limit | Finding lines are added while they fit, then "and <n> more findings in report.txt" | The message stays sendable; Kiro can read the rest |
-| N9 | Kiro creating a Pack folder from the chat | Refused: Kiro writes only into existing Pack folders (and `catalogue/`); the Workshop makes the folders (next free number), including the copies of Make my own copy | Keeps the numbering and the Shelf_Entry link in the Workshop's hands |
-| N10 | No SessionStart hook, setup scripts or Live_Check for the Workshop | Left out; the Studio's observations of the Kiro_CLI are reused, and the Chat_Stand_In tests the bridge | `requirements.md` asks for none of them |
+| N9 | Kiro creating a Pack folder from the chat | Refused: Kiro writes only into existing Pack folders (and `catalogue/`); BenchKeeper makes the folders (next free number), including the copies of Make my own copy | Keeps the numbering and the Shelf_Entry link in BenchKeeper's hands |
+| N10 | No SessionStart hook, setup scripts or Live_Check for BenchKeeper | Left out; Mold & Magic's observations of the Kiro_CLI are reused, and the Chat_Stand_In tests the bridge | `requirements.md` asks for none of them |
 
 ## Architecture
 
@@ -129,7 +129,7 @@ The settled safer choices N1 to N10:
 flowchart LR
     person([Person]) --> browser["Browser: workshop.html and three.js 0.160.0"]
     browser -- "GET every second; POST with Origin and token" --> app
-    subgraph server["Workshop server process, 127.0.0.1:8750"]
+    subgraph server["BenchKeeper server process, 127.0.0.1:8750"]
         app["WorkshopServer and WorkshopApp"] --> watcher["Watcher, every 0.5 s"]
         watcher --> history["HistoryKeeper"]
         watcher --> builds["BuildManager"]
@@ -143,18 +143,18 @@ flowchart LR
     builds -- "one at a time" --> worker["Worker: load_design, build_design, measure_mesh"]
     checker -- "argument list" --> check["python -m shapein3d.parts check <pack>"]
     bridge -- "JSON-RPC on stdin and stdout" --> cli["kiro-cli acp --agent-engine v3"]
-    cli -- "after an allowed permission: writes design.json, runs the check" --> packs[("my_apps/Workshop/tools/TL*, parts/PT*")]
+    cli -- "after an allowed permission: writes design.json, runs the check" --> packs[("my_apps/BenchKeeper/tools/TL*, parts/PT*")]
     cli -- "after an allowed permission: writes an entry" --> catalogue[("catalogue/ (checked by the existing guard hooks)")]
     app --> examples["Examples (read-only)"]
-    examples -- "reads; Make my own copy writes into tools/ or parts/" --> exdata[("my_apps/Workshop/examples/")]
+    examples -- "reads; Make my own copy writes into tools/ or parts/" --> exdata[("my_apps/BenchKeeper/examples/")]
     check -- "report.txt, part.stl, preview.html" --> packs
     watcher -- "reads" --> packs
-    ledger -- "workshop.json, shelf.json, print_log.csv, photos/" --> data[("my_apps/Workshop/")]
+    ledger -- "workshop.json, shelf.json, print_log.csv, photos/" --> data[("my_apps/BenchKeeper/")]
     approve -- "answers.json, notes.md" --> packs
     slicers -- "part.stl" --> slicer([Slicer])
 ```
 
-Threads in the server process are those of the Studio's design (main, request threads, watcher, build manager, check
+Threads in the server process are those of Mold & Magic's design (main, request threads, watcher, build manager, check
 monitors, chat reader, chat stderr drain, chat writer, chat supervisor). The AutoChecker adds no thread: it runs
 inside the watcher's loop and hands each check to a check monitor. The ledger (Settings_File, `shelf.json`, Print_Log) has one
 lock, `LedgerLock`, held by every write to any of the three and by the Reprint record, so a stock change and a log
@@ -162,13 +162,13 @@ line are never interleaved with another write.
 
 ### Module layout
 
-Flat files beside `main.py`, named `workshop_*.py`, so that with `my_apps/Workshop` first on `sys.path` none can
-shadow a standard-library module, the SDK or a Studio module of the same role.
+Flat files beside `main.py`, named `workshop_*.py`, so that with `my_apps/BenchKeeper` first on `sys.path` none can
+shadow a standard-library module, the SDK or a Mold & Magic module of the same role.
 
 | File | Holds | New or copied |
 |---|---|---|
 | `main.py` | Entry: Python version and `shapein3d.parts` check, restart with the `.venv` Python, then `workshop_launcher.main` | copied |
-| `workshop_launcher.py` | Foreground run, reuse of a running Workshop, `--stop`, `--no-browser`, console lines, Ctrl+C and window close | copied |
+| `workshop_launcher.py` | Foreground run, reuse of a running BenchKeeper, `--stop`, `--no-browser`, console lines, Ctrl+C and window close | copied |
 | `workshop_server.py` | `WorkshopServer` (exclusive bind of 8750), the request gate, the router, page, assets, photos, JSON errors | copied |
 | `workshop_app.py` | `WorkshopApp`: one method per route, returning plain data; tests call it without HTTP | new |
 | `workshop_paths.py` | `WorkshopPaths`, `is_pack_name`, `pack_kind`, `pack_dir`, `next_pack_name` | copied |
@@ -198,32 +198,32 @@ shadow a standard-library module, the SDK or a Studio module of the same role.
 | `workshop_chat.py` | `ChatBridge`, Conversation, Turns, long-poll, send kinds and button modes | copied |
 | `workshop.html`, `Assets/*` | The page and its scripts, styles, icon, Printer_List and material defaults | new (the 3D view and chat panel scripts are copied) |
 
-### Modules copied from the Studio's design
+### Modules copied from Mold & Magic's design
 
-Each row names the Studio's design section it follows and what changes. Anything not listed stays as that section
-says, with "Studio" read as "Workshop" in names, messages and log file names.
+Each row names Mold & Magic's design section it follows and what changes. Anything not listed stays as that section
+says, with "Mold & Magic" read as "BenchKeeper" in names, messages and log file names.
 
-| Workshop module | Studio design section | Adapted |
+| BenchKeeper module | Mold & Magic design section | Adapted |
 |---|---|---|
 | `main.py` | "Restart with the `.venv` Python" | The setup message names the root README's install commands (`python -m venv .venv`, then `pip install -e "packages/shapein3d-sdk[geometry-mesh]"`) instead of `setup.bat`/`setup.sh` (Req 1.7); there is no `--hook` mode |
 | `workshop_launcher.py` | "Start, single instance and stop", "Launcher" | One port, 8750 (D1): no port search. A bind failure asks `GET /api/identity`: `shapein3d-workshop` of this repository means reuse (open the page, exit 0, Req 1.2); `shapein3d-studio`, any other answer or none gives the port message of [Error Handling](#error-handling) and exit code 4 (Req 1.4). Modes: foreground (default), `--stop`, `--no-browser`; no `--background`, `--hook` or `--check-engine` |
-| `workshop_server.py` | "Request gate", the CSP and headers | Host `127.0.0.1:8750` or `localhost:8750`; Pack segments match the Workshop names; the `/api/examples/` routes (Req 2.3, 2.9); one extra route accepts a binary body up to 10 MB (the Photo upload, Req 2.6), every other body stays at most 64 KB JSON; `GET /api/photos/<name>` serves a Photo (Req 2.4) with `img-src 'self'` |
+| `workshop_server.py` | "Request gate", the CSP and headers | Host `127.0.0.1:8750` or `localhost:8750`; Pack segments match the BenchKeeper names; the `/api/examples/` routes (Req 2.3, 2.9); one extra route accepts a binary body up to 10 MB (the Photo upload, Req 2.6), every other body stays at most 64 KB JSON; `GET /api/photos/<name>` serves a Photo (Req 2.4) with `img-src 'self'` |
 | `workshop_paths.py` | `studio_paths`, Property 1 | Pack names `^(TL|PT)[1-9][0-9]*_[a-z0-9_]+$`, at most 80 characters; `TL` resolves only directly inside the real `tools/`, `PT` only inside the real `parts/` (Req 2.3); `example_dir(name)` resolves only the two Example_Packs, directly inside the real `examples/tools/` or `examples/parts/`; `next_pack_name(kind, name)` |
 | `workshop_files.py` | `studio_files`, Approve step 7 | The two-file write with rollback becomes a shared helper, used by Approve and by clearing the safety flag |
 | `workshop_report.py` | "Report and the 9 checks" | Unchanged logic; the `fits_bed` dash says "Not checked: the design names no printer. Choose a printer and click Design it again." There is no Printer_File comparison: a design's printer is compared with the Workshop_Printers by bed and nozzle, and the row notes a mismatch with every saved printer |
-| `workshop_status.py` | "Watcher and pack status" | Card states as Req 6.1 words them ("Being designed…" for Kiro_Working). The Print_Gate is the Studio's; the Print_Block adds the shelf condition and never holds for an Example_Pack. `next_step` has the Workshop's 13 rows (Req 15.1). "Maybe earlier" (A2) is kept and also blocks printing |
+| `workshop_status.py` | "Watcher and pack status" | Card states as Req 6.1 words them ("Being designed…" for Kiro_Working). The Print_Gate is Mold & Magic's; the Print_Block adds the shelf condition and never holds for an Example_Pack. `next_step` has BenchKeeper's 13 rows (Req 15.1). "Maybe earlier" (A2) is kept and also blocks printing |
 | `workshop_watcher.py` | "Watcher and pack status" | Looks at `tools/` and `parts/` and at `workshop.json`, `shelf.json` and `print_log.csv` (their `stat` only, read again when changed); the revision rises on any of them (Req 4.7, 13.10). It feeds the AutoChecker. It never looks in `examples/`, so an Example_Pack gets no History and no check (Req 21.8) |
 | `workshop_history.py` | "HistoryKeeper" | Unchanged |
 | `workshop_builds.py`, `workshop_build_worker.py` | "BuildManager and worker" | The worker output adds `volume_cm3_total` (the sum when every part has a meaningful volume, otherwise null with the first part that has none); no engine check mode |
 | `workshop_runner.py` | `studio_runner` | Log names `workshop-check-<pack>.log` |
-| `workshop_approve.py` | "Approve" | The gate is the Print_Block; texts say "ShapeIn3D Workshop" (Req 12.1). Entry: `"answer": "Approved in ShapeIn3D Workshop: version 4, design 3f2a9c01b7de."`, `"source": "the person, ShapeIn3D Workshop, <date>"` |
+| `workshop_approve.py` | "Approve" | The gate is the Print_Block; texts say "BenchKeeper" (Req 12.1). Entry: `"answer": "Approved in BenchKeeper: version 4, design 3f2a9c01b7de."`, `"source": "the person, BenchKeeper, <date>"` |
 | `workshop_slicers.py` | "Slicer_Finder" | Unchanged locations and start. Used by Open in slicer (Tool_Packs) and by Reprint (Part_Packs, N4) |
 | `workshop_kiro_cli.py` | "Kiro_CLI finder" | Unchanged |
 | `workshop_jsonrpc.py` | "JSON-RPC framing" | Unchanged; `clientInfo.name` is `shapein3d-workshop` |
 | `workshop_permissions.py` | "Permission_Allow_List" | The write rule (D13: existing Packs and `catalogue/`) and the check folder rule change, see [Workshop_Allow_List](#workshop_allow_list); the command forms, MCP rule, web rule, option choice and structured-fields-only reading are unchanged |
-| `workshop_saved_rules.py` | "Saved_Permission_Rule finder" | The line reads "Kiro has saved permission rules the Workshop can't see" (Req 18.9) |
+| `workshop_saved_rules.py` | "Saved_Permission_Rule finder" | The line reads "Kiro has saved permission rules BenchKeeper can't see" (Req 18.9) |
 | `workshop_chat.py` | "Chat_Bridge", "Messages the Chat_Bridge sends and handles", "Closing chat" | Send kinds are `message`, `design_tool`, `design_part` and `fix` (texts from `workshop_messages`); the bridge tells the AutoChecker when it allowed a Check_Command (N3); the welcome-checklist coupling is gone |
-| `Assets/workshop-view3d.js` | "The page", 3D view | Unchanged scene; the Workpiece and other components are see-through in the Workshop's component colour |
+| `Assets/workshop-view3d.js` | "The page", 3D view | Unchanged scene; the Workpiece and other components are see-through in BenchKeeper's component colour |
 | `Assets/workshop-chat.js` | "The three buttons and the Chat_Panel" | The buttons are Design it, Fix with Kiro and Send; each shows "Sends it to Kiro in the chat panel", "Kiro is answering: press Stop first" or "Copies it for Kiro's chat" |
 
 Not copied (Req 5.5, N10): the My objects gallery, photo-to-fit, Try an example (replaced by Open the example,
@@ -249,31 +249,31 @@ sequenceDiagram
         L->>S: GET /api/identity on 8750 (1.5 s)
         alt shapein3d-workshop of this repository
             L->>B: open its page, exit 0
-        else Studio, another program or no answer
+        else Mold & Magic, another program or no answer
             L-->>P: "Port 8750 is in use by another program…", exit 4, no other port tried
         end
     end
 ```
 
-Stopping (Ctrl+C, closing the console window, `main.py --stop`) follows the Studio's "Stopping" and
+Stopping (Ctrl+C, closing the console window, `main.py --stop`) follows Mold & Magic's "Stopping" and
 [Closing chat](#chat_bridge): chat first (Req 18.10: `session/cancel`, close input, wait up to 10 s, end the process
 tree), then the watcher, build worker, the AutoChecker's running checks (killed, so no half-written report is taken
-for current: the next look sees a missing or older report), then exit with "ShapeIn3D Workshop has stopped." The
-console shows only "ShapeIn3D Workshop is running at http://127.0.0.1:8750/" and "Keep this window open while you use
-it. To stop the Workshop, press Ctrl+C or close this window." (Req 1.8).
+for current: the next look sees a missing or older report), then exit with "BenchKeeper has stopped." The
+console shows only "BenchKeeper is running at http://127.0.0.1:8750/" and "Keep this window open while you use
+it. To stop BenchKeeper, press Ctrl+C or close this window." (Req 1.8).
 
 ### From a tool request to a print
 
 ```mermaid
 sequenceDiagram
     participant P as Page
-    participant W as Workshop
+    participant W as BenchKeeper
     participant K as Kiro (chat or own window)
     participant F as tools/TL3_drill_guide
     P->>W: POST /api/tools (name, Job_Type, Workpiece, Clearance, printer, material)
     W->>F: create TL3_drill_guide with answers.json and notes.md
     P->>W: POST /api/chat/send {"kind": "design_tool", "pack": "TL3_drill_guide"} (or copy the Job_Message)
-    W->>K: /design-interview In my_apps/Workshop/tools/TL3_drill_guide/ …
+    W->>K: /design-interview In my_apps/BenchKeeper/tools/TL3_drill_guide/ …
     K->>F: writes design.json (allowed: inside the Tool_Pack)
     K->>F: runs the check (allowed) or the AutoChecker runs it after 5 s
     W->>W: watcher: new version, History, build, report
@@ -285,7 +285,7 @@ A spare part goes the same way through a Part_Pack, and is printed only through 
 ```mermaid
 sequenceDiagram
     participant P as Page
-    participant W as Workshop
+    participant W as BenchKeeper
     participant S as Slicer
     P->>W: GET estimate (quantity, printer, material)
     P->>W: POST /api/reprints (pack, quantity, reason, printer, material, slicer)
@@ -304,8 +304,8 @@ sequenceDiagram
 
 ### Request gate and routes
 
-The request gate is the Studio's (Host, path characters, method, Sec-Fetch-Site, Origin, token, body, Pack name),
-with the port 8750 and the Photo exception. Every response carries the Studio's CSP and headers and no
+The request gate is Mold & Magic's (Host, path characters, method, Sec-Fetch-Site, Origin, token, body, Pack name),
+with the port 8750 and the Photo exception. Every response carries Mold & Magic's CSP and headers and no
 `Access-Control-Allow-*` header (Req 2.2). Static files are `/` (`workshop.html`) and the start-time allow-list of
 `Assets/` (Req 2.4). JSON errors are `{"error": {"code", "message"}}`, and the page shows only `message`.
 
@@ -333,12 +333,12 @@ with the port 8750 and the Photo exception. Every response carries the Studio's 
 | `POST /api/shelf/<pack>/safety` | `{"safetyCritical": true}` or `{"safetyCritical": false, "confirm": "<typed name>"}` | the entry | 400 `confirm_mismatch` |
 | `POST /api/shelf/<pack>/delete` | `{"confirm": true}` | `{"deleted": true}` | 404 |
 | `POST /api/shelf/<pack>/photo` | body `image/jpeg`, `image/png` or `image/webp`, at most 10,485,760 bytes | the entry | 413, 415 `not_a_photo` |
-| `POST /api/packs/<pack>/approve` | `{"sha256"}` | as the Studio | 409 `not_ready`, `safety_critical`, `not_on_shelf`, `design_changed`, … |
+| `POST /api/packs/<pack>/approve` | `{"sha256"}` | as Mold & Magic | 409 `not_ready`, `safety_critical`, `not_on_shelf`, `design_changed`, … |
 | `POST /api/packs/<pack>/open-in-slicer` | `{"slicer"}` (Tool_Packs only) | `{"opening": "<Slicer>"}` | 409 `not_ready`, 409 `use_reprint` for a Part_Pack |
 | `POST /api/reprints` | `{"pack", "quantity", "reason", "printer", "material", "slicer"}` | `{"id", "offered", "opening" or "download"}` | 409 gate codes, 409 `too_much_stock`, 409 `log_unreadable`, 400 |
 | `POST /api/reprints/<id>/printed` | `{}` | `{"recorded": true, "inStock": n}` | 409 `not_offered`, gate codes, `log_unreadable`, 500 `write_failed` (nothing kept) |
 | `POST /api/reprints/<id>/cancel` | `{}` | `{"cancelled": true}` | 404 |
-| `POST /api/chat/poll`, `/send`, `/stop`, `/new` | as the Studio; `send` kinds below | as the Studio | as the Studio |
+| `POST /api/chat/poll`, `/send`, `/stop`, `/new` | as Mold & Magic; `send` kinds below | as Mold & Magic | as Mold & Magic |
 | `POST /api/stop` | `{}` | `{"stopping": true}` | |
 
 `chat/send` kinds: `{"kind": "message", "text"}`, `{"kind": "design_tool", "pack"}`, `{"kind": "design_part",
@@ -386,16 +386,16 @@ and the first save writes a new file from the defaults plus that item; the broke
   `"workshop"`, fixed questions ("What is the tool called?", "What kind of job is the tool for?", "What does the tool
   hold or guide, and how big is it?", "How many does it hold at once?", "What must stay reachable?", "How much
   clearance around it?", "Which printer?", "Which material?", and "What is the job?" for "something else"), and
-  `source` `"the person, ShapeIn3D Workshop, <date>"`, or the `catalogue/` file for a Workpiece taken from there
+  `source` `"the person, BenchKeeper, <date>"`, or the `catalogue/` file for a Workpiece taken from there
   (Req 6.8). The Workpiece answer is an object `{"shape": "box", "size": [l, w, h]}` or `{"shape": "cylinder",
   "diameter": d, "height": h}`, plus `"catalogue": "<id>"` when picked. `tool_answers(answers_json)` reads these
   entries back into a `ToolAnswers` value, so Design it can be clicked again later; Kiro's own entries are ignored.
-- **`notes.md`** starts with `# <name>`, a line "Made with ShapeIn3D Workshop on <date>." and, when a `catalogue/`
+- **`notes.md`** starts with `# <name>`, a line "Made with BenchKeeper on <date>." and, when a `catalogue/`
   entry is used, `- Workpiece size: catalogue/<id>.json (<label>), source <url>`.
 - **A Part_Pack** gets `answers.json` with the part's name and machine only (Req 8.7, 17.3), and `notes.md` the same
   way. "Save as a spare part" (D8) copies the tool's `design.json`, `answers.json` and `notes.md` byte for byte into
-  the new Part_Pack, then appends to its `notes.md` the line `- Copied from my_apps/Workshop/tools/<TL pack> on
-  <date> with ShapeIn3D Workshop.` (Req 8.6). The copy goes through a temporary folder in `parts/` that is renamed into
+  the new Part_Pack, then appends to its `notes.md` the line `- Copied from my_apps/BenchKeeper/tools/<TL pack> on
+  <date> with BenchKeeper.` (Req 8.6). The copy goes through a temporary folder in `parts/` that is renamed into
   place, and only then is the Shelf_Entry written; if the shelf write fails, the folder is removed again.
 - **The Tools list** (Req 6.1) reads each Tool_Pack's name from `answers.json` `object` (else the folder name) and its
   Job_Type from the "What kind of job is the tool for?" entry (else "—"). A Tool_Pack has no Safety_Critical field
@@ -425,7 +425,7 @@ ignored and logged. It also reads `examples/example_shelf.json` (the format of `
 - **Make my own copy** (Req 21.11 to 21.13): `copy_example(example, shelf_fields)` takes the next free Tool_Pack or
   Part_Pack name with the example's name part, copies `design.json`, `answers.json` and `notes.md` byte for byte into
   a temporary folder in `tools/` or `parts/`, appends to its `notes.md` the line `- Copied from
-  my_apps/Workshop/examples/<tools|parts>/<example> on <date> with ShapeIn3D Workshop.`, and renames the folder into
+  my_apps/BenchKeeper/examples/<tools|parts>/<example> on <date> with BenchKeeper.`, and renames the folder into
   place. For the part, the page first asks the Shelf_Entry fields of Req 8.2 with the Example_Shelf's name, machine
   and quantities filled in and the safety question unanswered; the Shelf_Entry is then written as in
   [Parts_Shelf](#parts_shelf) Add, and the folder is removed again if that write fails. The report, STL and preview are
@@ -449,13 +449,13 @@ characters are removed, and surrounding spaces are trimmed (Req 7.7).
 **Job_Message** (Req 7.1, 7.4 to 7.6), one paragraph after `/design-interview `:
 
 ```
-/design-interview Design a workshop tool in the folder my_apps/Workshop/tools/TL3_drill_guide/ and use that folder in
+/design-interview Design a workshop tool in the folder my_apps/BenchKeeper/tools/TL3_drill_guide/ and use that folder in
 place of packs/OB<n>_<name>/. Tool: Drill guide. Job: drilling or marking guide. Workpiece: box 120 x 40 x 18 mm,
 measured by the person. It holds 2 at once. Must stay reachable: the centre of the top face for a 6 mm drill.
 Clearance: 0.3 mm on every side, so make every opening that takes the workpiece 0.6 mm larger than the workpiece in
 each direction across the opening. Keep the workpiece in the design as a component. Printer: bed 250 x 210 x 220 mm,
 nozzle 0.4 mm. Material: PETG. When the design is written, run python -m shapein3d.parts check
-my_apps/Workshop/tools/TL3_drill_guide.
+my_apps/BenchKeeper/tools/TL3_drill_guide.
 ```
 
 (shown wrapped here; the real message is one line). The Workpiece's source is "measured by the person" or "from
@@ -467,11 +467,11 @@ template text. Over 2,000 characters gives `TooLong` naming the longest person f
 the description), and nothing is sent or copied (Req 7.8).
 
 **Part message** (Req 8.5): `/design-interview Design a replacement spare part in the folder
-my_apps/Workshop/parts/PT2_pump_seal/ and use that folder in place of packs/OB<n>_<name>/. Part: <name>, used on
+my_apps/BenchKeeper/parts/PT2_pump_seal/ and use that folder in place of packs/OB<n>_<name>/. Part: <name>, used on
 <machine>. Ask me for the measurements of the old part; do not guess any size. Printer: …. Material: …. When the
-design is written, run python -m shapein3d.parts check my_apps/Workshop/parts/PT2_pump_seal.`
+design is written, run python -m shapein3d.parts check my_apps/BenchKeeper/parts/PT2_pump_seal.`
 
-**Fix with Kiro** (Req 10.3, N8): `In my_apps/Workshop/<tools|parts>/<pack>/: fix every finding of the last check.`
+**Fix with Kiro** (Req 10.3, N8): `In my_apps/BenchKeeper/<tools|parts>/<pack>/: fix every finding of the last check.`
 then each finding line of the Report on its own line, while the text stays within 2,000 characters, then `and <n>
 more findings in report.txt` when some did not fit.
 
@@ -492,7 +492,7 @@ read, validate, change, write through a temporary file and `os.replace` (Req 8.4
 - **Safety flag** (Req 11.4, 11.5, D5): setting `true` is one request and takes effect at the next decision, since
   every print route reads `shelf.json` at that moment. Clearing needs `confirm` equal to the entry's name after
   trimming both and ignoring letter case; then the line `- <date>: the person cleared the safety-critical flag in
-  ShapeIn3D Workshop.` goes into the Part_Pack's `notes.md` and the flag into `shelf.json`, through the two-file write
+  BenchKeeper.` goes into the Part_Pack's `notes.md` and the flag into `shelf.json`, through the two-file write
   with rollback, so neither changes alone.
 - **Delete** (Req 8.10): needs `confirm: true` (the page asks first); removes the entry, then its Photo file; keeps
   the Part_Pack and the Print_Log. The Part_Pack is then not on the shelf and stays blocked (N1).
@@ -544,7 +544,7 @@ Pure functions in `workshop_status.py` over facts read from disk at that moment:
 
 - `print_gate(facts)`: `design.json` loads; a Current_Report whose first line is exactly `PASSES EVERY CHECK` and that
   is not "maybe earlier"; `part.stl` exists with a file time at least that of `design.json`; and no Check_Command of
-  this Pack runs. This is the Studio's gate plus the running-check condition of Req 9.4.
+  this Pack runs. This is Mold & Magic's gate plus the running-check condition of Req 9.4.
 - `print_block(facts, shelf)`: for a Tool_Pack, `print_gate`. For a Part_Pack, `print_gate` and `shelf` is readable
   and holds an entry for the Pack and that entry's `safetyCritical` is `false` (Req 10.1, 11.6, N1). For an
   Example_Pack, always false (D14).
@@ -590,7 +590,7 @@ date,part,name,quantity,reason,printer,material,grams,cost_to_print,cost_to_buy_
 
 - **Writing a field** (N2): a value starting with `=`, `+`, `-`, `@`, tab, carriage return or `'` gets a `'` in front
   and is quoted; every other field is quoted only when the `csv` module needs it (`QUOTE_MINIMAL`). Numbers are
-  written by the Workshop with fixed formats: `quantity` as an integer, `grams` with 2 decimals, `cost_to_print` and
+  written by BenchKeeper with fixed formats: `quantity` as an integer, `grams` with 2 decimals, `cost_to_print` and
   `cost_to_buy_each` with 4 decimals, empty when not known (Req 13.6). Free-text fields (name, printer, material) pass
   through `one_line`, so a field never holds a line break.
 - **Reading a field**: one leading `'` is removed when the field starts with `'`. Since the writer adds `'` to every
@@ -631,7 +631,7 @@ The Default quantity is `max(1, keep − in stock)` (Req 13.1). The record step 
   a Reprint offer when `print_block` holds, else its `block_reason`.
 - **Recent prints** (Req 4.2): the last 10 lines in file order, newest first.
 - **Tools made** (Req 4.3): Tool_Packs whose current version passes, with a Current_Report, and is approved (the
-  Studio's approval counting); the 5 with the newest approval or report time.
+  Mold & Magic's approval counting); the 5 with the newest approval or report time.
 - **Monthly_Saving** (Req 4.4, 4.5, 14.10, D9, N7): lines whose date is in the current local month; those with both
   `cost_to_buy_each` and `cost_to_print` and the current Currency add `cost_to_buy_each × quantity − cost_to_print`;
   the result says how many lines it covers and how many were left out for a missing cost or another currency.
@@ -654,28 +654,28 @@ apply. The page sends
 
 ### Workshop_Allow_List
 
-`workshop_permissions.decide(params, paths)` keeps the Studio's structure (read the structured fields, decide by
+`workshop_permissions.decide(params, paths)` keeps Mold & Magic's structure (read the structured fields, decide by
 capability, choose `allow_once`, else `reject_once`, else `cancelled`, never an always option or `_meta`), with these
 changes (Req 18.3 to 18.7):
 
-- **Write rule** (D13, N9, Req 18.3 a, 18.14): the resource, after the Studio's refusals (control characters, shares
+- **Write rule** (D13, N9, Req 18.3 a, 18.14): the resource, after Mold & Magic's refusals (control characters, shares
   and device paths, URIs, alternate data streams, trailing dots and spaces, device names, short names, another drive)
   and `os.path.realpath`, is allowed in exactly two places, matched with `os.path.commonpath` on `normcase`d paths:
-  1. strictly inside an existing folder `R/<pack>`, where R is the real `my_apps/Workshop/tools` with a `TL` name or
-     the real `my_apps/Workshop/parts` with a `PT` name, other than the pack folder itself, its direct `report.txt`,
+  1. strictly inside an existing folder `R/<pack>`, where R is the real `my_apps/BenchKeeper/tools` with a `TL` name or
+     the real `my_apps/BenchKeeper/parts` with a `PT` name, other than the pack folder itself, its direct `report.txt`,
      `part.stl`, `part_NOT_OK.stl` and `preview.html` (any letter case) and anything under its `history/`;
-  2. strictly inside the real `catalogue/` of this repository, as in the Studio. The Workshop does not check the
+  2. strictly inside the real `catalogue/` of this repository, as in Mold & Magic. BenchKeeper does not check the
      entry's content; the existing hooks `catalogue-entry-guard.json` and `catalogue-entry-guard-created.json` do
      (Req 18.15).
 
-  Refused: everything in `my_apps/Workshop/examples/`; a path inside `tools/` or `parts/` whose pack folder does not
-  exist yet (so Kiro never creates a pack folder); every other file in `my_apps/Workshop/` (`workshop.json`,
+  Refused: everything in `my_apps/BenchKeeper/examples/`; a path inside `tools/` or `parts/` whose pack folder does not
+  exist yet (so Kiro never creates a pack folder); every other file in `my_apps/BenchKeeper/` (`workshop.json`,
   `shelf.json`, `print_log.csv`, `photos/`, `state.json`, the code); `packs/` and the rest of the repository.
-- **Command rule**: the Studio's two forms. For the check, `<folder>` (relative to the repository root or absolute,
+- **Command rule**: Mold & Magic's two forms. For the check, `<folder>` (relative to the repository root or absolute,
   one trailing separator allowed) must resolve to an existing Tool_Pack or Part_Pack directly inside its real folder.
 - **MCP, web, reads, other capabilities**: unchanged (fetch and Context7; `web_fetch` for `http`/`https`,
   `web_search`; reads and the rest refused).
-- **Plain words**: "Kiro saves my_apps/Workshop/tools/TL3_drill_guide/design.json", "Kiro runs the check on
+- **Plain words**: "Kiro saves my_apps/BenchKeeper/tools/TL3_drill_guide/design.json", "Kiro runs the check on
   TL3_drill_guide", "Kiro saves catalogue/EV5_m6_bolt.json"; a refused write says "from here Kiro may save only
   inside an existing tool's or spare part's folder or in catalogue/, and never the check's own files, the history or
   the examples." Every refusal ends with "You can do it in Kiro's own window."
@@ -684,10 +684,10 @@ changes (Req 18.3 to 18.7):
 
 ### The page
 
-`workshop.html` with the import map and nonce of the Studio's page, `Assets/workshop.js` as its module, and every
+`workshop.html` with the import map and nonce of Mold & Magic's page, `Assets/workshop.js` as its module, and every
 text from files, settings and the Chat_Process inserted with `textContent` (Req 2.7).
 
-- **Header**: "ShapeIn3D Workshop" and the workshop name, also in `document.title` (Req 5.1); the Next_Step_Line
+- **Header**: "BenchKeeper" and the workshop name, also in `document.title` (Req 5.1); the Next_Step_Line
   (`aria-live="polite"`); a Notice slot; the light and dark switch; Chat with Kiro.
 - **Side navigation** (Req 5.3): Dashboard, Tools, Parts shelf, Print log, Settings; under 720 px a "Menu" button
   opens it as a panel. Routing by hash: `#/`, `#/tools`, `#/shelf`, `#/log`, `#/settings`, `#/pack/<pack>`,
@@ -701,32 +701,32 @@ text from files, settings and the Chat_Process inserted with `textContent` (Req 
   Reprint; the Add form with the safety question shown as two unselected radio buttons with the categories (Req 8.3).
 - **Print log**: the lines, newest first.
 - **Settings**: the five items, each saved by its own button.
-- **Object_View**: as the Studio's (3D view, status, findings, size, volume, checks, History) plus the Cost_Estimate
+- **Object_View**: as Mold & Magic's (3D view, status, findings, size, volume, checks, History) plus the Cost_Estimate
   with its choices, Design it or Fix with Kiro, Approve, and for a Tool_Pack Open in slicer and Download STL, for a
   Part_Pack Reprint; a Safety_Critical part shows "Use the official replacement part" in their place (Req 11.1). A
   Tool_Pack always shows the Test_Piece_Tip (Req 6.9). A Part_Pack with no Shelf_Entry hides every print action and
   offers "Add it to the parts shelf" (Req 10.7).
 - **Example view** (`#/example/<example>`, Req 21.5 to 21.7): the Object_View marked "Example (read-only)", with Make
   my own copy in place of Approve, Reprint, Open in slicer, Download STL, Design it and Fix with Kiro, and no History.
-- **Look** (Req 5.2, 5.4): accent `#c2410c` in light mode and `#fb923c` in dark mode (not the Studio's blue), with
-  white and `#111827` text on them; ticks and crosses keep the Studio's green and red values; every pair is checked to
+- **Look** (Req 5.2, 5.4): accent `#c2410c` in light mode and `#fb923c` in dark mode (not Mold & Magic's blue), with
+  white and `#111827` text on them; ticks and crosses keep Mold & Magic's green and red values; every pair is checked to
   be at least 4.5:1 by a test that computes the WCAG ratio from `workshop.css`. Buttons 44 px high with words, native
   controls, `:focus-visible` outline, no horizontal scrolling from 360 px to 3840 px.
-- **Server stopped** (Req 15.5): the banner "The Workshop has stopped: start it again with <command>" and polling
+- **Server stopped** (Req 15.5): the banner "BenchKeeper has stopped: start it again with <command>" and polling
   every 2 s; a new instance reloads the page.
 
 ### Documents and commit
 
-- **`my_apps/Workshop/README.md`** (Req 20.7): a Quick start (install as the root README says, `python
-  my_apps/Workshop/main.py`, `http://127.0.0.1:8750/`, the Setup_Checklist, Open the example, Make a tool with the
+- **`my_apps/BenchKeeper/README.md`** (Req 20.7): a Quick start (install as the root README says, `python
+  my_apps/BenchKeeper/main.py`, `http://127.0.0.1:8750/`, the Setup_Checklist, Open the example, Make a tool with the
   Test_Piece_Tip, Add a spare part, Reprint, `kiro-cli login` for chat) and a "Privacy" section that says in plain
-  words that the Workshop itself sends nothing off the computer, that the stock, costs, prices, Photos and the
+  words that BenchKeeper itself sends nothing off the computer, that the stock, costs, prices, Photos and the
   Print_Log are never sent to Kiro, and that only the messages the person sends to Kiro in the chat leave the
   computer, through the Kiro_CLI with the person's own sign-in (Req 17.5).
-- **Root `README.md`** (Req 20.8): a short "Workshop (App 2)" section listed in Contents, linking to
-  `my_apps/Workshop/README.md`; its links and anchors pass `packages/shapein3d-sdk/tests/test_docs.py`.
+- **Root `README.md`** (Req 20.8): a short "BenchKeeper (App 2)" section listed in Contents, linking to
+  `my_apps/BenchKeeper/README.md`; its links and anchors pass `packages/shapein3d-sdk/tests/test_docs.py`.
 - **Commit** (Req 20.9): files staged by name; no `.env` other than `.env.example`, nothing under `.venv/` and no D2
-  file staged; both Example_Packs and `example_shelf.json` staged; one commit `Add ShapeIn3D Workshop (App 2)`; the
+  file staged; both Example_Packs and `example_shelf.json` staged; one commit `Add BenchKeeper (App 2)`; the
   person is asked before any push.
 
 ## Data Models
@@ -735,35 +735,35 @@ text from files, settings and the Chat_Process inserted with `textContent` (Req 
 
 | File | Written by | Read by | Notes |
 |---|---|---|---|
-| `my_apps/Workshop/workshop.json` | Server (settings routes) | Server | Git-ignored (D2) |
-| `my_apps/Workshop/shelf.json` | Server (shelf routes, Reprint) | Server | Git-ignored |
-| `my_apps/Workshop/print_log.csv` | Server (Reprint) | Server, the person's spreadsheet | Git-ignored; append-only except the rollback of the line just written |
-| `my_apps/Workshop/photos/*` | Server (upload) | Server | Git-ignored |
-| `my_apps/Workshop/state.json` | Server | Server, Launcher | Git-ignored; port, pid, instance, token, theme |
-| `tools/TL*/`, `parts/PT*/` | Workshop (folder, first `answers.json` and `notes.md`, approvals, `history/`); Kiro (`design.json`, answers); Check_Command (check files) | Watcher, worker, routes | Git-ignored |
+| `my_apps/BenchKeeper/workshop.json` | Server (settings routes) | Server | Git-ignored (D2) |
+| `my_apps/BenchKeeper/shelf.json` | Server (shelf routes, Reprint) | Server | Git-ignored |
+| `my_apps/BenchKeeper/print_log.csv` | Server (Reprint) | Server, the person's spreadsheet | Git-ignored; append-only except the rollback of the line just written |
+| `my_apps/BenchKeeper/photos/*` | Server (upload) | Server | Git-ignored |
+| `my_apps/BenchKeeper/state.json` | Server | Server, Launcher | Git-ignored; port, pid, instance, token, theme |
+| `tools/TL*/`, `parts/PT*/` | BenchKeeper (folder, first `answers.json` and `notes.md`, approvals, `history/`); Kiro (`design.json`, answers); Check_Command (check files) | Watcher, worker, routes | Git-ignored |
 | `Assets/printers.json`, `Assets/materials.json` | Implementer | Server | Committed, each value with an https source and read date |
 | `examples/tools/TL1_*/`, `examples/parts/PT1_*/` | Implementer (design, answers, notes) and the Check_Command (report, STL, preview), once | Server, read only; Workshop_Tests copy them | Committed (D14); never written at run time |
 | `examples/example_shelf.json` | Implementer | Server, read only | Committed; one entry, not Safety_Critical, no Photo, no cost |
 | `catalogue/*.json` | Implementer (Example_Pack sizes); Kiro through the chat (D13) | Make a tool form, Kiro | Committed; checked by the existing guard hooks and `tests/test_catalogue.py` |
 | `.venv/_logs/workshop.log`, `workshop-check-<pack>.log` | Server | People | No token, request body, chat text, Photo or permission resource |
 
-`.gitignore` gets, under the comment `# ShapeIn3D Workshop: business and run-time files (D2)`:
+`.gitignore` gets, under the comment `# BenchKeeper: business and run-time files (D2)`:
 
 ```
-my_apps/Workshop/workshop.json
-my_apps/Workshop/workshop.json.broken-*
-my_apps/Workshop/shelf.json
-my_apps/Workshop/print_log.csv
-my_apps/Workshop/photos/
-my_apps/Workshop/state.json
-my_apps/Workshop/tools/*
-!my_apps/Workshop/tools/.gitkeep
-my_apps/Workshop/parts/*
-!my_apps/Workshop/parts/.gitkeep
+my_apps/BenchKeeper/workshop.json
+my_apps/BenchKeeper/workshop.json.broken-*
+my_apps/BenchKeeper/shelf.json
+my_apps/BenchKeeper/print_log.csv
+my_apps/BenchKeeper/photos/
+my_apps/BenchKeeper/state.json
+my_apps/BenchKeeper/tools/*
+!my_apps/BenchKeeper/tools/.gitkeep
+my_apps/BenchKeeper/parts/*
+!my_apps/BenchKeeper/parts/.gitkeep
 ```
 
 Each Pack's `history/` lies inside `tools/` or `parts/`, so it is covered. The patterns are anchored at
-`my_apps/Workshop/`, so `my_apps/Workshop/examples/` (with its own `tools/` and `parts/`) stays tracked (Req 16.7).
+`my_apps/BenchKeeper/`, so `my_apps/BenchKeeper/examples/` (with its own `tools/` and `parts/`) stays tracked (Req 16.7).
 
 ### `example_shelf.json`
 
@@ -828,9 +828,9 @@ that breaks any of these is unreadable as a whole (Req 8.11).
 {
   "object": "Drill guide",
   "answers": [
-    {"stage": "workshop", "question": "What kind of job is the tool for?", "answer": "drilling or marking guide", "source": "the person, ShapeIn3D Workshop, 2026-12-01"},
-    {"stage": "workshop", "question": "What does the tool hold or guide, and how big is it?", "answer": {"shape": "box", "size": [120, 40, 18]}, "source": "the person, ShapeIn3D Workshop, 2026-12-01"},
-    {"stage": "workshop", "question": "How much clearance around it?", "answer": "0.3 mm", "source": "the person, ShapeIn3D Workshop, 2026-12-01"}
+    {"stage": "workshop", "question": "What kind of job is the tool for?", "answer": "drilling or marking guide", "source": "the person, BenchKeeper, 2026-12-01"},
+    {"stage": "workshop", "question": "What does the tool hold or guide, and how big is it?", "answer": {"shape": "box", "size": [120, 40, 18]}, "source": "the person, BenchKeeper, 2026-12-01"},
+    {"stage": "workshop", "question": "How much clearance around it?", "answer": "0.3 mm", "source": "the person, BenchKeeper, 2026-12-01"}
   ]
 }
 ```
@@ -848,23 +848,23 @@ that breaks any of these is unreadable as a whole (Req 8.11).
 | `LogLine` | the 11 fields of the header, as strings and their parsed values |
 | `CostEstimate` | `steps` (`Step(name, per_piece, total, state, how)`), `quantity`, `currency` |
 | `PendingReprint` | `id`, `pack`, `sha256`, `quantity`, `reason`, `printer_id`, `material_id`, `estimate`, `offered`, `created` |
-| `PackFacts`, `PackStatus`, `ParsedReport`, `CheckMark`, `BuildEntry`, `Event` | as the Studio's design, plus `kind` (`tool` or `part`) and `checking` |
+| `PackFacts`, `PackStatus`, `ParsedReport`, `CheckMark`, `BuildEntry`, `Event` | as Mold & Magic's design, plus `kind` (`tool` or `part`) and `checking` |
 | `CheckFacts` | `sha256`, `is_pack` (false for an Example_Pack), `loads`, `has_current_report`, `no_report_since`, `tried`, `kiro_checking` (allowed tool call ids still running), `running` |
 | `ExamplePack` | `name`, `kind` (`tool` or `part`), `folder`, `shelf_entry` (`ShelfEntry` for the part, else None) |
-| `PermissionDecision`, `ChatMessage`, `Turn`, `Conversation`, `SavedRules`, `ChatState` | as the Studio's design |
+| `PermissionDecision`, `ChatMessage`, `Turn`, `Conversation`, `SavedRules`, `ChatState` | as Mold & Magic's design |
 
 ## Correctness Properties
 
 *A property is a characteristic or behavior that should hold true across all valid executions of a system — essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
 
-The properties cover the Workshop's pure logic. Process plumbing (starting the server, the real Check_Command, a
+The properties cover BenchKeeper's pure logic. Process plumbing (starting the server, the real Check_Command, a
 real Slicer, the Kiro_CLI), the browser rendering and the SDK are covered by examples and integration tests instead.
 Each property is written for one property-based test.
 
 **Key properties.** Properties 1 to 7 are the required property tests: they guard printing (the safety and failing
 part blocks), money (costs), the ledger (stock and log) and what Kiro may do. The others are optional; a lean task
 list may cover them by example tests or leave them out. Property 27 covers the Example_Packs. Properties 28 to 40
-restate properties of the Studio's design for the copied modules.
+restate properties of Mold & Magic's design for the copied modules.
 
 ### Property 1: The Print_Block holds only for a passing, current, safe Pack (key)
 
@@ -952,7 +952,7 @@ line breaks replaced by spaces.
 
 *For any* tool answers, part, Report and typed text, a prepared message is returned exactly when it has at most
 2,000 characters; otherwise the result names the field to shorten and nothing reaches the Chat_Stand_In or the copy
-answer; and a Fix with Kiro message starts with `In my_apps/Workshop/<tools|parts>/<pack>/: fix every finding of the
+answer; and a Fix with Kiro message starts with `In my_apps/BenchKeeper/<tools|parts>/<pack>/: fix every finding of the
 last check.`, holds the Report's finding lines in order while they fit, and ends with "and <n> more findings in
 report.txt" when some did not.
 
@@ -961,7 +961,7 @@ report.txt" when some did not.
 ### Property 9: No message to Kiro carries private shelf data
 
 *For any* Shelf_Entry whose in-stock, keep-on-hand, cost to buy and Photo name carry unique markers, and any
-Print_Log and settings prices carrying markers, no message the Workshop prepares (Job_Message, part message, Fix with
+Print_Log and settings prices carrying markers, no message BenchKeeper prepares (Job_Message, part message, Fix with
 Kiro) contains a marker; the part message contains the entry's name and machine.
 
 **Validates: Requirements 8.5, 8.7, 17.3**
@@ -974,10 +974,10 @@ real `parts/` for `PT` whose name equals the string; every other string is refus
 
 **Validates: Requirements 2.3**
 
-### Property 11: A change or chat request needs POST, the Workshop's Host and Origin and the token
+### Property 11: A change or chat request needs POST, BenchKeeper's Host and Origin and the token
 
 *For any* method, Host, Origin, token, body size and change or chat route, the route acts only when the Host is
-`127.0.0.1:8750` or `localhost:8750`, the method is POST, the Origin is the Workshop's own address, the token matches
+`127.0.0.1:8750` or `localhost:8750`, the method is POST, the Origin is BenchKeeper's own address, the token matches
 and the body is within its limit (64 KB, or 10 MB for the Photo upload); otherwise it answers 403, 405, 411, 413 or
 415 with a plain line and changes nothing; and every response holds the CSP and frame headers and no
 `Access-Control-Allow-*` header.
@@ -1096,9 +1096,9 @@ exception class name or stack, the Server answers the next request, and the deta
 
 **Validates: Requirements 15.3, 15.4**
 
-### Property 26: The Workshop writes only its own files
+### Property 26: BenchKeeper writes only its own files
 
-*For any* path the Workshop writes during the tests, the path lies inside the temporary `my_apps/Workshop/` (the
+*For any* path BenchKeeper writes during the tests, the path lies inside the temporary `my_apps/BenchKeeper/` (the
 ledger files, Photos, `state.json`, a Pack's `answers.json`, `notes.md` and `history/`, a new Pack folder) or is a
 log under `.venv/_logs/`, and is never inside `examples/`, a Pack's `design.json` or a check file.
 
@@ -1118,67 +1118,67 @@ answered safety flag, and the Dashboard, Parts_Shelf and Print_Log are otherwise
 
 ### Properties 28 to 40: the copied modules
 
-These restate, for the Workshop's names, properties of the Studio's design; each is one optional property test.
+These restate, for BenchKeeper's names, properties of Mold & Magic's design; each is one optional property test.
 
-- **Property 28** (Studio 9): *for any* `CheckReport` the SDK can produce, its report lines parse back to the same
+- **Property 28** (Mold & Magic 9): *for any* `CheckReport` the SDK can produce, its report lines parse back to the same
   findings. **Validates: Requirements 9.1**
-- **Property 29** (Studio 11, 12): *for any* report and design facts, each rule of `RULES` gets exactly one mark by the
+- **Property 29** (Mold & Magic 11, 12): *for any* report and design facts, each rule of `RULES` gets exactly one mark by the
   precedence. **Validates: Requirements 9.1**
-- **Property 30** (Studio 17, 18, 20): *for any* sequence of design contents and reports, the History holds the
+- **Property 30** (Mold & Magic 17, 18, 20): *for any* sequence of design contents and reports, the History holds the
   distinct contents numbered in order with their results, append-only, with no file named `design.json`.
   **Validates: Requirements 9.6**
-- **Property 31** (Studio 16): *for any* sequence of build requests, each SHA-256 is built at most once while cached.
+- **Property 31** (Mold & Magic 16): *for any* sequence of build requests, each SHA-256 is built at most once while cached.
   **Validates: Requirements 9.7**
-- **Property 32** (Studio 22, 23, 24): *for any* valid `answers.json` and `notes.md`, Approve adds exactly one entry and
-  one line with "ShapeIn3D Workshop", keeps the old bytes, writes both or neither, and adds nothing for an approved
+- **Property 32** (Mold & Magic 22, 23, 24): *for any* valid `answers.json` and `notes.md`, Approve adds exactly one entry and
+  one line with "BenchKeeper", keeps the old bytes, writes both or neither, and adds nothing for an approved
   version. **Validates: Requirements 12.1**
-- **Property 33** (Studio 27): *for any* slicer layout, the finder reports exactly the present slicers and a start
+- **Property 33** (Mold & Magic 27): *for any* slicer layout, the finder reports exactly the present slicers and a start
   passes only the program and the absolute `part.stl`. **Validates: Requirements 12.3**
-- **Property 34** (Studio 37): *for any* JSON-RPC message, encoding gives one line that decodes to an equal message.
+- **Property 34** (Mold & Magic 37): *for any* JSON-RPC message, encoding gives one line that decodes to an equal message.
   **Validates: Requirements 18.1**
-- **Property 35** (Studio 38): *for any* lines from the Chat_Process, every request with an id gets exactly one answer.
+- **Property 35** (Mold & Magic 38): *for any* lines from the Chat_Process, every request with an id gets exactly one answer.
   **Validates: Requirements 18.1, 18.5**
-- **Property 36** (Studio 43): *for any* Permission_Request, changing its title, descriptions, raw input or
+- **Property 36** (Mold & Magic 43): *for any* Permission_Request, changing its title, descriptions, raw input or
   annotations leaves the decision unchanged. **Validates: Requirements 18.6**
-- **Property 37** (Studio 44): *for any* Permission_Request, the answer is `allow_once` only when allowed, otherwise
+- **Property 37** (Mold & Magic 44): *for any* Permission_Request, the answer is `allow_once` only when allowed, otherwise
   `reject_once` or `cancelled`, never an always option or `_meta`. **Validates: Requirements 18.4, 18.5, 18.7**
-- **Property 38** (Studio 48): *for any* start facts and Autopilot values, the Workshop is Chat_Available exactly when
+- **Property 38** (Mold & Magic 48): *for any* start facts and Autopilot values, BenchKeeper is Chat_Available exactly when
   every start fact holds and the latest Autopilot value is `off`. **Validates: Requirements 18.2, 18.9, 18.13**
-- **Property 39** (Studio 50, 53): *for any* Turn and updates, the Turn ends exactly once on its prompt response, and
-  Design it, Fix with Kiro and Send copy exactly when the Workshop is not Chat_Available. **Validates: Requirements
+- **Property 39** (Mold & Magic 50, 53): *for any* Turn and updates, the Turn ends exactly once on its prompt response, and
+  Design it, Fix with Kiro and Send copy exactly when BenchKeeper is not Chat_Available. **Validates: Requirements
   7.2, 7.3, 18.1, 18.8**
-- **Property 40** (Studio 57): *for any* chat text with a marker, no file the Workshop writes and no Workshop_Log line
+- **Property 40** (Mold & Magic 57): *for any* chat text with a marker, no file BenchKeeper writes and no Workshop_Log line
   holds the marker. **Validates: Requirements 18.12**
 
 ## Error Handling
 
 The person sees only Plain_Messages with a next step (Req 15.3); details go to the Workshop_Log. Unexpected
-exceptions become a logged plain 500 ("Something went wrong in the Workshop. It is still running; the details are in
-.venv/_logs/workshop.log. Try again."), as in the Studio's design (Req 15.4). The Studio's messages for the Object_View,
-History, Approve, Open in slicer, the request gate and the chat apply with "Workshop" in place of "Studio". The
-Workshop's own cases:
+exceptions become a logged plain 500 ("Something went wrong in BenchKeeper. It is still running; the details are in
+.venv/_logs/workshop.log. Try again."), as in Mold & Magic's design (Req 15.4). Mold & Magic's messages for the Object_View,
+History, Approve, Open in slicer, the request gate and the chat apply with "BenchKeeper" in place of "Mold & Magic". The
+BenchKeeper's own cases:
 
 | Where | Problem | What the person sees | Detail |
 |---|---|---|---|
-| Launcher | Port 8750 taken by another program or the Studio | "Port 8750 is in use by another program, so the Workshop can't start. Close that program (on Windows, `netstat -ano \| findstr :8750` shows its process id; on macOS and Linux, `lsof -i :8750`), then start the Workshop again." (exit 4; no other port is tried, D1) | — |
-| Launcher | No usable Python and no `.venv` | "ShapeIn3D Workshop needs its setup first: follow the install steps in the README (python -m venv .venv, then install the SDK), then start the Workshop again." (exit 1) | — |
+| Launcher | Port 8750 taken by another program or Mold & Magic | "Port 8750 is in use by another program, so BenchKeeper can't start. Close that program (on Windows, `netstat -ano \| findstr :8750` shows its process id; on macOS and Linux, `lsof -i :8750`), then start BenchKeeper again." (exit 4; no other port is tried, D1) | — |
+| Launcher | No usable Python and no `.venv` | "BenchKeeper needs its setup first: follow the install steps in the README (python -m venv .venv, then install the SDK), then start BenchKeeper again." (exit 1) | — |
 | Settings | Value out of range or not a number | "<Field> must be from <low> to <high> <unit>. The old value is kept." | — |
-| Settings | `workshop.json` missing, unreadable or odd | "The Workshop's settings could not be read. Fill in the setup checklist; the old file is kept until you save." | the log |
+| Settings | `workshop.json` missing, unreadable or odd | "BenchKeeper's settings could not be read. Fill in the setup checklist; the old file is kept until you save." | the log |
 | Make a tool | A field missing or out of range | "<Field> must be from <low> to <high> mm." / "Choose what kind of job the tool is for." | — |
 | Make a tool, Design it | No printer saved | "Add a printer in the settings first." | — |
 | Messages | Over 2,000 characters | "This message is too long for Kiro (<n> characters, at most 2,000). Shorten <field>." | — |
 | Shelf | No safety answer | "Answer the safety question first: is this part used with gas, heat, brakes, mains electrics or food, or does it hold a person's weight?" | — |
 | Shelf | Typed name does not match | "Type the part's name exactly to clear the safety-critical flag." | — |
-| Shelf | `shelf.json` unreadable | "The Parts shelf can't be read, so nothing on it can be changed or printed. Your packs are safe; ask Kiro to look at my_apps/Workshop/shelf.json." | the log |
+| Shelf | `shelf.json` unreadable | "The Parts shelf can't be read, so nothing on it can be changed or printed. Your packs are safe; ask Kiro to look at my_apps/BenchKeeper/shelf.json." | the log |
 | Shelf | None in stock | "There are none of these in stock." | — |
 | Photo | Not JPEG, PNG or WebP, or over 10 MB | "Use a JPEG, PNG or WebP photo of at most 10 MB." | — |
 | Print routes | Print_Block does not hold | the `block_reason`: "This part does not pass every check yet: click Fix with Kiro.", "Kiro is working… wait for the check.", "Use the official replacement part", "This part is not on the Parts shelf; add it to the shelf to print it." | — |
 | Reprint | Stock would pass 10,000 | "The shelf can hold at most 10,000 of a part; print fewer." | — |
-| Reprint | Print_Log unreadable or unknown header | "The print log can't be read, so the reprint can't be recorded. Nothing was changed; ask Kiro to look at my_apps/Workshop/print_log.csv." | the log |
+| Reprint | Print_Log unreadable or unknown header | "The print log can't be read, so the reprint can't be recorded. Nothing was changed; ask Kiro to look at my_apps/BenchKeeper/print_log.csv." | the log |
 | Reprint | Slicer start failed | "<Slicer> could not be started. Use Download STL and open the file in your slicer." | the log |
 | Reprint | Printed before the STL was opened or downloaded | "Open the part in your slicer or download it first." | — |
 | Reprint | The shelf write failed after the log line | "The reprint was not recorded because the Parts shelf could not be saved. Try Printed again." (the log line is removed) | the log |
-| Reprint | The rollback itself failed | "The print log may hold a line for a reprint that was not added to the stock. Check the last line of my_apps/Workshop/print_log.csv." | the log |
+| Reprint | The rollback itself failed | "The print log may hold a line for a reprint that was not added to the stock. Check the last line of my_apps/BenchKeeper/print_log.csv." | the log |
 | Examples | A change or print request names an Example_Pack | "This is an example. Click Make my own copy to change or print it." | — |
 | Examples | `build_design` fails on an Example_Pack | "This example no longer builds: <reason>." Make my own copy is not offered | the log |
 | Examples | An Example_Pack folder or `example_shelf.json` missing or broken | "The example can't be opened. Your own tools and parts are not affected." | the log |
@@ -1186,21 +1186,21 @@ Workshop's own cases:
 | Chat | Kiro asks to write in `examples/` or to create a pack folder | "Kiro asked to save <path>; from here Kiro may save only inside an existing tool's or spare part's folder or in catalogue/, … You can do it in Kiro's own window." | the log (no path text beyond the event) |
 | AutoChecker | Check over 15 minutes | "The check took too long and was stopped. Ask Kiro to look at this design." | the log, the check log |
 | AutoChecker | Check exits 2 | "The check could not read this design. Ask Kiro to look at it." | the check log |
-| Page | Server stopped | "The Workshop has stopped: start it again with <command>." | — |
+| Page | Server stopped | "BenchKeeper has stopped: start it again with <command>." | — |
 
 ## Testing Strategy
 
-The Workshop_Tests live in `my_apps/Workshop/tests/`, run from the repository root with
-`python -m pytest -q -p no:cacheprovider my_apps/Workshop/tests`, and work on temporary copies of a minimal
-`my_apps/Workshop/` layout (Req 19.1, 19.2). `conftest.py` puts `my_apps/Workshop` first on `sys.path`, blocks every
+The Workshop_Tests live in `my_apps/BenchKeeper/tests/`, run from the repository root with
+`python -m pytest -q -p no:cacheprovider my_apps/BenchKeeper/tests`, and work on temporary copies of a minimal
+`my_apps/BenchKeeper/` layout (Req 19.1, 19.2). `conftest.py` puts `my_apps/BenchKeeper` first on `sys.path`, blocks every
 socket that is not to 127.0.0.1 with an audit hook, removes every `*_API_KEY` variable, and fails a test whose
 Chat_Bridge would start anything other than the Chat_Stand_In. Files are named `test_workshop_*.py`. No test imports a
-module whose name starts with `_` or anything from `my_apps/Studio/`.
+module whose name starts with `_` or anything from `my_apps/MoldAndMagic/`.
 
 ### Property-based tests
 
-- **Library**: Hypothesis 6.170.26, in `my_apps/Workshop/tests/requirements.txt` with pytest; a test tool only, not a
-  dependency of the Workshop or the SDK (Req 16.3).
+- **Library**: Hypothesis 6.170.26, in `my_apps/BenchKeeper/tests/requirements.txt` with pytest; a test tool only, not a
+  dependency of BenchKeeper or the SDK (Req 16.3).
 - **Configuration**: each property test runs at least 100 examples (`@settings(max_examples=100, deadline=None)`);
   the suite stays within 120 s (Req 19.1).
 - **Tag**: each test carries `# Feature: app-02-workshop, Property <n>: <title>`, one test per property.
@@ -1214,7 +1214,7 @@ module whose name starts with `_` or anything from `my_apps/Studio/`.
 
 | Requirement | Test file | What it shows |
 |---|---|---|
-| 1, 2.1, 2.2, 19.9 | `test_workshop_server.py` | The in-process server on 127.0.0.1:8750 answers identity; wrong Host, Origin, token and traversal refused; a port taken by a stand-in "Studio" gives the D1 message, a non-zero exit and no bind on any other port |
+| 1, 2.1, 2.2, 19.9 | `test_workshop_server.py` | The in-process server on 127.0.0.1:8750 answers identity; wrong Host, Origin, token and traversal refused; a port taken by a stand-in "Mold & Magic" gives the D1 message, a non-zero exit and no bind on any other port |
 | 2.9, 4.9, 21, 19.14, 19.15 | `test_workshop_examples.py` | Each Example_Pack copied to a temporary folder and checked offline with the real Check_Command: exit 0 and first line `PASSES EVERY CHECK`; the Example_Shelf's entry has `safetyCritical` false, no Photo and no cost; every change and print route refuses both examples; the state ignores file times; a broken example shows "no longer builds"; Make my own copy creates the next free Tool_Pack or Part_Pack with the three files and the notes line, and the copy is then auto-checked; examples are absent from the Dashboard, Parts_Shelf and Print_Log |
 | 3, 19.7 | `test_workshop_settings.py` | Each item saved and read back; an out-of-range value refused with the others unchanged; a broken file shows the checklist and is kept |
 | 3.6, 19.12, D12 | `test_workshop_data.py` | Every `printers.json` and `materials.json` entry has its fields, positive values, an https source and a real date |
@@ -1227,15 +1227,15 @@ module whose name starts with `_` or anything from `my_apps/Studio/`.
 | 13, 19.4 | `test_workshop_reprint.py` | Printed appends one line and adds the quantity; Cancel and a failed start change nothing; a failing shelf write leaves both files unchanged |
 | 14.1, 14.7 | `test_workshop_costs.py` | Volume from a real `build_design` of a small design through the worker; the "how" texts for a fixed example; "not set" and "can't be measured" |
 | 15 | `test_workshop_nextstep.py` | One example per row of Req 15.1 |
-| 16.1, 16.2, 16.3, 16.8, 19.10 | `test_workshop_imports.py` | An `ast` scan of every Workshop Python file, tests included: only the allowed SDK names, standard library otherwise, nothing from `my_apps/Studio`, no vendor names |
+| 16.1, 16.2, 16.3, 16.8, 19.10 | `test_workshop_imports.py` | An `ast` scan of every BenchKeeper Python file, tests included: only the allowed SDK names, standard library otherwise, nothing from `my_apps/MoldAndMagic`, no vendor names |
 | 2.7, 2.8, 17.4 | `test_workshop_static.py` | No `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval` or `exec`; the only external script source is three.js 0.160.0 |
-| 17.5, 20.7 | `test_workshop_docs.py` | `my_apps/Workshop/README.md` has the Quick start items and the privacy statement (sends nothing itself; stock, costs, prices, Photos and the Print_Log never sent to Kiro; only chat messages leave, through the Kiro_CLI) |
+| 17.5, 20.7 | `test_workshop_docs.py` | `my_apps/BenchKeeper/README.md` has the Quick start items and the privacy statement (sends nothing itself; stock, costs, prices, Photos and the Print_Log never sent to Kiro; only chat messages leave, through the Kiro_CLI) |
 | 6.9, 6.10 | `test_workshop_packs.py` | A new Tool_Pack and a copied tool carry the Test_Piece_Tip in every state; no Tool_Pack view or route has a safety flag; Save as a spare part copies the three files with the notes line |
-| 18, 19.8 | `test_workshop_chat.py` | Against the Chat_Stand_In: a streamed reply, Autopilot set off before Chat_Available, an allowed write in an existing Tool_Pack and an allowed write in `catalogue/` with `allow_once`; refusals with `reject_once` for a write outside the Packs and `catalogue/`, to a `report.txt`, into `history/`, to `shelf.json` and to `print_log.csv`, in `examples/`, one that would create a new pack folder, a chained check and another MCP server; copy fallback with no Kiro_CLI and when Signed_Out; the saved-rules line; the stand-in stopped when the Workshop stops |
+| 18, 19.8 | `test_workshop_chat.py` | Against the Chat_Stand_In: a streamed reply, Autopilot set off before Chat_Available, an allowed write in an existing Tool_Pack and an allowed write in `catalogue/` with `allow_once`; refusals with `reject_once` for a write outside the Packs and `catalogue/`, to a `report.txt`, into `history/`, to `shelf.json` and to `print_log.csv`, in `examples/`, one that would create a new pack folder, a chained check and another MCP server; copy fallback with no Kiro_CLI and when Signed_Out; the saved-rules line; the stand-in stopped when BenchKeeper stops |
 
-The Chat_Stand_In and its scenario format are those of the Studio's design ("The Chat_Stand_In"), written again in
-`my_apps/Workshop/tests/chat_stand_in.py`. The Workshop needs these scenarios: `stream`, `signed_out`,
-`autopilot_on`, `permissions` (with the Workshop's paths), `ignore_eof` and `presets`.
+The Chat_Stand_In and its scenario format are those of Mold & Magic's design ("The Chat_Stand_In"), written again in
+`my_apps/BenchKeeper/tests/chat_stand_in.py`. BenchKeeper needs these scenarios: `stream`, `signed_out`,
+`autopilot_on`, `permissions` (with BenchKeeper's paths), `ignore_eof` and `presets`.
 
 ### Checks by hand and gates
 
@@ -1243,7 +1243,7 @@ The Chat_Stand_In and its scenario format are those of the Studio's design ("The
   Example_Packs and Make my own copy, a Safety_Critical part, a Reprint, light and dark mode and a 360 px window.
 - **Gates** (Req 20.2, 20.3): only the Workshop_Tests at each checkpoint; at the end, once, the SDK suite with
   `tests/test_docs.py`, `tests/test_packs.py`, `tests/test_catalogue.py`, the Workshop_Tests, ruff and compileall over
-  `my_apps/Workshop`, and `git diff --check`, each as a background command whose log under `.venv\_logs\` ends with
+  `my_apps/BenchKeeper`, and `git diff --check`, each as a background command whose log under `.venv\_logs\` ends with
   its exit code. A failure is fixed at its cause (Req 20.4). No test re-checks any pack other than the two
   Example_Pack copies (Req 19.14).
 
@@ -1251,12 +1251,12 @@ The Chat_Stand_In and its scenario format are those of the Studio's design ("The
 
 - Costs and times are estimates; the fill factor stands in for walls, infill and supports.
 - A pending Reprint lives in memory (N5): a Server restart between the Slicer start and Printed drops it.
-- Versions saved while the Workshop is not running are not kept, and "current" is decided from file times (for
+- Versions saved while BenchKeeper is not running are not kept, and "current" is decided from file times (for
   Packs only; an Example_Pack's state never depends on file times).
 - An Example_Pack is checked only by the Workshop_Tests on a copy; an SDK change that breaks it shows as "This
-  example no longer builds" in the Workshop and as a failing test.
+  example no longer builds" in BenchKeeper and as a failing test.
 - A check that Kiro runs in its own window at the same moment as the AutoChecker can make one of the two fail; the
   next look takes the report the other wrote.
 - The 3D view needs cdn.jsdelivr.net for three.js; the rest of the page works without it.
-- The Workshop_Allow_List governs only the chat in the Workshop's Chat_Panel; what Kiro does in its own window, and
+- The Workshop_Allow_List governs only the chat in BenchKeeper's Chat_Panel; what Kiro does in its own window, and
   what a Saved_Permission_Rule allows, is outside it.

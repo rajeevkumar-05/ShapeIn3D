@@ -2,12 +2,12 @@
   "version": "v1",
   "hooks": [
     {
-      "name": "Start ShapeIn3D Studio",
-      "description": "When a session starts, start ShapeIn3D Studio in the background if it is not running, and print its address. One command serves every system: cmd.exe runs only its first part (';' does not separate commands there, and main.py --hook ignores the rest); PowerShell and sh run every part, the part for the other system is not found, and 'exit 0' ends the command with success.",
+      "name": "Start Mold & Magic",
+      "description": "When a session starts, start Mold & Magic in the background if it is not running, and print its address. One command serves every system: cmd.exe runs only its first part (';' does not separate commands there, and main.py --hook ignores the rest); PowerShell and sh run every part, the part for the other system is not found, and 'exit 0' ends the command with success.",
       "trigger": "SessionStart",
       "action": {
         "type": "command",
-        "command": ".venv\\Scripts\\python.exe my_apps\\Studio\\main.py --hook ; .venv/bin/python my_apps/Studio/main.py --hook ; exit 0"
+        "command": ".venv\\Scripts\\python.exe my_apps\\MoldAndMagic\\main.py --hook ; .venv/bin/python my_apps/MoldAndMagic/main.py --hook ; exit 0"
       },
       "timeout": 15
     }

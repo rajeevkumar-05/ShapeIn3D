@@ -1,8 +1,8 @@
-# Implementation Plan: ShapeIn3D Studio (App 1)
+# Implementation Plan: Mold & Magic (App 1)
 
 ## Overview
 
-The Studio and its chat are built together in `my_apps/Studio/`. The server code is Python 3.12 or later, using the
+Mold & Magic and its chat are built together in `my_apps/MoldAndMagic/`. The server code is Python 3.12 or later, using the
 standard library and the SDK names that Requirement 21.1 allows. The page is JavaScript ES modules with three.js
 0.160.0, and the tests use pytest and Hypothesis. The order is: a baseline of every gate; the pure logic, each module
 with its property tests; the build worker, watcher, server and routes; the Chat_Bridge and its routes; the launcher;
@@ -28,16 +28,16 @@ everything together. The design's sections are referred to by their headings, fo
     - If a gate fails before the change, stop and tell the person before changing anything.
     - _Requirements: 23.1, 23.2, 21.8_
 
-  - [x] 1.2 Add the Studio's test tools and the offline test fixtures
-    - Create `my_apps/Studio/tests/requirements.txt` with `pytest` and `hypothesis==6.170.26`. Install it into `.venv`
-      only (`.venv\Scripts\python.exe -m pip install -r my_apps/Studio/tests/requirements.txt`, in the background with
+  - [x] 1.2 Add Mold & Magic's test tools and the offline test fixtures
+    - Create `my_apps/MoldAndMagic/tests/requirements.txt` with `pytest` and `hypothesis==6.170.26`. Install it into `.venv`
+      only (`.venv\Scripts\python.exe -m pip install -r my_apps/MoldAndMagic/tests/requirements.txt`, in the background with
       a log), and add nothing to the SDK's `pyproject.toml`, extras or constraints. Confirm that `ruff` and `mypy` are
       available in `.venv`.
-    - Create `my_apps/Studio/tests/mypy.ini` as [Importable, linted and type-checked] gives it: `strict = True`,
+    - Create `my_apps/MoldAndMagic/tests/mypy.ini` as [Importable, linted and type-checked] gives it: `strict = True`,
       `python_version = 3.12`, the `pydantic.mypy` plugin, `mypy_path` and `files` through `$MYPY_CONFIG_FILE_DIR`,
       `exclude` for `tests/`, `follow_imports = silent` and `ignore_missing_imports` for `manifold3d.*`.
-    - Create `my_apps/Studio/tests/conftest.py` with:
-      - `my_apps/Studio` first on `sys.path`;
+    - Create `my_apps/MoldAndMagic/tests/conftest.py` with:
+      - `my_apps/MoldAndMagic` first on `sys.path`;
       - every environment variable whose name ends in `_API_KEY` removed;
       - every socket connection to an address other than 127.0.0.1 blocked by an audit hook, as
         `tests/test_local_first.py` does;
@@ -53,9 +53,9 @@ everything together. The design's sections are referred to by their headings, fo
     - _Requirements: 21.3, 21.4, 22.1, 22.2, 22.14_
 
 - [x] 2. Paths, files and pack names
-  - [x] 2.1 Implement `my_apps/Studio/studio_paths.py`
+  - [x] 2.1 Implement `my_apps/MoldAndMagic/studio_paths.py`
     - `StudioPaths`: the repository root, found from the module's own location, and `packs/`, `catalogue/`, `.kiro/`,
-      `.venv/`, `.venv/_logs/`, `my_apps/Studio/state.json`, `my_printer.json` and `Assets/`, each one overridable for
+      `.venv/`, `.venv/_logs/`, `my_apps/MoldAndMagic/state.json`, `my_printer.json` and `Assets/`, each one overridable for
       the tests.
     - `is_pack_name`: `^OB[1-9][0-9]*_[a-z0-9_]+$`, at most 255 characters.
     - `pack_dir`: resolves with links followed, and accepts only a folder whose parent is the real `packs/` and whose
@@ -70,7 +70,7 @@ everything together. The design's sections are referred to by their headings, fo
     - Generate valid and invalid names, names with `..`, separators, drives, backslashes or `%`, and links inside a
       temporary `packs/` that point in and out of it.
 
-  - [x] 2.3 Implement `my_apps/Studio/studio_files.py`
+  - [x] 2.3 Implement `my_apps/MoldAndMagic/studio_files.py`
     - Bounded reads: 1 MB for `report.txt`, `answers.json` and `notes.md`, and 1,000,001 bytes for `design.json`.
     - Strict JSON: no repeated keys, no NaN or Infinity.
     - An atomic write: a temporary file in the same folder, flushed and synced, then `os.replace`, with the temporary
@@ -87,7 +87,7 @@ everything together. The design's sections are referred to by their headings, fo
     - _Requirements: 2.7, 10.3_
 
 - [x] 3. Report parsing and the 9 checks
-  - [x] 3.1 Implement `my_apps/Studio/studio_report.py`
+  - [x] 3.1 Implement `my_apps/MoldAndMagic/studio_report.py`
     - `parse_report(text)`: returns a `ParsedReport` or `Unreadable` and never raises, following the three steps of
       [Report and the 9 checks].
     - The Wording table: titles, short reasons, tick reasons, when each rule applies, the reasons for a dash, and
@@ -103,12 +103,12 @@ everything together. The design's sections are referred to by their headings, fo
     - _Requirements: 5.1, 5.9, 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 6.10_
 
   - [x] 3.2 Write the property test for the report round trip in `tests/test_studio_report.py`
-    - **Property 9: A report the Studio can write round-trips through the parser**
+    - **Property 9: A report Mold & Magic can write round-trips through the parser**
     - **Validates: Requirements 5.1**
     - Use the `report.txt` that the public check command writes as the oracle: run
       `python -m shapein3d.parts check <copy>` on temporary copies of a tiny passing design and a tiny failing one,
       and parse each result. Add a generated round trip of rendered findings through `parse_report`. No private SDK
-      name is imported, in the Studio's code or in its tests (see Notes).
+      name is imported, in Mold & Magic's code or in its tests (see Notes).
 
   - [x] 3.3 Write the property test for non-conforming reports in `tests/test_studio_errors.py`
     - **Property 10: A non-conforming report is Unreadable, never a wrong pass**
@@ -127,7 +127,7 @@ everything together. The design's sections are referred to by their headings, fo
     - **Validates: Requirements 6.10**
 
 - [x] 4. Pack status, Print_Gate, approvals and the next step line
-  - [x] 4.1 Implement `my_apps/Studio/studio_status.py`
+  - [x] 4.1 Implement `my_apps/MoldAndMagic/studio_status.py`
     - `PackFacts` to `PackStatus`, with an injectable clock: Current_Report, Pending, Kiro_Working, Not_Checked
       (900 s), the 10 s wait while a Report is missing, and "maybe for an earlier version".
     - The card state, in the order of [Watcher and pack status]; the status line with its spinner; and the previous
@@ -160,7 +160,7 @@ everything together. The design's sections are referred to by their headings, fo
     - _Requirements: 22.10, 14.1, 9.1, 9.3_
 
 - [x] 5. History
-  - [x] 5.1 Implement `my_apps/Studio/studio_history.py`
+  - [x] 5.1 Implement `my_apps/MoldAndMagic/studio_history.py`
     - `HistoryKeeper` with the four steps of [HistoryKeeper].
     - `vNNNN.json` copies created with mode `"xb"`, then flushed and synced.
     - `history.jsonl`, append-only. A torn last line is skipped, and the next number is above both the log's numbers
@@ -190,7 +190,7 @@ everything together. The design's sections are referred to by their headings, fo
     - Read the `matcher` of every `.kiro/hooks/*.json` from the temporary repository.
 
 - [x] 6. Approve
-  - [x] 6.1 Implement `my_apps/Studio/studio_approve.py`
+  - [x] 6.1 Implement `my_apps/MoldAndMagic/studio_approve.py`
     - Steps 2 to 7 of [Approve]:
       - the `answers.json` entry and the `notes.md` line, built from the Version number, the first 12 hex digits of
         its SHA-256 and the person's local date;
@@ -217,7 +217,7 @@ everything together. The design's sections are referred to by their headings, fo
     - **Validates: Requirements 10.5**
 
 - [x] 7. Slicers, printers and settings
-  - [x] 7.1 Confirm the slicer locations with Fetch and implement `my_apps/Studio/studio_slicers.py`
+  - [x] 7.1 Confirm the slicer locations with Fetch and implement `my_apps/MoldAndMagic/studio_slicers.py`
     - Read the makers' pages with Fetch for the Windows install folders of Bambu Studio and PrusaSlicer, which the
       design marks for confirmation, and for PrusaSlicer's free download page. Where a page says otherwise, the code
       follows the page, and the difference goes into the report of task 23.3.
@@ -233,7 +233,7 @@ everything together. The design's sections are referred to by their headings, fo
     - **Property 27: The slicer finder reports exactly the present slicers and starts safely**
     - **Validates: Requirements 12.1, 12.4**
 
-  - [x] 7.3 Read the printers' official spec pages with Fetch and write `my_apps/Studio/Assets/printers.json`
+  - [x] 7.3 Read the printers' official spec pages with Fetch and write `my_apps/MoldAndMagic/Assets/printers.json`
     - Read the candidates of [Settings, printer and welcome checklist] with Fetch. Write at least 6 printers from at
       least 2 makers (changed on 2026-12-01 at the person's decision) in the design's format: `id`, `maker`, `model`, `bed` [x, y, z], `nozzle`, `source` (the page's
       https address) and `read` (the date it was read).
@@ -244,7 +244,7 @@ everything together. The design's sections are referred to by their headings, fo
     - **Property 31: Every Printer_List entry is complete and sourced**
     - **Validates: Requirements 13.10, 22.11**
 
-  - [x] 7.5 Implement `my_apps/Studio/studio_settings.py`
+  - [x] 7.5 Implement `my_apps/MoldAndMagic/studio_settings.py`
     - The Studio_State (format 1): the server block, the `welcome` flags, `lastPack`, `theme` and `slicer`. A missing
       or broken file counts as empty and is logged. The file is written atomically under a lock.
     - Loading and checking the Printer_List.
@@ -269,7 +269,7 @@ everything together. The design's sections are referred to by their headings, fo
     - **Validates: Requirements 1.11**
 
 - [x] 8. Chat wire format and the Kiro CLI finder
-  - [x] 8.1 Implement `my_apps/Studio/studio_jsonrpc.py`
+  - [x] 8.1 Implement `my_apps/MoldAndMagic/studio_jsonrpc.py`
     - Encoding, as [JSON-RPC framing] gives it: `ensure_ascii=True`, `allow_nan=False`, compact separators, a
       trailing `\n`, and `"jsonrpc": "2.0"`.
     - Decoding: a trailing `\r` removed, empty lines skipped, strict UTF-8, and strict JSON (no NaN or Infinity, no
@@ -283,7 +283,7 @@ everything together. The design's sections are referred to by their headings, fo
     - **Property 37: The wire format round-trips every message on one line**
     - **Validates: Requirements 25.3**
 
-  - [x] 8.3 Implement `my_apps/Studio/studio_kiro_cli.py`
+  - [x] 8.3 Implement `my_apps/MoldAndMagic/studio_kiro_cli.py`
     - `find_kiro_cli(environ, which, system)`: `<LOCALAPPDATA>\Kiro-Cli\kiro-cli.exe` first, then
       `which("kiro-cli", path=PATH)`, which on Windows must be an `.exe` (a `.cmd` or `.bat` is skipped and logged),
       otherwise NotFound. It checks only that the files exist.
@@ -295,7 +295,7 @@ everything together. The design's sections are referred to by their headings, fo
     - **Validates: Requirements 26.1, 26.2**
 
 - [x] 9. Permission_Allow_List and the saved-rules finder
-  - [x] 9.1 Re-read the ACP pages with Fetch and implement `my_apps/Studio/studio_permissions.py`
+  - [x] 9.1 Re-read the ACP pages with Fetch and implement `my_apps/MoldAndMagic/studio_permissions.py`
     - Read Kiro's ACP, ACP client migration and Permissions pages, and the ACP specification's prompt turn and tool
       calls pages, with Fetch. Note any difference from the design's research for the report of task 23.3, and raise
       with the person any difference that changes a rule.
@@ -334,7 +334,7 @@ everything together. The design's sections are referred to by their headings, fo
     - **Property 58: The built-in web tools are allowed only as reads, and nothing else widens a write**
     - **Validates: Requirements 27.3, 31.13**
 
-  - [x] 9.8 Implement `my_apps/Studio/studio_saved_rules.py`
+  - [x] 9.8 Implement `my_apps/MoldAndMagic/studio_saved_rules.py`
     - `find_saved_rules(answer, repo, read_text) -> SavedRules(found, sources, unknown)`, over the three sources of
       [Saved_Permission_Rule finder]: `presetStores`, `.kiro/settings/mcp.json`, and at most 50 files directly in
       `.kiro/agents/`.
@@ -348,12 +348,12 @@ everything together. The design's sections are referred to by their headings, fo
     - _Requirements: 27.9, 27.14_
 
 - [x] 10. Checkpoint: the pure logic
-  - Run the Studio's tests from the repository root in the background, read the log and fix any failure at its cause.
+  - Run Mold & Magic's tests from the repository root in the background, read the log and fix any failure at its cause.
     Shared Hypothesis generators may move into `tests/conftest.py` here.
   - Ensure all tests pass, ask the user if questions arise.
 
 - [x] 11. Child processes, the build worker and the watcher
-  - [x] 11.1 Implement `my_apps/Studio/studio_runner.py`
+  - [x] 11.1 Implement `my_apps/MoldAndMagic/studio_runner.py`
     - Look up the standard library's `subprocess`, `os` and `signal` with Context7 first.
     - Child processes start from argument lists, never through a shell. On Windows they get `CREATE_NO_WINDOW`, plus
       the detached flags where the design asks for them; on POSIX, `start_new_session=True`. Standard input is null,
@@ -363,7 +363,7 @@ everything together. The design's sections are referred to by their headings, fo
       with its log `.venv/_logs/studio-check-<pack>.log` replaced at each run, and a monitor that records its end.
     - _Requirements: 4.10, 7.6, 7.7, 21.11, 23.4_
 
-  - [x] 11.2 Implement `my_apps/Studio/studio_build_worker.py`
+  - [x] 11.2 Implement `my_apps/MoldAndMagic/studio_build_worker.py`
     - `--design <history copy>`: runs `build_design`, then `measure_mesh` on each built part, and prints one
       `studio-build-1` document as [Worker output] gives it: vertices rounded to 0.0001 mm, triangles, the size, the
       volume or its problem, the components, the parts not built with their problem texts (by their `parts[i]` path),
@@ -374,7 +374,7 @@ everything together. The design's sections are referred to by their headings, fo
     - The worker imports only `load_design`, `build_design`, `DesignError` and `measure_mesh`.
     - _Requirements: 4.5, 4.8, 5.4, 5.5, 5.6, 13.2, 19.4, 21.1, 21.2_
 
-  - [x] 11.3 Implement `my_apps/Studio/studio_builds.py`
+  - [x] 11.3 Implement `my_apps/MoldAndMagic/studio_builds.py`
     - `BuildManager`:
       - a queue keyed by SHA-256, with the open pack first, and one worker at a time through the runner, with a
         900 s timeout;
@@ -401,7 +401,7 @@ everything together. The design's sections are referred to by their headings, fo
     - **Property 16: A built design is cached by its hash**
     - **Validates: Requirements 4.6**
 
-  - [x] 11.7 Implement `my_apps/Studio/studio_watcher.py`
+  - [x] 11.7 Implement `my_apps/MoldAndMagic/studio_watcher.py`
     - The look loop, every 0.5 s over every pack, with an injectable clock:
       - a change is seen from `os.stat` (`st_mtime_ns`, size, file id);
       - `design.json` is read, hashed with SHA-256 and loaded with `load_design`, then read again, and the look is
@@ -426,12 +426,12 @@ everything together. The design's sections are referred to by their headings, fo
     - _Requirements: 7.4, 7.8, 9.3_
 
 - [x] 12. The server and its routes
-  - [x] 12.1 Implement `my_apps/Studio/studio_server.py` and `my_apps/Studio/studio.html`
+  - [x] 12.1 Implement `my_apps/MoldAndMagic/studio_server.py` and `my_apps/MoldAndMagic/studio.html`
     - Look up `http.server`, `socketserver`, `socket`, `secrets` and `hmac` with Context7 first.
     - `StudioServer(ThreadingHTTPServer)`: bound to 127.0.0.1, HTTP/1.0, a 30 s socket timeout and
       `allow_reuse_address = False`, with `SO_EXCLUSIVEADDRUSE` on Windows and `SO_REUSEADDR` on POSIX.
     - The port choice from 8731 to 8741: the identity probe on a port that is taken, exit code 3 when this
-      repository's Studio already answers, and exit code 4 when no port is free.
+      repository's Mold & Magic already answers, and exit code 4 when no port is free.
     - The checks of [Request gate], in its order.
     - The response headers: the CSP with a new nonce for each page, `X-Frame-Options`, `nosniff`, `Referrer-Policy`,
       `Cross-Origin-Resource-Policy`, `no-store` for `/api/`, and no CORS header.
@@ -443,7 +443,7 @@ everything together. The design's sections are referred to by their headings, fo
       `<script type="module" src="/assets/studio.js">`. It has no `style` attributes.
     - _Requirements: 1.3, 1.4, 2.1, 2.2, 2.3, 2.5, 2.6, 2.7, 2.10, 4.1, 16.1, 16.2_
 
-  - [x] 12.2 Implement the read routes in `my_apps/Studio/studio_app.py`
+  - [x] 12.2 Implement the read routes in `my_apps/MoldAndMagic/studio_app.py`
     - `StudioApp` builds the parts. After the bind and the Studio_State write, it starts the watcher and the engine
       check in a worker.
     - `GET /api/identity`.
@@ -456,7 +456,7 @@ everything together. The design's sections are referred to by their headings, fo
     - The payloads follow [API payloads].
     - _Requirements: 3.1, 3.2, 3.3, 3.5, 3.6, 3.7, 3.8, 3.9, 4.5, 4.6, 4.7, 4.8, 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 5.9, 6.1, 6.7, 7.2, 7.3, 7.5, 8.7, 8.8, 9.2, 9.3, 12.2, 12.3, 12.7, 13.1, 13.2, 13.3, 14.1, 14.2, 15.4_
 
-  - [x] 12.3 Implement the change and download routes in `my_apps/Studio/studio_app.py`
+  - [x] 12.3 Implement the change and download routes in `my_apps/MoldAndMagic/studio_app.py`
     - `GET /api/packs/<pack>/part.stl`: the Print_Gate is decided again from disk, the file goes out as `<pack>.stl`,
       and `part_NOT_OK.stl` is never served.
     - `POST /api/packs/<pack>/check`: 202, `already_checking` or `no_design`.
@@ -497,10 +497,10 @@ everything together. The design's sections are referred to by their headings, fo
     - **Property 34: No person-facing message leaks internals**
     - **Validates: Requirements 16.1, 16.2**
 
-  - [x] 12.11 Write the property test for the Studio's SDK imports in `tests/test_studio_imports.py`
-    - **Property 35: The Studio imports only the allowed SDK names**
+  - [x] 12.11 Write the property test for Mold & Magic's SDK imports in `tests/test_studio_imports.py`
+    - **Property 35: Mold & Magic imports only the allowed SDK names**
     - **Validates: Requirements 21.1, 22.13**
-    - Parse `main.py` and every `my_apps/Studio/studio_*.py` with `ast`, so that files added later are checked too.
+    - Parse `main.py` and every `my_apps/MoldAndMagic/studio_*.py` with `ast`, so that files added later are checked too.
 
   - [x] 12.12 Write the overview examples of Requirement 22.3 in `tests/test_studio_overview.py`
     - Temporary Packs in every card state, including Approved, with their Report dates; a folder whose name is not a
@@ -534,18 +534,18 @@ everything together. The design's sections are referred to by their headings, fo
     - _Requirements: 22.8, 16.2_
 
 - [x] 13. Checkpoint: the server
-  - Run the Studio's tests in the background, read the log, and check that the suite stays within 120 s.
+  - Run Mold & Magic's tests in the background, read the log, and check that the suite stays within 120 s.
   - Ensure all tests pass, ask the user if questions arise.
 
 - [x] 14. Chat_Bridge: process, start and lifecycle
   - [x] 14.1 Write the Chat_Stand_In and its scenarios
-    - `my_apps/Studio/tests/chat_stand_in.py`, standard library only:
+    - `my_apps/MoldAndMagic/tests/chat_stand_in.py`, standard library only:
       - it reads the scenario named by `STUDIO_STAND_IN_SCENARIO`;
       - it writes its argv, its working folder and every message it receives to `STUDIO_STAND_IN_TRANSCRIPT`;
       - it carries out the steps of [The Chat_Stand_In] (`reply`, `error`, `send` with `$session`, `wait`, `await`,
         `raw`, `spawn_child`, `exit`, `ignore_eof`);
       - it opens no socket.
-    - `my_apps/Studio/tests/chat_scenarios/*.json`: one file for each row of the scenario table, using the shapes
+    - `my_apps/MoldAndMagic/tests/chat_scenarios/*.json`: one file for each row of the scenario table, using the shapes
       observed in `.venv\_logs\acp_signed_out.log` and `acp_two_turns_summary.log`, with ids and times replaced.
     - _Requirements: 31.1, 31.15_
 
@@ -557,7 +557,7 @@ everything together. The design's sections are referred to by their headings, fo
       - `presetStores` entries with `scope`, `file` and `read`.
     - _Requirements: 31.15_
 
-  - [x] 14.3 Implement the process handling of `my_apps/Studio/studio_chat.py`
+  - [x] 14.3 Implement the process handling of `my_apps/MoldAndMagic/studio_chat.py`
     - Look up `subprocess`, `threading`, `queue`, `ctypes` (job objects) and `os.killpg` with Context7 first.
     - `ChatBridge` with an injectable process start. By default it starts the found Kiro_CLI with
       `["acp", "--agent-engine", "v3"]`, the repository root as working folder, no shell, pipes for all three
@@ -576,7 +576,7 @@ everything together. The design's sections are referred to by their headings, fo
       any test whose Chat_Bridge would start a program other than the Chat_Stand_In or the fake.
     - _Requirements: 21.11, 25.1, 25.2, 25.3, 27.8, 30.1, 30.2, 30.7, 31.1_
 
-  - [x] 14.4 Implement the lifecycle in `my_apps/Studio/studio_chat.py`
+  - [x] 14.4 Implement the lifecycle in `my_apps/MoldAndMagic/studio_chat.py`
     - The states of [Lifecycle], with each Failed reason and each Chat_Panel line from its table.
     - The start:
       - `initialize` and `session/new` with exactly the params of [Messages the Chat_Bridge sends and handles];
@@ -620,14 +620,14 @@ everything together. The design's sections are referred to by their headings, fo
     - _Requirements: 31.9, 30.1, 30.2_
 
   - [x] 14.9 Write the saved-rules examples of Requirement 31.14 in `tests/test_studio_chat_saved_rules.py`
-    - `presets` shows the line once and the Studio is Chat_Available. `presets_empty`, `presets_missing` and
+    - `presets` shows the line once and Mold & Magic is Chat_Available. `presets_empty`, `presets_missing` and
       `presets_unread` add no line, and the unread store is logged.
     - `stream` shows the line on a temporary repository whose `.kiro/settings/mcp.json` has an `autoApprove` entry,
       and on one whose `.kiro/agents/` holds a profile with an allow rule.
     - _Requirements: 31.14, 27.9, 27.14_
 
 - [x] 15. Chat_Bridge: Turns, permissions and the buttons
-  - [x] 15.1 Implement Turns, permission answers and the reply stream in `my_apps/Studio/studio_chat.py`
+  - [x] 15.1 Implement Turns, permission answers and the reply stream in `my_apps/MoldAndMagic/studio_chat.py`
     - Sending: refused unless the state is Ready and no Turn runs. The Turn, the person's message and an empty reply
       are created before the `session/prompt` is queued.
     - Chunks are appended in arrival order, with the blank line where the `messageId` changes.
@@ -644,7 +644,7 @@ everything together. The design's sections are referred to by their headings, fo
       foreign or too old cursor gets a snapshot.
     - _Requirements: 25.5, 25.7, 25.8, 25.9, 25.10, 25.11, 25.12, 25.16, 26.3, 27.4, 27.6, 27.7, 27.10, 27.11, 28.6, 28.7, 29.1, 29.2, 29.3, 29.4, 29.5, 29.6, 30.5, 30.7_
 
-  - [x] 15.2 Implement the message texts in `my_apps/Studio/studio_chat.py`
+  - [x] 15.2 Implement the message texts in `my_apps/MoldAndMagic/studio_chat.py`
     - `message_text(kind, pack, text)` gives `/design-interview`, `/design-interview repair: `,
       `In packs/<pack>: <text>` or the typed text.
     - `copy_text(kind, pack, text)` gives the copy texts of Requirement 11. The page uses the same templates.
@@ -731,7 +731,7 @@ everything together. The design's sections are referred to by their headings, fo
     - _Requirements: 31.6, 31.7, 31.13_
 
 - [x] 16. Chat routes, wiring and the Live_Check harness
-  - [x] 16.1 Wire the Chat_Bridge into `my_apps/Studio/studio_app.py` and `my_apps/Studio/studio_server.py`
+  - [x] 16.1 Wire the Chat_Bridge into `my_apps/MoldAndMagic/studio_app.py` and `my_apps/MoldAndMagic/studio_server.py`
     - The bridge starts after the bind and the Studio_State write, and never in a server that exits with code 3 or 4.
     - `POST /api/chat/poll`, `/api/chat/send`, `/api/chat/stop` and `/api/chat/new` go through the whole request gate,
       POST only, with the design's refusal codes and messages.
@@ -741,11 +741,11 @@ everything together. The design's sections are referred to by their headings, fo
     - _Requirements: 2.11, 13.12, 14.1, 25.1, 27.12, 30.1, 30.3, 30.8_
 
   - [x] 16.2 Write the property test for change and chat requests in `tests/test_studio_security.py`
-    - **Property 3: A change or chat request needs POST, the Studio's Origin and the token**
+    - **Property 3: A change or chat request needs POST, Mold & Magic's Origin and the token**
     - **Validates: Requirements 2.1, 2.2, 2.11, 27.12, 31.10**
 
-  - [x] 16.3 Write the property test for what the Studio writes in `tests/test_studio_boundary.py`
-    - **Property 36: The Studio writes only inside its allow-list**
+  - [x] 16.3 Write the property test for what Mold & Magic writes in `tests/test_studio_boundary.py`
+    - **Property 36: Mold & Magic writes only inside its allow-list**
     - **Validates: Requirements 21.5, 21.6, 21.7, 22.12**
     - Use the write recorder of `conftest.py` over the route and chat scenarios, and the `matcher` of every hook.
 
@@ -759,7 +759,7 @@ everything together. The design's sections are referred to by their headings, fo
       `session/new`, and the Packs' History is kept.
     - _Requirements: 31.11, 30.4, 30.8_
 
-  - [x] 16.6 Implement the Live_Check harness `my_apps/Studio/tests/live_check.py`
+  - [x] 16.6 Implement the Live_Check harness `my_apps/MoldAndMagic/tests/live_check.py`
     - It runs the real server in-process on a free port, with the real `find_kiro_cli` and the real start, and prints
       the address.
     - It sets the wire observer, which writes `.venv\_logs\studio_live_check.log`: for each message in either
@@ -777,12 +777,12 @@ everything together. The design's sections are referred to by their headings, fo
     - _Requirements: 23.10, 30.7_
 
 - [x] 17. Checkpoint: the chat
-  - Run the Studio's tests in the background, read the log, and check that the suite stays within 120 s and that no
+  - Run Mold & Magic's tests in the background, read the log, and check that the suite stays within 120 s and that no
     test started a program other than the Chat_Stand_In. Shared generators may move into `tests/conftest.py` here.
   - Ensure all tests pass, ask the user if questions arise.
 
 - [x] 18. The launcher
-  - [x] 18.1 Implement `my_apps/Studio/main.py`
+  - [x] 18.1 Implement `my_apps/MoldAndMagic/main.py`
     - It parses on Python 3.6 or later and checks the version against a module constant.
     - It looks for `shapein3d.parts` with `importlib.util.find_spec`. When it is missing, it restarts with the `.venv`
       Python (`os.execv` on POSIX; on Windows `subprocess.call`, with Ctrl+C ignored in the parent and the child's
@@ -790,24 +790,24 @@ everything together. The design's sections are referred to by their headings, fo
     - Then it calls `studio_launcher.main`.
     - _Requirements: 1.8, 1.9, 18.7_
 
-  - [x] 18.2 Implement `my_apps/Studio/studio_launcher.py`
+  - [x] 18.2 Implement `my_apps/MoldAndMagic/studio_launcher.py`
     - Look up `webbrowser`, `signal` and `ctypes` (`SetConsoleCtrlHandler`) with Context7 first.
     - The modes of [Launcher]. An unknown option gives one plain line.
-    - Finding a running Studio: the port in the Studio_State first, then 8731 to 8741; a bind test before each
+    - Finding a running Mold & Magic: the port in the Studio_State first, then 8731 to 8741; a bind test before each
       identity GET, which has a 1.5 s timeout on 127.0.0.1.
     - The foreground mode:
       - two console lines;
       - Ctrl+C caught;
       - on Windows, the console handler for close, logoff and shutdown, with the 3 s wait for chat;
       - on POSIX, SIGHUP and SIGTERM;
-      - "ShapeIn3D Studio has stopped." only after chat has closed.
+      - "Mold & Magic has stopped." only after chat has closed.
     - The detached start:
       - `pythonw` next to `sys.executable`, with `DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW`,
         first with `CREATE_BREAKAWAY_FROM_JOB` and again without it if that is refused;
       - `start_new_session` on POSIX;
       - null stdio and `close_fds`;
       - then a wait of at most 8 s for the launch ID and the identity.
-    - The browser opens per Requirements 1.1, 1.2 and 18.4, but not in `--hook` when the Studio already runs, nor
+    - The browser opens per Requirements 1.1, 1.2 and 18.4, but not in `--hook` when Mold & Magic already runs, nor
       with `--no-browser`.
     - `--hook` reads no input, ignores extra arguments, prints one line and always exits with 0 within 9.5 s.
     - `--stop` sends `POST /api/stop` with the Origin and the token, waits at most 15 s, and prints its line.
@@ -815,20 +815,20 @@ everything together. The design's sections are referred to by their headings, fo
     - _Requirements: 1.1, 1.2, 1.5, 1.6, 1.7, 1.10, 16.1, 18.2, 18.4, 18.5, 18.6, 18.7, 18.8, 30.1, 30.3_
 
   - [x] 18.3 Write the launcher integration tests in `tests/test_studio_launcher.py`
-    - The tests run on a temporary copy of the repository layout (`my_apps/Studio` and `packs/`), with `--port` on a
+    - The tests run on a temporary copy of the repository layout (`my_apps/MoldAndMagic` and `packs/`), with `--port` on a
       free range. Every child gets LOCALAPPDATA and PATH pointing to empty folders, so the real Kiro_CLI is never
       found, and BROWSER pointing to a stand-in that records what it opens.
     - The identity answer.
     - `--background` returns within 10 s, and a second `--background` reuses the running server with exit 0 and no
       second server.
-    - `--hook` prints one line, exits with 0, and opens nothing when the Studio already runs.
-    - `--stop` with a running Studio and without one.
+    - `--hook` prints one line, exits with 0, and opens nothing when Mold & Magic already runs.
+    - `--stop` with a running Mold & Magic and without one.
     - The `.venv` restart decision and the setup message.
     - An unknown option's line, and no "Traceback" in any output.
     - _Requirements: 1.1, 1.2, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 18.4, 18.5, 18.6, 18.7, 18.8_
 
 - [x] 19. The page
-  - [x] 19.1 Write `my_apps/Studio/Assets/studio.css` and `Assets/favicon.svg`
+  - [x] 19.1 Write `my_apps/MoldAndMagic/Assets/studio.css` and `Assets/favicon.svg`
     - One system font stack, and the accent colours and the tick, cross and dash colours of [The page].
     - Buttons at least 44 px high, `:focus-visible`, `prefers-color-scheme` with a theme attribute, and
       `prefers-reduced-motion`.
@@ -837,7 +837,7 @@ everything together. The design's sections are referred to by their headings, fo
     - A fixed Notice slot that covers no button, and the spinner.
     - _Requirements: 15.5, 17.1, 17.2, 17.3, 17.4, 17.5_
 
-  - [x] 19.2 Write `my_apps/Studio/Assets/studio-view3d.js`
+  - [x] 19.2 Write `my_apps/MoldAndMagic/Assets/studio-view3d.js`
     - Look up three.js 0.160.0 with Context7 first (`BufferGeometry`, `OrbitControls`, `GridHelper`,
       `MeshStandardMaterial`).
     - The scene of the 3D view bullet in [The page]:
@@ -848,7 +848,7 @@ everything together. The design's sections are referred to by their headings, fo
       - replaced geometries and materials disposed.
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.7, 17.3, 23.4_
 
-  - [x] 19.3 Write the core of `my_apps/Studio/Assets/studio.js`
+  - [x] 19.3 Write the core of `my_apps/MoldAndMagic/Assets/studio.js`
     - Hash routing, and the last Pack reopened.
     - The overview poll every second. The pack view is fetched again only when the revision changes.
     - The Objects_List: cards as buttons, dates through `Intl.DateTimeFormat`, the skipped message, the empty state,
@@ -863,13 +863,13 @@ everything together. The design's sections are referred to by their headings, fo
       - the 3D view through `import()`, with the fallback text when three.js cannot load.
     - The Next_Step_Line, with Cmd+V on a Mac.
     - The Notices.
-    - The "The Studio has stopped" banner, a retry every 2 s, and a reload when the server answers with another
+    - The "Mold & Magic has stopped" banner, a retry every 2 s, and a reload when the server answers with another
       instance.
     - All text goes in through `textContent` and styles through the CSSOM. The pure helpers are exported, and the UI
       starts only when `document` exists.
     - _Requirements: 1.11, 2.9, 3.1, 3.2, 3.3, 3.4, 3.6, 3.7, 3.8, 3.9, 4.7, 4.9, 5.1, 5.4, 5.5, 6.1, 7.2, 7.3, 7.5, 7.6, 8.7, 8.8, 9.2, 9.3, 10.8, 12.2, 12.3, 12.5, 12.6, 12.7, 14.1, 14.2, 15.1, 15.4, 15.5, 16.3, 16.4, 16.5_
 
-  - [x] 19.4 Add the welcome checklist, the printer choice and the theme to `my_apps/Studio/Assets/studio.js`
+  - [x] 19.4 Add the welcome checklist, the printer choice and the theme to `my_apps/MoldAndMagic/Assets/studio.js`
     - The checklist shows when it is neither finished nor skipped, and can be reopened from the header.
     - The 4 items. "Log in to Kiro" follows the chat's phase: a box to tick when no Kiro_CLI is found, a tick by
       itself, or the `kiro-cli login` line with Start chat again.
@@ -878,7 +878,7 @@ everything together. The design's sections are referred to by their headings, fo
     - The System, Light and Dark switch, remembered in the Studio_State.
     - _Requirements: 13.1, 13.2, 13.3, 13.4, 13.5, 13.6, 13.7, 13.8, 13.11, 13.12, 17.4_
 
-  - [x] 19.5 Add the three buttons and the Copy_Helper to `my_apps/Studio/Assets/studio.js`, and draw `Assets/kiro-chat.svg`
+  - [x] 19.5 Add the three buttons and the Copy_Helper to `my_apps/MoldAndMagic/Assets/studio.js`, and draw `Assets/kiro-chat.svg`
     - Each button's mode (send, busy or copy) comes from the chat state, with the line beside it, and the Ask for a
       change button reads Send or Copy to match.
     - A send goes to `POST /api/chat/send`. When the server answers `chat_not_available`, the button switches to Copy
@@ -890,12 +890,12 @@ everything together. The design's sections are referred to by their headings, fo
     - `kiro-chat.svg`: an original drawing as [The page] describes it, with no logo, screenshot or copied artwork.
     - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5, 11.6, 11.7, 11.8, 11.9, 28.1, 28.2, 28.3, 28.4, 28.6, 28.8_
 
-  - [x] 19.6 Write `my_apps/Studio/Assets/studio-chat.js`
+  - [x] 19.6 Write `my_apps/MoldAndMagic/Assets/studio-chat.js`
     - The "Chat with Kiro" button in the header, showing the chat's state in words; open and close; the overlay with
       Close below 1100 px; the focus moved to the box; Esc to close.
     - The long-poll loop on `POST /api/chat/poll` with its cursor, applying events and snapshots.
     - The transcript: Kiro's replies as plain text with `pre-wrap` through `textContent`, action lines with a tick or
-      a cross, and Studio lines in grey; the Credits_Line under each ended reply.
+      a cross, and Mold & Magic lines in grey; the Credits_Line under each ended reply.
     - While a Turn runs: "Kiro is thinking…" and Stop.
     - The box of 2,000 characters with a counter, and Send.
     - New chat or Start chat again while no Turn runs.
@@ -911,14 +911,14 @@ everything together. The design's sections are referred to by their headings, fo
     - Every Assets file name matches the pattern of the static file list.
     - _Requirements: 2.3, 2.5, 2.9, 4.1_
 
-  - [x]* 19.8 Write a Node suite for the page's pure helpers in `my_apps/Studio/tests/js/`
+  - [x]* 19.8 Write a Node suite for the page's pure helpers in `my_apps/MoldAndMagic/tests/js/`
     - The clipboard template, the mirror of the next step line, the date format, the plain-text insertion, and
       applying chat events to the transcript. It runs with `node --test` and is skipped when Node.js is missing.
     - _Requirements: 2.9, 11.1, 14.1, 30.5_
 
 - [x] 20. Steering, hook, setup scripts, README and `.gitignore`
-  - [x] 20.1 Add the Studio's local files to `.gitignore`
-    - Under a comment: `packs/*/history/`, `/my_printer.json` and `my_apps/Studio/state.json`.
+  - [x] 20.1 Add Mold & Magic's local files to `.gitignore`
+    - Under a comment: `packs/*/history/`, `/my_printer.json` and `my_apps/MoldAndMagic/state.json`.
     - _Requirements: 8.10, 20.4_
 
   - [x] 20.2 Make the two additions to `.kiro/steering/design-interview.md`
@@ -936,12 +936,12 @@ everything together. The design's sections are referred to by their headings, fo
       in PowerShell 7 when it is present. In WSL, run it in `sh` and `bash` from a temporary folder whose
       `.venv/bin/python` is a stand-in script that records its arguments. Run each in the background with a log.
     - Each must exit with 0, print exactly one line, return within 10 s, and leave the server running after its
-      shell has ended. Stop the Studio afterwards with `main.py --stop`. Starting the Studio starts the
+      shell has ended. Stop Mold & Magic afterwards with `main.py --stop`. Starting Mold & Magic starts the
       Chat_Process, which sends no prompt and spends no credits.
     - Automated shell checks done (see `.venv\_logs\studio_hook_checks.log`): cmd.exe and Windows PowerShell 5.1
       pass; PowerShell 7 and WSL not run (not installed / not driven).
     - **pending: needs the person to open a new Kiro session** (the real-session check below).
-    - Then check in real Kiro sessions: opening the folder starts the Studio, the browser opens once, and the address
+    - Then check in real Kiro sessions: opening the folder starts Mold & Magic, the browser opens once, and the address
       line is in the session's context; a second session opens nothing and prints the line again. If the Implementer
       cannot open a new session itself, ask the person to do it.
     - Record which result came from which check in `.venv\_logs\studio_hook_checks.log`.
@@ -966,8 +966,8 @@ everything together. The design's sections are referred to by their headings, fo
     - The hook's shape: v1, SessionStart, a command action, a timeout of at most 15, and no matcher.
     - _Requirements: 18.1, 20.1, 20.5_
 
-- [x] 21. Checkpoint: the whole Studio
-  - Run the Studio's tests in the background, read the log, and check that they finish within 120 s with every
+- [x] 21. Checkpoint: the whole Mold & Magic
+  - Run Mold & Magic's tests in the background, read the log, and check that they finish within 120 s with every
     `*_API_KEY` removed and no network.
   - Ensure all tests pass, ask the user if questions arise.
 
@@ -976,14 +976,14 @@ everything together. The design's sections are referred to by their headings, fo
     - Each command runs in the background with its log under `.venv\_logs\` ending with its exit code.
     - From `packages/shapein3d-sdk`:
       - `python -W error::DeprecationWarning -m pytest -q -p no:cacheprovider`;
-      - `python -m ruff check --config pyproject.toml . ../../examples ../../my_apps/Studio`;
+      - `python -m ruff check --config pyproject.toml . ../../examples ../../my_apps/MoldAndMagic`;
       - `python scripts/check_types.py`;
-      - `python -W error -m compileall -q src tests scripts benchmarks ../../examples ../../my_apps/Studio`;
+      - `python -W error -m compileall -q src tests scripts benchmarks ../../examples ../../my_apps/MoldAndMagic`;
       - `python -W error scripts/determinism_report.py`;
       - `python -m pytest -q -p no:cacheprovider tests/test_docs.py`.
     - From the repository root:
-      - `python -m mypy --config-file my_apps/Studio/tests/mypy.ini`;
-      - `python -m pytest -q -p no:cacheprovider my_apps/Studio`;
+      - `python -m mypy --config-file my_apps/MoldAndMagic/tests/mypy.ini`;
+      - `python -m pytest -q -p no:cacheprovider my_apps/MoldAndMagic`;
       - `python -m pytest -q -p no:cacheprovider tests/test_packs.py tests/test_catalogue.py`;
       - `git diff --check`.
     - Check that `git status --porcelain packages/shapein3d-sdk` is empty, and search the new and changed files for
@@ -1000,7 +1000,7 @@ everything together. The design's sections are referred to by their headings, fo
     - _Requirements: 23.6, 19.7_
 
   - [x] 22.3 Check the Studio_Page in a browser
-    - Run the Studio from a temporary copy of the repository layout with a failing temporary Pack added, so that
+    - Run Mold & Magic from a temporary copy of the repository layout with a failing temporary Pack added, so that
       nothing in the repository changes, and never press Approve on the real OB1 or OB2.
     - Check the Objects_List, the Object_Views of OB1 and OB2, the failing Pack, light and dark mode, and a window
       360 px wide.
@@ -1021,7 +1021,7 @@ everything together. The design's sections are referred to by their headings, fo
     - Done without a person (headless Edge, `live_check.py --stand-in`, LOCALAPPDATA and PATH pointing to an empty
       folder): `stream` (reply and credits line), `stop_pending` (Stop, then "Stopped"), `permissions` (refused
       action lines), `signed_out` and `signed_out_on_prompt` (the `kiro-cli login` line), `presets` (saved-rules
-      line), and a Studio with no Kiro_CLI (install command). Fixed: a refused action line put its cross on a line of
+      line), and a Mold & Magic with no Kiro_CLI (install command). Fixed: a refused action line put its cross on a line of
       its own (`li.action` picked up the flex `.action` rule; `studio.css`). Re-checked at 360 px.
     - _Requirements: 23.8_
 
@@ -1030,7 +1030,7 @@ everything together. The design's sections are referred to by their headings, fo
     - Only after every gate of task 22 passes. Check first that the Kiro_CLI is found and that `session/new` succeeds
       (signed in). If the Kiro_CLI is missing, the person is Signed_Out or there is no internet connection, tell the
       person what stopped it and ask before committing.
-    - Run `python my_apps/Studio/tests/live_check.py` from the repository root in the background, with its console
+    - Run `python my_apps/MoldAndMagic/tests/live_check.py` from the repository root in the background, with its console
       output in `.venv\_logs\studio_live_check_run.log` ending with its exit code. The observer writes
       `.venv\_logs\studio_live_check.log`.
     - Carry out steps 1 to 8 of [Live_Check with the real Kiro CLI (Req 23.9)] in one Conversation:
@@ -1061,14 +1061,14 @@ everything together. The design's sections are referred to by their headings, fo
 
   - [x] 23.3 Report to the person
     - What was built, the Chat_Panel included.
-    - How to start the Studio: the Setup_Script, opening the folder in Kiro, starting it by hand, its address, and
+    - How to start Mold & Magic: the Setup_Script, opening the folder in Kiro, starting it by hand, its address, and
       `kiro-cli login` for chat.
     - The results of the gates against the baseline, any difference found on the official pages (tasks 7.1, 7.3, 9.1
       and 20.5), and what the Live_Check observed, with the credits it spent.
     - _Requirements: 24.1, 24.9_
 
   - [x] 23.4 Stage the change by name and check what is staged
-    - Stage the Studio's files, the hook, the setup scripts, `README.md`, `.gitignore` and `design-interview.md` by
+    - Stage Mold & Magic's files, the hook, the setup scripts, `README.md`, `.gitignore` and `design-interview.md` by
       name.
     - Check that nothing of the following is staged: a `.env` file other than `.env.example`, a file under `.venv/`,
       a History, `my_printer.json`, `state.json`, or an API key (a value given to a name that ends in `_API_KEY`, or
@@ -1077,7 +1077,7 @@ everything together. The design's sections are referred to by their headings, fo
     - _Requirements: 24.2, 24.3_
 
   - [x] 23.5 Commit
-    - Make one commit with the message `Add ShapeIn3D Studio with Kiro chat (App 1)` (changed at the person's decision), only after task 23.1 (or the person's
+    - Make one commit with the message `Add Mold & Magic with Kiro chat (App 1)` (changed at the person's decision), only after task 23.1 (or the person's
       agreement to commit without it) and with every gate passing after it. Never skip a hook.
     - _Requirements: 21.9, 24.4, 24.8_
 
@@ -1089,12 +1089,12 @@ everything together. The design's sections are referred to by their headings, fo
 ## Notes
 
 - **Running commands.** Every command runs in the background with its output in a log under `.venv\_logs\` that
-  ends with the exit code (`tech.md`), and the log is read afterwards. The Studio's tests run from the repository
+  ends with the exit code (`tech.md`), and the log is read afterwards. Mold & Magic's tests run from the repository
   root:
 
   ```powershell
   New-Item -ItemType Directory -Force .venv\_logs | Out-Null
-  .venv\Scripts\python.exe -m pytest -q -p no:cacheprovider my_apps/Studio 2>&1 | ForEach-Object { "$_" } | Out-File -Encoding utf8 .venv\_logs\studio_tests.log
+  .venv\Scripts\python.exe -m pytest -q -p no:cacheprovider my_apps/MoldAndMagic 2>&1 | ForEach-Object { "$_" } | Out-File -Encoding utf8 .venv\_logs\studio_tests.log
   "exit $LASTEXITCODE" | Out-File -Encoding utf8 -Append .venv\_logs\studio_tests.log
   ```
 
@@ -1114,7 +1114,7 @@ everything together. The design's sections are referred to by their headings, fo
 - **The oracle of Property 9.** The oracle is the `report.txt` that the public check command writes, not a private
   SDK name. `tests/test_studio_report.py` runs `python -m shapein3d.parts check` on temporary copies of a tiny passing
   design and a tiny failing one, and `parse_report` must read each result back to the same first line and findings.
-  No private name of the SDK, such as `shapein3d.parts._report`, is imported in the Studio's code or in its tests
+  No private name of the SDK, such as `shapein3d.parts._report`, is imported in Mold & Magic's code or in its tests
   (Requirements 21.1 and 22.13).
 - **Documentation and official pages.** Context7 is used before writing code that uses three.js or the Python
   standard library, and Fetch for the printers, the slicers, the ACP pages and the uv and Node.js pages

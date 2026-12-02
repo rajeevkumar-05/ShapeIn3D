@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="studio-token" content="{{token}}">
+<meta name="studio-instance" content="{{instance}}">
+<meta name="studio-system" content="{{system}}">
+<title>Mold &amp; Magic</title>
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="stylesheet" href="/assets/studio.css">
+<script type="importmap" nonce="{{nonce}}">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<header id="studio-header">
+  <h1 id="studio-name">Mold &amp; Magic</h1>
+  <p id="next-step" aria-live="polite"></p>
+  <p id="notice" role="status" aria-live="polite"></p>
+</header>
+<main id="studio-main"></main>
+<noscript>Mold &amp; Magic needs JavaScript. Turn it on in your browser, then reload this page.</noscript>
+<script type="module" src="/assets/studio.js"></script>
+</body>
+</html>

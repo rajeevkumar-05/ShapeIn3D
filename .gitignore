@@ -41,19 +41,19 @@ Thumbs.db
 .idea/
 .vscode/
 
-# ShapeIn3D Studio local files
+# Mold & Magic local files
 packs/*/history/
 /my_printer.json
-my_apps/Studio/state.json
+my_apps/MoldAndMagic/state.json
 
-# ShapeIn3D Workshop: business and run-time files (D2)
-my_apps/Workshop/workshop.json
-my_apps/Workshop/workshop.json.broken-*
-my_apps/Workshop/shelf.json
-my_apps/Workshop/print_log.csv
-my_apps/Workshop/photos/
-my_apps/Workshop/state.json
-my_apps/Workshop/tools/*
-!my_apps/Workshop/tools/.gitkeep
-my_apps/Workshop/parts/*
-!my_apps/Workshop/parts/.gitkeep
+# BenchKeeper: business and run-time files (D2)
+my_apps/BenchKeeper/workshop.json
+my_apps/BenchKeeper/workshop.json.broken-*
+my_apps/BenchKeeper/shelf.json
+my_apps/BenchKeeper/print_log.csv
+my_apps/BenchKeeper/photos/
+my_apps/BenchKeeper/state.json
+my_apps/BenchKeeper/tools/*
+!my_apps/BenchKeeper/tools/.gitkeep
+my_apps/BenchKeeper/parts/*
+!my_apps/BenchKeeper/parts/.gitkeep

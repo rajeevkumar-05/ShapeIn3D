@@ -99,7 +99,7 @@
         "timestamp": 1796062890420
       }
     ],
-    "1.2 Add the Studio's test tools and the offline test fixtures": [
+    "1.2 Add Mold & Magic's test tools and the offline test fixtures": [
       {
         "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
         "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
@@ -116,7 +116,7 @@
         "timestamp": 1796063162908
       }
     ],
-    "2.1 Implement `my_apps/Studio/studio_paths.py`": [
+    "2.1 Implement `my_apps/MoldAndMagic/studio_paths.py`": [
       {
         "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
         "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
@@ -145,7 +145,7 @@
         "timestamp": 1796065535636
       }
     ],
-    "2.3 Implement `my_apps/Studio/studio_files.py`": [
+    "2.3 Implement `my_apps/MoldAndMagic/studio_files.py`": [
       {
         "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
         "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
@@ -162,7 +162,7 @@
         "timestamp": 1796063812516
       }
     ],
-    "3.1 Implement `my_apps/Studio/studio_report.py`": [
+    "3.1 Implement `my_apps/MoldAndMagic/studio_report.py`": [
       {
         "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
         "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
@@ -232,7 +232,7 @@
         "timestamp": 1796065958609
       }
     ],
-    "4.1 Implement `my_apps/Studio/studio_status.py`": [
+    "4.1 Implement `my_apps/MoldAndMagic/studio_status.py`": [
       {
         "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
         "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
@@ -302,7 +302,7 @@
         "timestamp": 1796065960850
       }
     ],
-    "5.1 Implement `my_apps/Studio/studio_history.py`": [
+    "5.1 Implement `my_apps/MoldAndMagic/studio_history.py`": [
       {
         "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
         "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
@@ -360,7 +360,7 @@
         "timestamp": 1796065963348
       }
     ],
-    "6.1 Implement `my_apps/Studio/studio_approve.py`": [
+    "6.1 Implement `my_apps/MoldAndMagic/studio_approve.py`": [
       {
         "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
         "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
@@ -418,7 +418,7 @@
         "timestamp": 1796065965282
       }
     ],
-    "7.1 Confirm the slicer locations with Fetch and implement `my_apps/Studio/studio_slicers.py`": [
+    "7.1 Confirm the slicer locations with Fetch and implement `my_apps/MoldAndMagic/studio_slicers.py`": [
       {
         "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
         "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
@@ -447,7 +447,7 @@
         "timestamp": 1796065538075
       }
     ],
-    "7.3 Read the printers' official spec pages with Fetch and write `my_apps/Studio/Assets/printers.json`": [
+    "7.3 Read the printers' official spec pages with Fetch and write `my_apps/MoldAndMagic/Assets/printers.json`": [
       {
         "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
         "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
@@ -486,7 +486,7 @@
         "timestamp": 1796065534760
       }
     ],
-    "7.5 Implement `my_apps/Studio/studio_settings.py`": [
+    "7.5 Implement `my_apps/MoldAndMagic/studio_settings.py`": [
       {
         "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
         "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
@@ -503,7 +503,7 @@
         "timestamp": 1796065416562
       }
     ],
-    "8.1 Implement `my_apps/Studio/studio_jsonrpc.py`": [
+    "8.1 Implement `my_apps/MoldAndMagic/studio_jsonrpc.py`": [
       {
         "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
         "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
@@ -532,7 +532,7 @@
         "timestamp": 1796065538543
       }
     ],
-    "8.3 Implement `my_apps/Studio/studio_kiro_cli.py`": [
+    "8.3 Implement `my_apps/MoldAndMagic/studio_kiro_cli.py`": [
       {
         "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
         "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
@@ -566,7 +566,7 @@
         "timestamp": 1796065535186
       }
     ],
-    "9.1 Re-read the ACP pages with Fetch and implement `my_apps/Studio/studio_permissions.py`": [
+    "9.1 Re-read the ACP pages with Fetch and implement `my_apps/MoldAndMagic/studio_permissions.py`": [
       {
         "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
         "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
@@ -660,7 +660,7 @@
         "timestamp": 1796065967390
       }
     ],
-    "9.8 Implement `my_apps/Studio/studio_saved_rules.py`": [
+    "9.8 Implement `my_apps/MoldAndMagic/studio_saved_rules.py`": [
       {
         "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
         "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
@@ -694,7 +694,7 @@
         "timestamp": 1796066474226
       }
     ],
-    "11.1 Implement `my_apps/Studio/studio_runner.py`": [
+    "11.1 Implement `my_apps/MoldAndMagic/studio_runner.py`": [
       {
         "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
         "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
@@ -711,7 +711,7 @@
         "timestamp": 1796066657592
       }
     ],
-    "11.2 Implement `my_apps/Studio/studio_build_worker.py`": [
+    "11.2 Implement `my_apps/MoldAndMagic/studio_build_worker.py`": [
       {
         "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
         "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
@@ -728,7 +728,7 @@
         "timestamp": 1796066658161
       }
     ],
-    "11.3 Implement `my_apps/Studio/studio_builds.py`": [
+    "11.3 Implement `my_apps/MoldAndMagic/studio_builds.py`": [
       {
         "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
         "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
@@ -769,7 +769,7 @@
         "timestamp": 1796066919124
       }
     ],
-    "11.7 Implement `my_apps/Studio/studio_watcher.py`": [
+    "11.7 Implement `my_apps/MoldAndMagic/studio_watcher.py`": [
       {
         "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
         "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
@@ -786,21 +786,21 @@
         "timestamp": 1796067268499
       }
     ],
-    "12.1 Implement `my_apps/Studio/studio_server.py` and `my_apps/Studio/studio.html`": [
+    "12.1 Implement `my_apps/MoldAndMagic/studio_server.py` and `my_apps/MoldAndMagic/studio.html`": [
       {
         "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
         "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
         "timestamp": 1796061496917
       }
     ],
-    "12.2 Implement the read routes in `my_apps/Studio/studio_app.py`": [
+    "12.2 Implement the read routes in `my_apps/MoldAndMagic/studio_app.py`": [
       {
         "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
         "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
         "timestamp": 1796061497141
       }
     ],
-    "12.3 Implement the change and download routes in `my_apps/Studio/studio_app.py`": [
+    "12.3 Implement the change and download routes in `my_apps/MoldAndMagic/studio_app.py`": [
       {
         "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
         "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
@@ -849,7 +849,7 @@
         "timestamp": 1796061499758
       }
     ],
-    "12.11 Write the property test for the Studio's SDK imports in `tests/test_studio_imports.py`": [
+    "12.11 Write the property test for Mold & Magic's SDK imports in `tests/test_studio_imports.py`": [
       {
         "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
         "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
@@ -912,14 +912,14 @@
         "timestamp": 1796061501773
       }
     ],
-    "14.3 Implement the process handling of `my_apps/Studio/studio_chat.py`": [
+    "14.3 Implement the process handling of `my_apps/MoldAndMagic/studio_chat.py`": [
       {
         "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
         "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
         "timestamp": 1796061501944
       }
     ],
-    "14.4 Implement the lifecycle in `my_apps/Studio/studio_chat.py`": [
+    "14.4 Implement the lifecycle in `my_apps/MoldAndMagic/studio_chat.py`": [
       {
         "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
         "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
@@ -961,14 +961,14 @@
         "timestamp": 1796061503783
       }
     ],
-    "15.1 Implement Turns, permission answers and the reply stream in `my_apps/Studio/studio_chat.py`": [
+    "15.1 Implement Turns, permission answers and the reply stream in `my_apps/MoldAndMagic/studio_chat.py`": [
       {
         "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
         "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
         "timestamp": 1796061503980
       }
     ],
-    "15.2 Implement the message texts in `my_apps/Studio/studio_chat.py`": [
+    "15.2 Implement the message texts in `my_apps/MoldAndMagic/studio_chat.py`": [
       {
         "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
         "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
@@ -1073,7 +1073,7 @@
         "timestamp": 1796061507770
       }
     ],
-    "16.1 Wire the Chat_Bridge into `my_apps/Studio/studio_app.py` and `my_apps/Studio/studio_server.py`": [
+    "16.1 Wire the Chat_Bridge into `my_apps/MoldAndMagic/studio_app.py` and `my_apps/MoldAndMagic/studio_server.py`": [
       {
         "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
         "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
@@ -1087,7 +1087,7 @@
         "timestamp": 1796061508107
       }
     ],
-    "16.3 Write the property test for what the Studio writes in `tests/test_studio_boundary.py`": [
+    "16.3 Write the property test for what Mold & Magic writes in `tests/test_studio_boundary.py`": [
       {
         "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
         "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
@@ -1108,7 +1108,7 @@
         "timestamp": 1796061508556
       }
     ],
-    "16.6 Implement the Live_Check harness `my_apps/Studio/tests/live_check.py`": [
+    "16.6 Implement the Live_Check harness `my_apps/MoldAndMagic/tests/live_check.py`": [
       {
         "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
         "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
@@ -1129,14 +1129,14 @@
         "timestamp": 1796061509004
       }
     ],
-    "18.1 Implement `my_apps/Studio/main.py`": [
+    "18.1 Implement `my_apps/MoldAndMagic/main.py`": [
       {
         "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
         "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
         "timestamp": 1796061509154
       }
     ],
-    "18.2 Implement `my_apps/Studio/studio_launcher.py`": [
+    "18.2 Implement `my_apps/MoldAndMagic/studio_launcher.py`": [
       {
         "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
         "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
@@ -1150,42 +1150,42 @@
         "timestamp": 1796061509512
       }
     ],
-    "19.1 Write `my_apps/Studio/Assets/studio.css` and `Assets/favicon.svg`": [
+    "19.1 Write `my_apps/MoldAndMagic/Assets/studio.css` and `Assets/favicon.svg`": [
       {
         "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
         "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
         "timestamp": 1796061509671
       }
     ],
-    "19.2 Write `my_apps/Studio/Assets/studio-view3d.js`": [
+    "19.2 Write `my_apps/MoldAndMagic/Assets/studio-view3d.js`": [
       {
         "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
         "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
         "timestamp": 1796061509958
       }
     ],
-    "19.3 Write the core of `my_apps/Studio/Assets/studio.js`": [
+    "19.3 Write the core of `my_apps/MoldAndMagic/Assets/studio.js`": [
       {
         "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
         "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
         "timestamp": 1796061510107
       }
     ],
-    "19.4 Add the welcome checklist, the printer choice and the theme to `my_apps/Studio/Assets/studio.js`": [
+    "19.4 Add the welcome checklist, the printer choice and the theme to `my_apps/MoldAndMagic/Assets/studio.js`": [
       {
         "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
         "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
         "timestamp": 1796061510271
       }
     ],
-    "19.5 Add the three buttons and the Copy_Helper to `my_apps/Studio/Assets/studio.js`, and draw `Assets/kiro-chat.svg`": [
+    "19.5 Add the three buttons and the Copy_Helper to `my_apps/MoldAndMagic/Assets/studio.js`, and draw `Assets/kiro-chat.svg`": [
       {
         "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
         "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
         "timestamp": 1796061510457
       }
     ],
-    "19.6 Write `my_apps/Studio/Assets/studio-chat.js`": [
+    "19.6 Write `my_apps/MoldAndMagic/Assets/studio-chat.js`": [
       {
         "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
         "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
@@ -1199,7 +1199,7 @@
         "timestamp": 1796061510791
       }
     ],
-    "20.1 Add the Studio's local files to `.gitignore`": [
+    "20.1 Add Mold & Magic's local files to `.gitignore`": [
       {
         "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
         "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
@@ -1241,7 +1241,7 @@
         "timestamp": 1796061512060
       }
     ],
-    "21. Checkpoint: the whole Studio": [
+    "21. Checkpoint: the whole Mold & Magic": [
       {
         "executionId": "f7abbe10-4d13-46f2-a42c-1dc880d0d8b2",
         "chatSessionId": "sess_7093b8d6-542b-4ac4-ad70-fecc5f86f67e",
