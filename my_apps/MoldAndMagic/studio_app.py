@@ -74,7 +74,8 @@ SHA_RE = re.compile(r"[0-9a-f]{64}")
 NUMBER_RE = re.compile(r"[0-9]{1,9}")
 ENGINE_TIMEOUT_S = 120.0
 SETTING_KEYS = ("theme", "slicer", "lastPack", "welcome")
-THEMES = ("system", "light", "dark")
+THEMES = ("system", "light", "dark", "spooky")
+DEFAULT_THEME = "spooky"  # for a person who has not chosen a theme yet; a saved choice always wins
 WELCOME_SETTINGS = ("kiroLogin", "skipped", "reopened")
 
 ChatState = Callable[[], str]
@@ -500,7 +501,7 @@ class StudioApp:
     def _settings_view(state: Mapping[str, Any], packs: Mapping[str, object]) -> dict[str, Any]:
         theme = state.get("theme")
         return {
-            "theme": theme if theme in THEMES else "system",
+            "theme": theme if theme in THEMES else DEFAULT_THEME,
             "slicer": state.get("slicer") if isinstance(state.get("slicer"), str) else None,
             "lastPack": reopen_pack(state.get("lastPack"), set(packs)),
         }

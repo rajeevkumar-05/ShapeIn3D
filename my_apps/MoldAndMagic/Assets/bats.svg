@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 44" width="120" height="44" aria-hidden="true" focusable="false">
+  <defs>
+    <path id="bat" d="M12 4 13.4 2 14.2 5.4Q17 4.4 20 5.6Q23 6.8 24 3.4Q24.4 8.4 21 11Q19 9.4 17.4 11L14.6 8.6 12 12 9.4 8.6 6.6 11Q5 9.4 3 11Q-0.4 8.4 0 3.4Q1 6.8 4 5.6Q7 4.4 9.8 5.4L10.6 2z"/>
+  </defs>
+  <g fill="#9a78c8">
+    <use href="#bat" x="4" y="6"/>
+    <use href="#bat" transform="translate(50 22) scale(1.4)"/>
+    <use href="#bat" transform="translate(96 4) scale(0.9)"/>
+  </g>
+</svg>

@@ -60,7 +60,7 @@ def _number(value: object) -> float | None:
 # --- Studio_State ----------------------------------------------------------------------------------------------------
 
 _WELCOME_FLAGS = ("kiroLogin", "finished", "skipped")
-_THEMES = ("system", "light", "dark")
+_THEMES = ("system", "light", "dark", "spooky")
 
 
 def _clean_state(raw: object) -> dict[str, Any]:

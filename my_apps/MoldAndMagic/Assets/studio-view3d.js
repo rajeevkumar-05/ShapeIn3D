@@ -7,6 +7,31 @@ export const COMPONENT_COLOUR = '#22c55e';
 export const COMPONENT_OPACITY = 0.3;
 export const GRID_STEP_MM = 10;
 
+/**
+ * Colours and light levels for a theme. The view's own background comes from the page's CSS (--view-bg).
+ * Spooky: an orange bed grid and a soft warm lantern light; every other theme keeps the plain white light.
+ */
+export function lookFor(theme) {
+  if (theme === 'spooky') {
+    return {
+      gridCentre: 0xff8c1a, gridLine: 0xb3560f,
+      sky: 0xffc89a, ground: 0x2b1240, hemisphere: 0.55,
+      sun: 0xffb870, sunLevel: 0.5,
+      lantern: 0xff9a3c, lanternLevel: 3.0,
+    };
+  }
+  return {
+    gridCentre: 0x888888, gridLine: 0xbbbbbb,
+    sky: 0xffffff, ground: 0x666666, hemisphere: 1.0,
+    sun: 0xffffff, sunLevel: 2.0,
+    lantern: 0xffffff, lanternLevel: 0,
+  };
+}
+
+function pageTheme() {
+  return document.documentElement.getAttribute('data-theme');
+}
+
 /** The grid's side in mm: a whole number of 10 mm squares, centred on the origin, big enough for the object. */
 export function gridSize(maxExtent) {
   const needed = Math.max(100, 2 * (Number.isFinite(maxExtent) ? maxExtent : 0));
@@ -79,6 +104,23 @@ export function createView(container) {
   const sun = new THREE.DirectionalLight(0xffffff, 2.0);
   sun.position.set(100, -150, 250);
   scene.add(sun);
+  const lantern = new THREE.PointLight(0xffffff, 0, 0, 0); // no fall-off: a soft, even warm glow
+  lantern.position.set(60, -90, 140);
+  scene.add(lantern);
+  let look = lookFor(pageTheme());
+  let gridMm = gridSize(0);
+
+  function applyLook() {
+    look = lookFor(pageTheme());
+    hemisphere.color.setHex(look.sky);
+    hemisphere.groundColor.setHex(look.ground);
+    hemisphere.intensity = look.hemisphere;
+    sun.color.setHex(look.sun);
+    sun.intensity = look.sunLevel;
+    lantern.color.setHex(look.lantern);
+    lantern.intensity = look.lanternLevel;
+  }
+  applyLook();
 
   const content = new THREE.Group();
   scene.add(content);
@@ -117,7 +159,8 @@ export function createView(container) {
       grid.geometry.dispose();
       for (const m of Array.isArray(grid.material) ? grid.material : [grid.material]) m.dispose();
     }
-    grid = new THREE.GridHelper(size, size / GRID_STEP_MM, 0x888888, 0xbbbbbb);
+    gridMm = size;
+    grid = new THREE.GridHelper(size, size / GRID_STEP_MM, look.gridCentre, look.gridLine);
     grid.rotation.x = Math.PI / 2; // GridHelper lies in XZ; turn it onto the XY bed
     scene.add(grid);
   }
@@ -136,6 +179,7 @@ export function createView(container) {
     camera.updateProjectionMatrix();
     controls.target.copy(centre);
     controls.update();
+    lantern.position.copy(centre).addScaledVector(new THREE.Vector3(0.4, -0.6, 1).normalize(), radius * 2);
   }
 
   function show(meshes) {
@@ -182,6 +226,11 @@ export function createView(container) {
 
   controls.addEventListener('change', render);
   controls.addEventListener('start', () => { userMoved = true; });
+  // A theme change while the view is open: new light and grid colours at once.
+  const themeWatch = typeof MutationObserver === 'function'
+    ? new MutationObserver(() => { applyLook(); replaceGrid(gridMm); render(); })
+    : null;
+  if (themeWatch) themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null;
   if (observer) observer.observe(container);
   else window.addEventListener('resize', resize);
@@ -195,6 +244,7 @@ export function createView(container) {
       for (const m of Array.isArray(grid.material) ? grid.material : [grid.material]) m.dispose();
     }
     disposed = true;
+    if (themeWatch) themeWatch.disconnect();
     controls.removeEventListener('change', render);
     controls.dispose();
     if (observer) observer.disconnect();

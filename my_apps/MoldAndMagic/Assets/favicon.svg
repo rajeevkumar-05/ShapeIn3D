@@ -1,5 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" aria-label="ShapeIn3D Studio">
-  <rect width="32" height="32" rx="6" fill="#2563eb"/>
-  <path d="M16 6 26 11.5v9L16 26 6 20.5v-9z" fill="none" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
-  <path d="M6 11.5 16 17l10-5.5M16 17v9" fill="none" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" aria-label="Mold &amp; Magic jack-o'-lantern">
+  <rect width="32" height="32" rx="6" fill="#150a22"/>
+  <path d="M16 8c0-2 1-3.5 3-4" fill="none" stroke="#86c06c" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M16 8c-2.5-1.2-5.5-1.2-8 .8-3.2 2.6-3.8 8.6-1.4 12.6C8.4 24.4 11.8 26 16 26s7.6-1.6 9.4-4.6c2.4-4 1.8-10-1.4-12.6-2.5-2-5.5-2-8-.8z" fill="#ff8c1a"/>
+  <path d="M16 8c-1.4 3-1.4 14 0 18" fill="none" stroke="#d96d00" stroke-width="1"/>
+  <path d="M9.5 14.5 13 14.5 11.2 18z" fill="#150a22"/>
+  <path d="M19 14.5 22.5 14.5 20.8 18z" fill="#150a22"/>
+  <path d="M10 21l2 1.6 1.6-1.2 2.4 1.4 2.4-1.4 1.6 1.2 2-1.6-.6 2.2c-1.4 1.2-3.2 1.8-5.4 1.8s-4-.6-5.4-1.8z" fill="#150a22"/>
 </svg>

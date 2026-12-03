@@ -17,6 +17,19 @@ export const NOTICE_MS = 8000;
 export const EXAMPLE_PACK = 'OB1_galaxy_a36_case';
 export const PACK_RE = /^OB[1-9][0-9]*_[a-z0-9_]+$/;
 export const EMPTY_LIST_TEXT = 'No objects yet: click Make something new';
+export const DEFAULT_THEME = 'spooky';
+/** Friendlier wording for the Spooky theme only. Check names, numbers and failure messages are never listed here. */
+export const SPOOKY_TEXT = {
+  emptyList: 'No creations yet. Make something new to cast your first spell.',
+  loading: 'Waking this creation\u2026',
+  viewMaking: 'Conjuring the 3D view\u2026',
+  viewUpdating: 'Stirring the 3D view\u2026',
+  checking: 'Casting the check\u2026',
+};
+/** The words for `key`: the Spooky ones when `theme` is spooky, otherwise `plain`. */
+export function friendly(key, plain, theme) {
+  return theme === 'spooky' && Object.prototype.hasOwnProperty.call(SPOOKY_TEXT, key) ? SPOOKY_TEXT[key] : plain;
+}
 export const VIEW_OFFLINE_TEXT = 'The 3D view needs an internet connection to load; everything else works';
 export const TICK = '\u2713';
 export const CROSS = '\u2717';
@@ -188,7 +201,7 @@ export const shared = {
   view: null,
   viewRevision: null,
   revision: null,
-  settings: { theme: 'system', slicer: null, lastPack: null },
+  settings: { theme: 'spooky', slicer: null, lastPack: null },
   welcome: null,
   started: 0,
   lastEventId: null,
@@ -364,10 +377,24 @@ export function setBanner(text) {
   ui.banner.hidden = !text;
 }
 
+/** The theme on the page now ('light', 'dark', 'spooky'), or null for System. */
+function pageTheme() {
+  const root = typeof document !== 'undefined' ? document.documentElement : null;
+  return root && typeof root.getAttribute === 'function' ? root.getAttribute('data-theme') : null;
+}
+
 export function applyTheme(theme) {
   const root = document.documentElement;
-  if (theme === 'light' || theme === 'dark') root.setAttribute('data-theme', theme);
+  const before = pageTheme();
+  if (theme === 'light' || theme === 'dark' || theme === 'spooky') root.setAttribute('data-theme', theme);
   else root.removeAttribute('data-theme');
+  if (pageTheme() === before) return;
+  const icon = typeof document.querySelector === 'function' ? document.querySelector('link[rel="icon"]') : null;
+  if (icon) icon.setAttribute('href', theme === 'spooky' ? '/assets/favicon.svg' : '/assets/favicon-classic.svg');
+  if (listCtx) { // the list's words depend on the theme: draw it again
+    listCtx.sig = null;
+    if (shared.route.name === 'list') renderList();
+  }
 }
 
 function setNextStep(text) {
@@ -536,7 +563,10 @@ function renderList() {
   listCtx.skipped.hidden = !skippedText;
   const packs = Array.isArray(overview.packs) ? overview.packs : [];
   if (!packs.length) {
-    listCtx.cards.replaceChildren(el('p', { text: EMPTY_LIST_TEXT }));
+    const bats = el('img', { class: 'deco bats', src: '/assets/bats.svg', alt: '', width: 120, height: 44, attrs: { 'aria-hidden': 'true' } });
+    listCtx.cards.replaceChildren(
+      el('div', { class: 'empty-state' }, el('p', { text: friendly('emptyList', EMPTY_LIST_TEXT, pageTheme()) }), bats),
+    );
     return;
   }
   const list = el('ul', { class: 'cards' });
@@ -589,11 +619,11 @@ function mountObject(route) {
     fetching: false,
   };
   objectCtx = ctx;
-  ctx.loading = waiting('Loading this object\u2026');
+  ctx.loading = waiting(friendly('loading', 'Loading this object\u2026', pageTheme()));
 
   const back = el('a', { class: 'button', href: '#/', text: '\u2190 My objects' });
-  ctx.viewFallback = el('p', { class: 'view-fallback', text: 'Making the 3D view\u2026' });
-  ctx.viewNoteText = el('span', { text: 'Updating the 3D view\u2026' });
+  ctx.viewFallback = el('p', { class: 'view-fallback', text: friendly('viewMaking', 'Making the 3D view\u2026', pageTheme()) });
+  ctx.viewNoteText = el('span', { text: friendly('viewUpdating', 'Updating the 3D view\u2026', pageTheme()) });
   ctx.viewNote = el('p', { class: 'view-note', attrs: { role: 'status' } }, spinner(), ctx.viewNoteText);
   ctx.viewNote.hidden = true;
   ctx.viewHost = el('div', { class: 'view3d', attrs: { 'aria-label': '3D view of the object' } }, ctx.viewFallback, ctx.viewNote);
@@ -836,7 +866,7 @@ function renderActions(ctx, view) {
       nodes.push(...readyButtons(ctx, view, plan));
     }
     if (!view.old) {
-      if (view.checking) nodes.push(el('div', { class: 'row' }, el('button', { type: 'button', disabled: true }, spinner(), 'Checking\u2026')));
+      if (view.checking) nodes.push(el('div', { class: 'row' }, el('button', { type: 'button', disabled: true }, spinner(), friendly('checking', 'Checking\u2026', pageTheme()))));
       else if (view.offerCheck) {
         nodes.push(el('div', { class: 'row' }, button(ctx.busy.check ? 'Checking\u2026' : 'Check it now', () => checkNow(ctx), { disabled: ctx.busy.check })));
       }
@@ -1336,6 +1366,7 @@ export const THEMES = [
   ['system', 'System'],
   ['light', 'Light'],
   ['dark', 'Dark'],
+  ['spooky', 'Spooky'],
 ];
 
 function sizeText(value) {
@@ -1550,7 +1581,7 @@ function buildThemeControls(container) {
 
 on('header', buildThemeControls);
 on('overview', (data) => {
-  if (ui.themeSelect && document.activeElement !== ui.themeSelect) ui.themeSelect.value = shared.settings.theme || 'system';
+  if (ui.themeSelect && document.activeElement !== ui.themeSelect) ui.themeSelect.value = shared.settings.theme || DEFAULT_THEME;
   renderWelcome(data);
 });
 

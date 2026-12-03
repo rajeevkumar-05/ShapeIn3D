@@ -54,6 +54,25 @@
   color-scheme: dark;
 }
 
+/* Spooky (Kiroween): near-black purple, pumpkin orange, soft green passes, clear red failures. Every text pair is at
+   least 4.5:1; tests/test_studio_spooky.py checks them. Declared after the dark rules so it wins on equal weight. */
+:root[data-theme="spooky"] {
+  --bg: #150a22;
+  --panel: #241236;
+  --text: #f4ecff;
+  --muted: #cdbfe0;
+  --line: #7a58a6;
+  --accent: #ff8c1a;
+  --on-accent: #150a22;
+  --tick: #86efac;
+  --cross: #ff6b6b;
+  --dash: #b4a2cc;
+  --notice-bg: #3d1f66;
+  --banner-bg: #7a1020;
+  --view-bg: #0d0617;
+  color-scheme: dark;
+}
+
 *, *::before, *::after { box-sizing: border-box; }
 
 html { -webkit-text-size-adjust: 100%; }
@@ -356,6 +375,49 @@ textarea { width: 100%; min-height: 6rem; resize: vertical; }
 .chat-messages li.action { display: block; font-size: 0.875rem; background: transparent; padding: 0.25rem 0.5rem; }
 .chat-messages li.studio { font-size: 0.875rem; color: var(--muted); background: transparent; padding: 0.25rem 0.5rem; }
 .chat-form textarea { margin: 0.25rem 0; }
+
+/* Spooky decorations: drawings from Assets/, hidden in the other themes, never above text or buttons. */
+.deco { display: none; }
+.empty-state { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; }
+.empty-state p { margin: 0; }
+
+:root[data-theme="spooky"] .deco { display: block; }
+:root[data-theme="spooky"] #studio-header { position: relative; border-bottom-color: var(--accent); }
+:root[data-theme="spooky"] #studio-header > :not(.web) { position: relative; }
+:root[data-theme="spooky"] #studio-header > .logo { width: 32px; height: 32px; flex: 0 0 auto; }
+:root[data-theme="spooky"] #studio-header > .web {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 56px;
+  height: 56px;
+  pointer-events: none;
+}
+:root[data-theme="spooky"] .empty-state .bats { width: 120px; max-width: 100%; height: auto; pointer-events: none; }
+:root[data-theme="spooky"] button.primary, :root[data-theme="spooky"] .button.primary { font-weight: 700; }
+
+/* Spooky spinner: a small candle flame that flickers. Nothing moves under prefers-reduced-motion. */
+:root[data-theme="spooky"] .spinner {
+  width: 0.9em;
+  height: 1.4em;
+  border: 0;
+  border-radius: 0;
+  background: url("/assets/flame.svg") center / contain no-repeat;
+  transform-origin: 50% 90%;
+  animation: studio-flicker 1.1s ease-in-out infinite;
+  vertical-align: -0.3em;
+}
+
+@keyframes studio-flicker {
+  0%, 100% { transform: scale(1, 1) rotate(0deg); opacity: 1; }
+  20% { transform: scale(0.94, 1.06) rotate(-3deg); opacity: 0.9; }
+  45% { transform: scale(1.05, 0.94) rotate(2deg); opacity: 1; }
+  70% { transform: scale(0.97, 1.04) rotate(-2deg); opacity: 0.85; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="spooky"] .spinner { animation: none; }
+}
 
 @media (max-width: 1099px) {
   #chat-panel.overlay {

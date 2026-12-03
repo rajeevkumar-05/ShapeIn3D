@@ -154,7 +154,7 @@ def test_read_routes(env: _Env) -> None:
     states = {p["pack"]: p["state"] for p in body["packs"]}
     assert states["OB1_cup"] == "passes" and states["OB2_empty"] == "no_design"
     assert body["skipped"]["folders"] == ["drafts"] and "drafts" in body["skipped"]["text"]
-    assert body["welcome"]["show"] is True and body["settings"]["theme"] == "system"
+    assert body["welcome"]["show"] is True and body["settings"]["theme"] == "spooky"
     assert env.ask("GET", "/api/overview?view=object")[0] == 400
     assert env.ask("GET", "/api/overview?since=x")[0] == 400
 
