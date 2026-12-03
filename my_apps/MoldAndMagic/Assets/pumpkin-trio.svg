@@ -1,49 +1,63 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 112" width="160" height="112" aria-hidden="true" focusable="false">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 150" width="200" height="150" aria-hidden="true" focusable="false">
   <defs>
-    <radialGradient id="candle" cx="50%" cy="55%" r="60%">
-      <stop offset="0" stop-color="#fff6c2"/><stop offset="0.55" stop-color="#ffc24a"/><stop offset="1" stop-color="#ff8a1f"/>
+    <radialGradient id="skin" cx="45%" cy="38%" r="68%">
+      <stop offset="0" stop-color="#f27a1a"/><stop offset="0.55" stop-color="#cf5410"/><stop offset="1" stop-color="#7d2a05"/>
     </radialGradient>
-    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.4"/></filter>
-    <g id="faces" stroke-linejoin="round">
-      <path d="M80 54L86 44L92 54ZM100 54L106 44L112 54ZM94 60L96 56L98 60ZM80 64Q96 82 112 64Q106 67 100 67.5V71H95V67.5Q86 67 80 64Z"/>
-      <circle cx="40" cy="84" r="3"/><circle cx="52" cy="84" r="3"/>
-      <path d="M39 92Q46 100 53 92Q46 95 39 92Z"/>
-      <path d="M127 88Q130 84 133 88Q130 86.5 127 88ZM135 88Q138 84 141 88Q138 86.5 135 88ZM129 94Q134 100 139 94Q134 96 129 94Z"/>
+    <radialGradient id="candle" cx="50%" cy="55%" r="60%">
+      <stop offset="0" stop-color="#fff2b0"/><stop offset="0.5" stop-color="#ffbe3a"/><stop offset="1" stop-color="#ff8a14"/>
+    </radialGradient>
+    <radialGradient id="floor" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ffa63a" stop-opacity="0.6"/><stop offset="1" stop-color="#ff8a14" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3"/></filter>
+    <g id="face">
+      <path d="M-24 -16L-5 -10L-14 2ZM24 -16L5 -10L14 2ZM0 1L-4.500 9H4.500Z"/>
+      <path d="M-26 9L-20 15L-15 10.500L-10 17L-5 12.500L0 19L5 12.500L10 17L15 10.500L20 15L26 9L24 19L20 24L16 19L11 26L6 21L0 27L-6 21L-11 26L-16 19L-20 24L-24 19Z"/>
     </g>
   </defs>
-  <ellipse cx="90" cy="109" rx="72" ry="3" fill="#2a1606" opacity="0.18"/>
-  <g fill="none" stroke="#5f8a2e" stroke-width="2" stroke-linecap="round">
-    <path d="M100 22Q110 13 117 19Q121 26 113 27Q109 26 111 23"/>
-    <path d="M30 109Q22 106 18 101Q15 96 20 95Q23 96 21 99"/>
+  <ellipse cx="100" cy="141" rx="96" ry="8" fill="url(#floor)"/>
+  <g fill="#1a0a02" opacity="0.4">
+    <ellipse cx="104" cy="106" rx="46" ry="5"/><ellipse cx="54" cy="137" rx="34" ry="4"/><ellipse cx="154" cy="137" rx="27" ry="3.500"/>
   </g>
-  <g stroke="#c25a12" stroke-width="1">
-    <ellipse cx="78" cy="58" rx="22" ry="27" fill="#e0701a"/>
-    <ellipse cx="114" cy="58" rx="22" ry="27" fill="#e0701a"/>
-    <ellipse cx="96" cy="57" rx="22" ry="29" fill="#f28a2a"/>
-    <ellipse cx="36" cy="89" rx="14" ry="17" fill="#e0701a"/>
-    <ellipse cx="56" cy="89" rx="14" ry="17" fill="#e0701a"/>
-    <ellipse cx="46" cy="88" rx="14" ry="19" fill="#f28a2a"/>
-    <ellipse cx="125" cy="93" rx="12" ry="14" fill="#e0701a"/>
-    <ellipse cx="143" cy="93" rx="12" ry="14" fill="#e0701a"/>
-    <ellipse cx="134" cy="92" rx="12" ry="16" fill="#f28a2a"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M101 29Q96 20 103 14Q108 9 113 12" stroke="#4a3a1e" stroke-width="7"/>
+    <path d="M101 29Q96 20 103 14Q108 9 113 12" stroke="#8a7248" stroke-width="1.600" stroke-dasharray="4 3"/>
   </g>
-  <g fill="#ffb35c" opacity="0.55">
-    <ellipse cx="87" cy="41" rx="4" ry="8"/><ellipse cx="40" cy="78" rx="2.5" ry="5"/><ellipse cx="129" cy="84" rx="2" ry="4"/>
+  <g stroke="#5a1d03" stroke-width="1.200">
+    <ellipse cx="104" cy="66" rx="50" ry="40" fill="url(#skin)"/>
   </g>
-  <g fill="#7d6b2c" stroke="#5a4a1c" stroke-width="1" stroke-linejoin="round">
-    <path d="M93 30Q92 22 97 17L102 20Q98 24 99 30Z"/>
-    <path d="M44 70Q44 64 48 61L51 64Q47 66 48 70Z"/>
-    <path d="M132 77Q132 72 135 69L138 71Q135 73 136 77Z"/>
+  <g fill="none" stroke="#5a1d03" stroke-opacity="0.55" stroke-width="1.800" stroke-linecap="round">
+    <path d="M79 29Q61.500 66 79 103M129 29Q146.500 66 129 103M63 42Q57 66 63 90M145 42Q151 66 145 90"/>
   </g>
-  <g fill="#79a83f" stroke="#5a8030" stroke-width="1">
-    <path d="M100 25Q112 22 118 31Q106 34 100 25Z"/>
-    <path d="M60 109Q64 96 78 97Q74 108 60 109Z"/>
-    <path d="M146 110Q150 99 160 100Q157 109 146 110Z"/>
+  <ellipse cx="84" cy="44" rx="14" ry="7" transform="rotate(-25 84 44)" fill="#ff9d3d" opacity="0.28"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M50 82Q46 74 52 69Q57 66 60 70" stroke="#4a3a1e" stroke-width="5"/>
+    <path d="M50 82Q46 74 52 69Q57 66 60 70" stroke="#8a7248" stroke-width="1.300" stroke-dasharray="3 2.500"/>
   </g>
-  <g fill="#ff6b6b" opacity="0.45">
-    <ellipse cx="35" cy="92" rx="2.5" ry="1.4"/><ellipse cx="57" cy="92" rx="2.5" ry="1.4"/>
-    <ellipse cx="126" cy="93" rx="2" ry="1.2"/><ellipse cx="142" cy="93" rx="2" ry="1.2"/>
+  <g stroke="#5a1d03" stroke-width="1.200">
+    <ellipse cx="52" cy="108" rx="36" ry="29" fill="url(#skin)"/>
   </g>
-  <use href="#faces" fill="#ffb02e" filter="url(#glow)"/>
-  <use href="#faces" fill="url(#candle)" stroke="#ffc24a" stroke-width="1"/>
+  <g fill="none" stroke="#5a1d03" stroke-opacity="0.55" stroke-width="1.700" stroke-linecap="round">
+    <path d="M34 81Q21.400 108 34 135M70 81Q82.600 108 70 135M22.500 91Q18 108 22.500 125M81.500 91Q86 108 81.500 125"/>
+  </g>
+  <ellipse cx="38" cy="92" rx="9" ry="4.500" transform="rotate(-25 38 92)" fill="#ff9d3d" opacity="0.28"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M153 93Q150 86 155 82Q159 79 162 83" stroke="#4a3a1e" stroke-width="4"/>
+    <path d="M153 93Q150 86 155 82Q159 79 162 83" stroke="#8a7248" stroke-width="1.100" stroke-dasharray="2.500 2"/>
+  </g>
+  <g stroke="#5a1d03" stroke-width="1.200">
+    <ellipse cx="154" cy="114" rx="28" ry="23" fill="url(#skin)"/>
+  </g>
+  <g fill="none" stroke="#5a1d03" stroke-opacity="0.55" stroke-width="1.600" stroke-linecap="round">
+    <path d="M140 92.600Q130.200 114 140 135.400M168 92.600Q177.800 114 168 135.400"/>
+  </g>
+  <ellipse cx="142" cy="101" rx="7" ry="3.500" transform="rotate(-25 142 101)" fill="#ff9d3d" opacity="0.28"/>
+  <g stroke-linejoin="miter">
+    <use href="#face" transform="translate(104 70)" fill="#ff9a1e" filter="url(#glow)"/>
+    <use href="#face" transform="translate(52 112) scale(0.72)" fill="#ff9a1e" filter="url(#glow)"/>
+    <use href="#face" transform="translate(154 117) scale(0.55)" fill="#ff9a1e" filter="url(#glow)"/>
+    <use href="#face" transform="translate(104 70)" fill="url(#candle)" stroke="#3a1102" stroke-width="1.500"/>
+    <use href="#face" transform="translate(52 112) scale(0.72)" fill="url(#candle)" stroke="#3a1102" stroke-width="1.800"/>
+    <use href="#face" transform="translate(154 117) scale(0.55)" fill="url(#candle)" stroke="#3a1102" stroke-width="2.300"/>
+  </g>
 </svg>

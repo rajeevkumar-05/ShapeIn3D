@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 84" width="1600" height="84" aria-hidden="true" focusable="false">
+  <g stroke="#6b6a66" stroke-width="2" stroke-linejoin="round">
+    <path d="M123 84V34Q123 12 150 12Q177 12 177 34V84Z" fill="#a3a29e"/>
+    <path d="M446 84V76H458V48H438V30H458V14H482V30H502V48H482V76H494V84Z" fill="#9d9c98"/>
+    <g transform="rotate(-4 800 84)">
+      <path d="M768 84V30L778 22H822L832 28V84Z" fill="#a6a5a1"/>
+    </g>
+    <path d="M1106 84V40Q1106 24 1130 8Q1154 24 1154 40V84Z" fill="#9f9e9a"/>
+    <g transform="rotate(7 1450 84)">
+      <path d="M1430 84V50Q1430 38 1450 38Q1470 38 1470 50V84Z" fill="#a09f9b"/>
+    </g>
+  </g>
+  <g fill="#85847f" opacity="0.6">
+    <path d="M168 17Q177 22 177 34V84H168Z"/>
+    <path d="M482 14V30H502V48H482V76H494V84H470V14Z"/>
+    <g transform="rotate(-4 800 84)"><path d="M800 22L796 38L806 48L798 62L804 84H832V28L822 22Z"/></g>
+    <path d="M1130 8Q1154 24 1154 40V84H1140V14Z"/>
+  </g>
+  <g fill="none" stroke="#55544f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M141 16L145 26L140 34L144 43"/>
+    <path d="M138 52H162M138 60H156"/>
+    <path d="M476 32L473 40L477 46"/>
+    <g transform="rotate(-4 800 84)">
+      <path d="M800 22L796 38L806 48L798 62L804 84"/>
+      <path d="M776 40H790M776 48H788M814 42H826"/>
+    </g>
+    <path d="M1130 26V54M1121 35H1139"/>
+    <g transform="rotate(7 1450 84)"><path d="M1470 50L1464 54L1467 60"/></g>
+  </g>
+  <g fill="#6c7a52" opacity="0.55">
+    <path d="M123 84V76Q132 72 140 78Q148 74 156 80V84Z"/>
+    <path d="M1106 84V74Q1116 70 1124 76V84Z"/>
+    <path d="M1430 84V72Q1438 68 1446 74V84Z"/>
+  </g>
+  <g fill="none" stroke="#4c4a40" stroke-width="1.3" stroke-linecap="round">
+    <path d="M104 84L101 70M109 84L110 74M114 84L108 76M184 84L188 72M189 84L187 76"/>
+    <path d="M420 84L416 72M425 84L426 74M505 84L509 71M510 84L508 76M514 84L520 74"/>
+    <path d="M744 84L740 72M749 84L751 75M838 84L843 72M843 84L842 76"/>
+    <path d="M1086 84L1082 73M1091 84L1093 76M1160 84L1165 72M1165 84L1163 77"/>
+    <path d="M1410 84L1406 74M1415 84L1417 77M1480 84L1485 74"/>
+  </g>
+</svg>

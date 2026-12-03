@@ -1,6 +1,7 @@
 /* Mold & Magic. One font stack, no downloads. Halloween colours in both themes: pumpkin orange as the accent with a
    little witch purple. Light is autumn parchment, Dark is a moonlit night. Every text pair is at least 4.5:1;
-   tests/test_studio_halloween.py checks both themes and that the System (dark) block matches the Dark one. */
+   tests/test_studio_halloween.py checks both themes and that the System (dark) block matches the Dark one.
+   Light shows cobwebs and spiders, Dark shows bats; the graves, the pumpkins and the signpost show in both. */
 
 :root {
   --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -30,8 +31,12 @@
   --plank-edge: #8a5a2b;
   --plank-text: #7a3000;
   --on-plank: #fff8ec;
-  --plank-glow: rgba(232, 118, 28, 0.35);
+  --plank-glow: rgba(232, 118, 28, 0.3);
   --pumpkin-glow: rgba(255, 150, 40, 0.35);
+  --light-only: block;
+  --dark-only: none;
+  --grave-filter: none;
+  --grave-opacity: 0.62;
   color-scheme: light;
 }
 
@@ -65,6 +70,10 @@
     --on-plank: #fff8ec;
     --plank-glow: rgba(255, 149, 51, 0.55);
     --pumpkin-glow: rgba(255, 160, 50, 0.7);
+    --light-only: none;
+    --dark-only: block;
+    --grave-filter: brightness(0.3) drop-shadow(0 -1px 0 rgba(176, 196, 255, 0.5));
+    --grave-opacity: 0.9;
     color-scheme: dark;
   }
 }
@@ -98,6 +107,10 @@
   --on-plank: #fff8ec;
   --plank-glow: rgba(255, 149, 51, 0.55);
   --pumpkin-glow: rgba(255, 160, 50, 0.7);
+  --light-only: none;
+  --dark-only: block;
+  --grave-filter: brightness(0.3) drop-shadow(0 -1px 0 rgba(176, 196, 255, 0.5));
+  --grave-opacity: 0.9;
   color-scheme: dark;
 }
 
@@ -170,119 +183,85 @@ textarea { width: 100%; min-height: 6rem; resize: vertical; }
 
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
-/* Header and the fixed Notice slot (it takes its own line, so it covers no button). */
+/* Header and the fixed Notice slot (it takes its own line, so it covers no button). The top 3rem is a free band
+   for the cobwebs and spiders (Light) and the bats (Dark), so they never sit on the title or the buttons. */
 #studio-header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem 1rem;
-  padding: 0.75rem 1rem;
+  padding: 3rem 1rem 0.75rem;
   position: relative;
   isolation: isolate;
   border-bottom: 2px solid var(--pumpkin);
   box-shadow: 0 1px 0 var(--witch), 0 8px 18px -12px var(--glow);
 }
 
-/* The header's content paints above its decorations (the web and the bats come first and sit at the back). */
+/* The header's content paints above its decorations (they come first in the page and sit at the back). */
 #studio-header > :not(.deco) { position: relative; }
 #studio-name { margin: 0; flex: 0 0 auto; }
 #next-step { margin: 0; flex: 1 1 16rem; font-weight: 600; min-width: 0; }
 
-/* The signpost menu: a wooden post with one arrow-shaped plank per menu item, nailed to a beam. Every plank is a
-   real button; the post, the beam and the peeking ghost are drawings that take no clicks. The plank's wood is
-   plank.svg as a border image, so the arrow tip keeps its shape whatever the width. */
+/* The signpost menu: a short wooden post with one weathered arrow plank per menu item. Every plank is a real
+   button. The wood and the pointed end are drawn behind the button's text, so the text sits directly on the wood;
+   the post stands behind the planks' left ends and never reaches their text. */
 .header-actions.signpost {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 0.75rem;
+  gap: 0.5rem 0.9rem;
   position: relative;
   isolation: isolate;
-  padding: 24px 0 10px 20px; /* room for the ghost above, the post's foot below and the post on the left */
-  background: linear-gradient(#6b4423, #6b4423) 0 calc(24px + 19px) / 100% 6px no-repeat;
+  padding: 6px 0 10px 14px;
+  filter: drop-shadow(0 1px 0 #1c1109) drop-shadow(0 0 7px var(--plank-glow));
 }
 .signpost::after {
   content: "";
   position: absolute;
   z-index: -1;
   left: 0;
-  top: 12px;
+  top: 0;
   bottom: 0;
-  width: 16px;
-  border-style: solid;
-  border-width: 12px 0 10px;
-  border-image: url("/assets/post.svg") 12 0 10 fill / 12px 0 10px stretch;
+  width: 14px;
+  pointer-events: none;
+  background: linear-gradient(90deg, #2a1a0e, #4a321d 45%, #2a1a0e);
+  clip-path: polygon(0 5px, 50% 0, 100% 5px, 100% 100%, 0 100%);
 }
 button.plank {
+  position: relative;
+  isolation: isolate;
   min-height: 44px;
-  padding: 0.25rem 0.5rem 0.25rem 0.25rem;
-  border-style: solid;
-  border-width: 8px 22px 8px 8px;
+  margin-left: -8px;
+  padding: 0.5rem 2.4rem 0.5rem 1.6rem;
+  border: 0;
   border-radius: 0;
-  border-image: url("/assets/plank.svg") 8 22 8 8 fill / 8px 22px 8px 8px stretch;
   background: none;
   box-shadow: none;
   color: var(--on-plank);
   font-weight: 700;
-  text-shadow: 0 1px 0 #3a2410;
-  filter: drop-shadow(0 0 6px var(--plank-glow));
+  text-shadow: 0 1px 1px #1c1109;
   transition: filter 0.2s ease;
 }
-button.plank:hover, button.plank:focus-visible { filter: drop-shadow(0 0 10px var(--pumpkin)); }
+button.plank::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(circle, #cbbd9f 0 1.3px, #1c1109 1.8px 3px, transparent 3.4px) 2px 50% / 8px 8px no-repeat,
+    radial-gradient(circle, #cbbd9f 0 1.3px, #1c1109 1.8px 3px, transparent 3.4px) calc(100% - 30px) 50% / 8px 8px no-repeat,
+    url("/assets/wood.svg") left center / 160px 100% repeat-x;
+  clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 50%, calc(100% - 20px) 100%, 0 100%);
+}
+button.plank:hover, button.plank:focus-visible { filter: brightness(1.2); }
 button.plank:active { translate: 0 1px; }
-.theme-toggle.plank { min-width: 64px; }
+.theme-toggle.plank { min-width: 76px; padding-left: 1.4rem; }
 .theme-toggle .icon { width: 1.4em; height: 1.4em; }
 .welcome-toggle.plank[aria-expanded="true"] {
   text-decoration: underline 2px;
   text-underline-offset: 4px;
-  filter: drop-shadow(0 0 10px var(--pumpkin));
 }
-
-/* Peeking ghosts: a round white ghost hides behind a clickable thing with only its head showing, and rises a little
-   when that thing is hovered or focused. Each is a pseudo-element: it takes no clicks, adds nothing to the button's
-   size or click area, and its box ends at the button's edge, so it never covers the button's text. The ghost image
-   is cut off at the bottom of its box, which is what makes it look as if it sits behind the edge. */
-.signpost::before, .peek-btn::before, .view-tools::after {
-  content: "";
-  position: absolute;
-  width: 30px;
-  height: 18px; /* the top of the head and the big eyes */
-  background: url("/assets/ghost.svg") center top / 30px 36px no-repeat;
-  animation: ghost-bob 3.6s ease-in-out infinite;
-  transition: height 0.25s ease;
-}
-@keyframes ghost-bob {
-  0%, 100% { background-position: center 0; }
-  50% { background-position: center 3px; }
-}
-
-/* Over the top edge of the signpost's first plank. */
-.signpost::before { left: 34px; bottom: calc(100% - 24px); }
-.signpost:hover::before, .signpost:focus-within::before { height: 24px; }
-
-/* Over the top edge of the Download STL and Send buttons; their row keeps room above for the ghost. */
-.peek-row { padding-top: 1.5rem; }
-.peek-btn { position: relative; }
-.peek-btn::before { right: 10px; bottom: 100%; animation-delay: -1.2s; }
-.peek-btn:hover::before, .peek-btn:focus-visible::before { height: 24px; }
-
-/* At the bottom-right corner of the view-button row, tucked behind the last button. The row keeps a strip free on
-   the right, and the ghost stays inside the row, so it is never over the 3D view. */
-.view-tools { position: relative; isolation: isolate; padding-right: 22px; }
-.view-tools::after {
-  z-index: -1;
-  right: 0;
-  bottom: 0;
-  height: 36px;
-  animation-name: ghost-bob-side;
-  animation-delay: -2.4s;
-  transition: translate 0.25s ease;
-}
-@keyframes ghost-bob-side {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-2px); }
-}
-.view-tools:hover::after, .view-tools:focus-within::after { translate: 0 -6px; }
 
 /* Narrow screens: the planks stack in one neat column down the post, all the same width. */
 @media (max-width: 640px) {
@@ -291,7 +270,6 @@ button.plank:active { translate: 0 1px; }
     flex-direction: column;
     flex-wrap: nowrap;
     align-items: stretch;
-    background: none;
   }
   .signpost > button.plank { justify-content: flex-start; }
 }
@@ -572,7 +550,6 @@ body.view-expanded-open { overflow: hidden; }
 button.primary, .button.primary { font-weight: 700; }
 
 .logo, .spinner, .icon, .deco, .deco * { pointer-events: none; }
-.signpost::before, .signpost::after, .peek-btn::before, .view-tools::after { pointer-events: none; }
 
 .logo {
   width: 32px;
@@ -604,25 +581,56 @@ button.primary, .button.primary { font-weight: 700; }
 .icon-sun { --icon: url("/assets/sun.svg"); }
 .icon-moon { --icon: url("/assets/moon.svg"); }
 
+/* Halloween decorations: always on. They are hidden from assistive technology, take no clicks, sit behind the page
+   content and never cover text, buttons or the 3D view. Light shows .only-light things (cobwebs, spiders), Dark shows
+   .only-dark things (bats); the colour blocks at the top set which. */
+.only-light { display: var(--light-only); }
+.only-dark { display: var(--dark-only); }
 
-/* Halloween decorations: always on, in Light and Dark. They are hidden from assistive technology, take no clicks,
-   sit behind the page content and never cover text, buttons or the 3D view. */
-
-/* The layer fixed to the window, behind everything: three jack-o'-lanterns sitting together in the bottom-right
-   corner, their candle glow flickering softly. The page keeps bottom padding taller than the trio, so the end of the
-   page always scrolls clear of it. */
+/* The layer fixed to the window: a low graveyard along the bottom edge, with the three jack-o'-lanterns standing in
+   front of it in the bottom-right corner. The page keeps bottom padding taller than the pumpkins, so the end of the
+   page always scrolls clear of them. */
 .deco-layer {
   position: fixed;
   inset: 0;
   z-index: -1;
   overflow: hidden;
 }
+.deco-layer .ground {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 20px;
+  background: url("/assets/ground.svg") left bottom / 240px 20px repeat-x;
+  filter: var(--grave-filter);
+  opacity: var(--grave-opacity);
+}
+.deco-layer .graves {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 9px;
+  height: 84px;
+  background: url("/assets/graves.svg") center bottom / 1600px 84px no-repeat;
+  filter: var(--grave-filter);
+  opacity: var(--grave-opacity);
+}
+.deco-layer .pumpkin-glow {
+  position: absolute;
+  right: -20px;
+  bottom: -14px;
+  width: 280px;
+  height: 80px;
+  background: radial-gradient(ellipse at 50% 60%, var(--pumpkin-glow) 0%, transparent 68%);
+  animation: glow-flicker 3.1s ease-in-out infinite;
+}
 .deco-layer .pumpkin-trio {
   position: absolute;
-  right: 6px;
-  bottom: 0;
-  width: 120px;
-  height: 84px;
+  right: 8px;
+  bottom: 6px;
+  width: 190px;
+  height: 142px;
   background: url("/assets/pumpkin-trio.svg") center bottom / contain no-repeat;
   filter: drop-shadow(0 0 6px var(--pumpkin-glow));
   animation: pumpkin-flicker 2.8s ease-in-out infinite;
@@ -633,60 +641,109 @@ button.primary, .button.primary { font-weight: 700; }
   55% { filter: drop-shadow(0 0 5px var(--pumpkin-glow)); }
   80% { filter: drop-shadow(0 0 8px var(--pumpkin-glow)); }
 }
-body { padding-bottom: 96px; } /* taller than the 84 px trio */
-
-.ghost-peek, .boo-ghost { background: url("/assets/ghost.svg") center / contain no-repeat; }
-
-/* From 900 px the page keeps a free margin on each side. */
-@media (min-width: 900px) {
-  .page { padding-left: 80px; padding-right: 80px; }
+@keyframes glow-flicker {
+  0%, 100% { opacity: 0.85; }
+  35% { opacity: 1; }
+  60% { opacity: 0.75; }
 }
+body { padding-bottom: 160px; } /* taller than the 142 px pumpkins and the graves */
 
 @media (max-width: 899px) {
-  .deco-layer .pumpkin-trio { width: 84px; height: 59px; }
-  body { padding-bottom: 68px; } /* taller than the 59 px trio */
+  .deco-layer .pumpkin-trio { width: 124px; height: 93px; }
+  .deco-layer .pumpkin-glow { width: 190px; height: 56px; }
+  .deco-layer .graves { height: 55px; background-size: 1050px 55px; }
+  body { padding-bottom: 112px; } /* taller than the 93 px pumpkins */
 }
 
-/* A thin cobweb in the header's top-right corner, and bats that fly across once when the page opens. */
-#studio-header > .web { position: absolute; top: 0; right: 0; width: 56px; height: 56px; }
-#studio-header > .bat-sky { position: absolute; inset: 0; overflow: hidden; }
-.bat-sky .bats {
+/* Light: thin grey cobwebs in the top corners of the header, with small black spiders on silk threads. Each spider is
+   shown through a window as tall as its thread (30, 37 and 44 px), so the three hang at different lengths, all inside
+   the free band at the top of the header. They drift up and down a few pixels. */
+.web-set { position: absolute; inset: 0; overflow: hidden; }
+.web-set .web {
+  position: absolute;
+  top: 0;
+  width: 150px;
+  height: 114px;
+  background: url("/assets/cobweb.svg") left top / 100% 100% no-repeat;
+}
+.web-set .web-l { left: 0; }
+.web-set .web-r { right: 0; scale: -1 1; }
+.web-set .spider {
+  position: absolute;
+  top: 0;
+  width: 22px;
+  background: url("/assets/spider.svg") center bottom / 22px 90px no-repeat;
+  animation: spider-drift 7s ease-in-out infinite;
+}
+.web-set .sp1 { left: 56px; height: 30px; }
+.web-set .sp2 { left: 112px; height: 37px; animation-delay: -2.5s; animation-duration: 8s; }
+.web-set .sp3 { right: 64px; height: 44px; animation-delay: -4.5s; animation-duration: 9s; }
+@keyframes spider-drift {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 3px; }
+}
+
+/* Dark: a flock of 13 bats flies out of the top-left corner of the header toward the right, and three small ones fly
+   away from the menu. Each bat is one drawing (bat.svg, deep purple with a faint orange rim); its position, size and
+   angle come from --x, --y, --w and --r, and its wings flap by squashing it slowly. */
+.bat-flock {
   position: absolute;
   left: 0;
-  top: 0.5rem;
-  width: 96px;
-  height: auto;
-  animation: bats-fly 5s ease-in 0.5s 1 both;
+  top: 0;
+  width: min(75%, 760px);
+  height: 100%;
+  overflow: hidden;
 }
-@keyframes bats-fly {
-  0% { transform: translate(-120px, 1.5rem); opacity: 1; }
-  85% { opacity: 1; }
-  100% { transform: translate(calc(100vw + 40px), -0.5rem); opacity: 0; }
+.bat {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  height: calc(var(--w) * 0.53);
+  rotate: var(--r);
+  background: url("/assets/bat.svg") center / contain no-repeat;
+  animation: bat-flap 1.9s ease-in-out infinite, bat-drift 9s ease-in-out infinite alternate;
+  animation-delay: calc(var(--d) * -1s), calc(var(--d) * -2.3s);
+}
+@keyframes bat-flap {
+  0%, 100% { scale: 1 1; }
+  50% { scale: 1 0.6; }
+}
+@keyframes bat-drift {
+  from { translate: 0 0; }
+  to { translate: 6px -4px; }
+}
+.bat-flock .bat:nth-child(1) { --x: 1%; --y: 6%; --w: 36px; --r: -18deg; --d: 0.1; }
+.bat-flock .bat:nth-child(2) { --x: 6%; --y: 36%; --w: 28px; --r: 10deg; --d: 0.7; }
+.bat-flock .bat:nth-child(3) { --x: 11%; --y: 10%; --w: 22px; --r: -8deg; --d: 1.3; }
+.bat-flock .bat:nth-child(4) { --x: 15%; --y: 55%; --w: 18px; --r: 14deg; --d: 0.4; }
+.bat-flock .bat:nth-child(5) { --x: 20%; --y: 24%; --w: 30px; --r: -22deg; --d: 1.1; }
+.bat-flock .bat:nth-child(6) { --x: 27%; --y: 6%; --w: 16px; --r: 6deg; --d: 0.9; }
+.bat-flock .bat:nth-child(7) { --x: 31%; --y: 48%; --w: 24px; --r: -12deg; --d: 1.6; }
+.bat-flock .bat:nth-child(8) { --x: 38%; --y: 18%; --w: 20px; --r: 18deg; --d: 0.3; }
+.bat-flock .bat:nth-child(9) { --x: 45%; --y: 36%; --w: 14px; --r: -6deg; --d: 1.4; }
+.bat-flock .bat:nth-child(10) { --x: 52%; --y: 8%; --w: 18px; --r: 12deg; --d: 0.6; }
+.bat-flock .bat:nth-child(11) { --x: 60%; --y: 28%; --w: 12px; --r: -16deg; --d: 1.0; }
+.bat-flock .bat:nth-child(12) { --x: 70%; --y: 14%; --w: 12px; --r: 8deg; --d: 1.8; }
+.bat-flock .bat:nth-child(13) { --x: 82%; --y: 40%; --w: 10px; --r: -4deg; --d: 0.2; }
+/* The menu's bats sit in the free band above the planks, behind them, and fly up and away. Below 1100 px the
+   menu may wrap under the title, so they are hidden there. */
+.signpost .menu-bat { z-index: -1; }
+.menu-bat.m1 { --x: 35%; --y: -30px; --w: 16px; --r: -25deg; --d: 0.5; }
+.menu-bat.m2 { --x: 62%; --y: -38px; --w: 12px; --r: -15deg; --d: 1.2; }
+.menu-bat.m3 { --x: 88%; --y: -26px; --w: 10px; --r: -30deg; --d: 1.7; }
+@media (max-width: 1099px) {
+  .menu-bat { visibility: hidden; }
 }
 
-/* The empty My objects list: a small cloth ghost peeks from behind the words. */
-.empty-state { position: relative; display: inline-block; max-width: 100%; margin-top: 2rem; }
+/* The empty My objects list. */
+.empty-state { position: relative; display: inline-block; max-width: 100%; margin-top: 1rem; }
 .empty-state .empty-text {
   margin: 0;
-  position: relative;
-  z-index: 1;
   padding: 0.75rem 1rem;
   border: 1px solid var(--line);
   border-radius: 6px;
   background: var(--panel);
-}
-.empty-state .ghost-peek {
-  position: absolute;
-  z-index: 0;
-  right: 1rem;
-  top: -2rem;
-  width: 40px;
-  height: 48px;
-  animation: ghost-peek 4s ease-in-out infinite;
-}
-@keyframes ghost-peek {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-4px); }
 }
 
 /* Moments: Passes every check, and the list of things to fix. */
@@ -705,13 +762,12 @@ body { padding-bottom: 96px; } /* taller than the 84 px trio */
   100% { transform: scale(0.8) rotate(25deg); opacity: 0; }
 }
 .boo { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.5rem; font-weight: 700; }
-.boo .boo-ghost { display: inline-block; flex: 0 0 auto; width: 32px; height: 38px; }
 
-/* Under prefers-reduced-motion nothing moves: the pumpkin glow is steady, the ghosts stand still (a hovered one
-   still shows a little more of itself, without moving there), the bats and sparkle stay away. */
+/* Under prefers-reduced-motion nothing moves: the bats stop flapping, the spiders hang still, the pumpkin glow is
+   steady, and the sparkle stays away. */
 @media (prefers-reduced-motion: reduce) {
-  .spinner, .logo, .logo.busy, .deco, .deco *, .ghost-peek, .sparkle, .signpost::before, .peek-btn::before, .view-tools::after { animation: none !important; }
-  .bat-sky, .moment .sparkle { display: none; }
+  .spinner, .logo, .logo.busy, .deco, .deco *, .sparkle { animation: none !important; }
+  .moment .sparkle { display: none; }
   .logo.busy { filter: drop-shadow(0 0 6px var(--pumpkin)); }
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
 }

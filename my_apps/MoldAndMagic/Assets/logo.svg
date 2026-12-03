@@ -1,9 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false">
-  <path d="M16 8c0-2 1-3.5 3-4" fill="none" stroke="#6b8a3a" stroke-width="2.2" stroke-linecap="round"/>
-  <path d="M16 8c-2.5-1.2-5.5-1.2-8 .8-3.2 2.6-3.8 8.6-1.4 12.6C8.4 24.4 11.8 26 16 26s7.6-1.6 9.4-4.6c2.4-4 1.8-10-1.4-12.6-2.5-2-5.5-2-8-.8z" fill="#f28322"/>
-  <path d="M16 8c-1.4 3-1.4 14 0 18" fill="none" stroke="#c4600e" stroke-width="1"/>
-  <path d="M9.5 14.5 13 14.5 11.2 18z" fill="#ffd56b"/>
-  <path d="M19 14.5 22.5 14.5 20.8 18z" fill="#ffd56b"/>
-  <path d="M10 21l2 1.6 1.6-1.2 2.4 1.4 2.4-1.4 1.6 1.2 2-1.6-.6 2.2c-1.4 1.2-3.2 1.8-5.4 1.8s-4-.6-5.4-1.8z" fill="#ffd56b"/>
-  <path d="M9.5 14.5 13 14.5 11.2 18zM19 14.5 22.5 14.5 20.8 18z" fill="none" stroke="#7a3505" stroke-width="0.8"/>
+  <defs>
+    <radialGradient id="skin" cx="45%" cy="38%" r="68%">
+      <stop offset="0" stop-color="#f27a1a"/><stop offset="0.6" stop-color="#cf5410"/><stop offset="1" stop-color="#7d2a05"/>
+    </radialGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="0.9"/></filter>
+    <path id="face" d="M8.500 15L14 16.500L11.500 19.500ZM23.500 15L18 16.500L20.500 19.500ZM16 18.500L14.500 21H17.500ZM8.500 22L10.500 24L12 22L14 24.500L16 22.500L18 24.500L20 22L21.500 24L23.500 22L22 26Q16 28.500 10 26Z"/>
+  </defs>
+  <path d="M15.500 8Q14 5 17 3.500Q19 2.500 20.500 4" fill="none" stroke="#5a4624" stroke-width="2.200" stroke-linecap="round"/>
+  <ellipse cx="16" cy="19" rx="13" ry="10.500" fill="url(#skin)" stroke="#5a1d03" stroke-width="0.800"/>
+  <path d="M10 9.500Q5.500 19 10 28.500M22 9.500Q26.500 19 22 28.500" fill="none" stroke="#5a1d03" stroke-opacity="0.55" stroke-width="1" stroke-linecap="round"/>
+  <use href="#face" fill="#ff9a1e" filter="url(#glow)"/>
+  <use href="#face" fill="#ffd25a" stroke="#3a1102" stroke-width="0.600"/>
 </svg>

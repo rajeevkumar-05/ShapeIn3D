@@ -438,11 +438,6 @@ export function themeToggleLook(shown) {
 
 let darkQuery = null;
 
-function removeBats() {
-  const sky = typeof document.querySelector === 'function' ? document.querySelector('#studio-header > .bat-sky') : null;
-  if (sky) sky.remove();
-}
-
 function computerPrefersDark() {
   if (darkQuery === null && typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
     darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
@@ -650,9 +645,8 @@ function renderList() {
   listCtx.skipped.hidden = !skippedText;
   const packs = Array.isArray(overview.packs) ? overview.packs : [];
   if (!packs.length) {
-    const ghost = el('span', { class: 'deco ghost-peek', attrs: { 'aria-hidden': 'true' } });
     listCtx.cards.replaceChildren(
-      el('div', { class: 'empty-state' }, ghost, el('p', { class: 'empty-text', text: friendly('emptyList', EMPTY_LIST_TEXT) })),
+      el('div', { class: 'empty-state' }, el('p', { class: 'empty-text', text: friendly('emptyList', EMPTY_LIST_TEXT) })),
     );
     return;
   }
@@ -919,8 +913,7 @@ function renderFindings(ctx, view) {
     const problems = (view.problems || []).map((text) => el('li', { text }));
     const nodes = [];
     if (failing && rows.length) {
-      const ghost = el('span', { class: 'deco boo-ghost', attrs: { 'aria-hidden': 'true' } });
-      nodes.push(el('p', { class: 'boo' }, ghost, el('span', { text: fixCountText(rows.length) })));
+      nodes.push(el('p', { class: 'boo' }, el('span', { text: fixCountText(rows.length) })));
     }
     if (rows.length) nodes.push(el('ul', { class: `findings${grey ? ' greyed' : ''}` }, ...rows));
     if (problems.length) nodes.push(el('ul', { class: 'findings' }, ...problems));
@@ -1004,8 +997,7 @@ function readyButtons(ctx, view, plan) {
   if (plan.approved) row.append(el('p', { class: 'small', text: 'Approved: this version is ready to print.' }));
   else row.append(button('Approve', () => approve(ctx, view), { class: 'primary', disabled: ctx.busy.approve }));
   nodes.push(row);
-  // A ghost peeks over the Download STL button; the row keeps room above for it.
-  const slicerRow = el('div', { class: 'row peek-row' });
+  const slicerRow = el('div', { class: 'row' });
   if (!plan.slicers.length) {
     slicerRow.append(el('p', { text: 'No slicer found on this computer. ' }));
     if (plan.link) slicerRow.append(el('a', { href: plan.link, rel: 'noopener noreferrer', target: '_blank', text: 'Get a free slicer' }));
@@ -1022,7 +1014,7 @@ function readyButtons(ctx, view, plan) {
     const chosen = plan.slicers.find((s) => s.id === ctx.slicerChoice) || plan.slicers[0];
     slicerRow.append(button(`Open in ${chosen.name}`, () => openInSlicer(ctx, chosen.id), { class: 'primary', disabled: ctx.busy.open }));
   }
-  slicerRow.append(button('Download STL', () => downloadStl(ctx), { class: 'peek-btn', disabled: ctx.busy.download }));
+  slicerRow.append(button('Download STL', () => downloadStl(ctx), { disabled: ctx.busy.download }));
   nodes.push(slicerRow);
   return nodes;
 }
@@ -1828,10 +1820,12 @@ export function start() {
   ui.notice = notice;
   ui.nextStep = document.getElementById('next-step');
   ui.logo = document.getElementById('studio-logo');
-  const bats = header.querySelector('.bat-sky');
-  if (bats) bats.addEventListener('animationend', removeBats, { once: true }); // they fly across once, then go
-  // The signpost menu: its planks are the header buttons (studio.css draws the post, the beam and the ghost).
+  // The signpost menu: its planks are the header buttons (studio.css draws the post and the weathered wood).
   ui.headerActions = el('div', { class: 'header-actions signpost', attrs: { role: 'group', 'aria-label': 'Menu' } });
+  // Three small bats fly away from the menu (Dark only; decoration, hidden from assistive technology).
+  for (const name of ['m1', 'm2', 'm3']) {
+    ui.headerActions.append(el('span', { class: `deco only-dark bat menu-bat ${name}`, attrs: { 'aria-hidden': 'true' } }));
+  }
   header.insertBefore(ui.headerActions, notice);
 
   ui.banner = el('p', { class: 'banner', attrs: { role: 'alert' } });
