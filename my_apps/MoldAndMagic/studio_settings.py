@@ -88,8 +88,8 @@ def _clean_state(raw: object) -> dict[str, Any]:
     theme = saved_theme(raw.get("theme"))
     if theme is not None:
         state["theme"] = theme
-    if isinstance(raw.get("decorations"), bool):
-        state["decorations"] = raw["decorations"]
+    # A saved "decorations" value (from when the Halloween decorations could be switched off) is dropped: they are
+    # always on now, and the next write leaves it out of the file.
     if isinstance(raw.get("slicer"), str):
         state["slicer"] = raw["slicer"]
     return state
@@ -150,11 +150,6 @@ class StudioState:
         if theme not in _THEMES:
             raise ValueError("theme is system, light or dark")
         return self.update(lambda s: s.__setitem__("theme", theme))
-
-    def set_decorations(self, on: bool) -> dict[str, Any]:
-        if not isinstance(on, bool):
-            raise ValueError("decorations is true or false")
-        return self.update(lambda s: s.__setitem__("decorations", on))
 
     def set_slicer(self, slicer: str) -> dict[str, Any]:
         return self.update(lambda s: s.__setitem__("slicer", slicer))

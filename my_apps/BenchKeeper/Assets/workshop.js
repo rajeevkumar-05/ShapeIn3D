@@ -2040,11 +2040,15 @@ function mountObject(route) {
   ctx.viewNoteText = el('span', { text: 'Updating the 3D view\u2026' });
   ctx.viewNote = el('p', { class: 'view-note', attrs: { role: 'status' } }, spinner(), ctx.viewNoteText);
   ctx.viewNote.hidden = true;
-  ctx.viewHost = el('div', { class: 'view3d', attrs: { 'aria-label': '3D view of the part' } }, ctx.viewFallback, ctx.viewNote);
+  // Only the canvas, the axis guide and the full-screen button are inside the view; the view buttons and the
+  // "Updating" line sit under it. The wrapper is what goes full screen.
+  ctx.viewHost = el('div', { class: 'view3d', attrs: { role: 'group', 'aria-label': '3D view of the part' } }, ctx.viewFallback);
+  ctx.viewTools = el('div', { class: 'view-tools', attrs: { role: 'toolbar', 'aria-label': '3D view buttons' } });
+  ctx.viewWrap = el('div', { class: 'view-wrap' }, ctx.viewHost, ctx.viewTools, ctx.viewNote);
   ctx.help = el('div', { class: 'help-host' });
   ctx.loading = waiting('Loading\u2026');
   const s = ctx.sections;
-  const left = el('div', {}, ctx.viewHost, s.facts, s.cost);
+  const left = el('div', {}, ctx.viewWrap, s.facts, s.cost);
   const right = el('div', {}, s.status, s.tip, s.findings, s.checks, s.actions, ctx.help);
   ctx.grid = el('div', { class: 'object' }, left, right);
   ctx.grid.hidden = true;
@@ -2548,7 +2552,7 @@ async function showMeshes(ctx, sha, meshes) {
   try {
     const module = await loadViewModule();
     if (ctx.destroyed || ctx.wantSha !== sha) return;
-    if (!ctx.viewer) ctx.viewer = module.createView(ctx.viewHost);
+    if (!ctx.viewer) ctx.viewer = module.createView(ctx.viewHost, { frame: ctx.viewWrap, toolbar: ctx.viewTools });
     ctx.viewer.show(meshes);
     ctx.shownSha = sha;
     setViewMessage(ctx, '');

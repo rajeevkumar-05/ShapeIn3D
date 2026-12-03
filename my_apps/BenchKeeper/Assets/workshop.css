@@ -46,6 +46,10 @@
   --notice-bg: #ffedd5;
   --banner-bg: #fee2e2;
   --view-bg: #f9fafb;
+  --axis-x: #b91c1c;
+  --axis-y: #15803d;
+  --axis-z: #1d4ed8;
+  --on-axis: #ffffff;
   color-scheme: light;
 }
 
@@ -64,6 +68,10 @@
     --notice-bg: #431407;
     --banner-bg: #450a0a;
     --view-bg: #0b1220;
+    --axis-x: #f87171;
+    --axis-y: #4ade80;
+    --axis-z: #93c5fd;
+    --on-axis: #111827;
     color-scheme: dark;
   }
 }
@@ -82,6 +90,10 @@
   --notice-bg: #431407;
   --banner-bg: #450a0a;
   --view-bg: #0b1220;
+  --axis-x: #f87171;
+  --axis-y: #4ade80;
+  --axis-z: #93c5fd;
+  --on-axis: #111827;
   color-scheme: dark;
 }
 
@@ -351,21 +363,83 @@ input[type="radio"], input[type="checkbox"] { width: 1.5rem; height: 1.5rem; fle
 @media (min-width: 1100px) and (min-height: 900px) {
   .view3d { height: 44rem; }
 }
-.view3d canvas { display: block; width: 100%; height: 100%; }
-.view3d .view-note {
-  position: absolute;
-  left: 0.5rem;
-  right: 0.5rem;
-  top: 0.5rem;
-  margin: 0;
-  padding: 0.25rem 0.5rem;
-  border-radius: 6px;
-  background: var(--panel);
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-}
+.view3d canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.view3d canvas:active { cursor: grabbing; }
+.view3d canvas:focus-visible { outline-offset: -3px; }
 .view3d .view-fallback { padding: 1rem; }
+
+/* The view and its buttons. Over the view sit only the axis guide (top right) and the full-screen button (top left);
+   the view buttons and the "Updating" line are under it. */
+.view-wrap { display: flex; flex-direction: column; gap: 0.5rem; margin: 0 0 1rem; min-width: 0; }
+.view-tools { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.view-tools:empty { display: none; }
+.view-tools button { flex: 1 1 auto; min-width: 44px; padding: 0.5rem 0.75rem; }
+.view-note { margin: 0; padding: 0.25rem 0.5rem; border-radius: 6px; background: var(--panel); display: flex; gap: 0.5rem; align-items: center; }
+
+.view3d .view-full {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 2;
+  min-height: 44px;
+  padding: 0.25rem 0.75rem;
+  background: var(--panel);
+}
+
+/* The axis guide: X red, Y green, Z blue, turning with the camera. Only its ends take clicks, so a drag that starts
+   anywhere else in the view turns the model. */
+.view3d .axis-guide {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  z-index: 2;
+  width: 88px;
+  height: 88px;
+  pointer-events: none;
+}
+.axis-guide .axis-line {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 3px;
+  margin-top: -1.5px;
+  border-radius: 2px;
+  transform-origin: 0 50%;
+}
+.axis-guide .axis-end {
+  position: absolute;
+  left: calc(50% - 10px);
+  top: calc(50% - 10px);
+  width: 20px;
+  height: 20px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  font: 700 11px var(--font);
+  line-height: 20px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.axis-guide .axis-end.negative { left: calc(50% - 7px); top: calc(50% - 7px); width: 14px; height: 14px; opacity: 0.45; }
+.axis-guide .axis-x { background: var(--axis-x); color: var(--on-axis); }
+.axis-guide .axis-y { background: var(--axis-y); color: var(--on-axis); }
+.axis-guide .axis-z { background: var(--axis-z); color: var(--on-axis); }
+
+/* Full screen: the browser's own (:fullscreen), or the view enlarged inside the page when the browser refuses. */
+.view-wrap.is-full {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  margin: 0;
+  padding: 0.5rem;
+  background: var(--bg);
+}
+.view-wrap.is-full .view3d { flex: 1 1 auto; height: auto; min-height: 0; }
+.view-wrap:fullscreen { background: var(--bg); }
+body.view-expanded-open { overflow: hidden; }
 
 .status-line { display: flex; align-items: center; gap: 0.5rem; font-size: 1.125rem; font-weight: 700; margin: 0 0 0.5rem; }
 .status-line.pass { color: var(--tick); }

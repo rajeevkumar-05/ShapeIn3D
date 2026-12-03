@@ -15,6 +15,20 @@ export async function loadAsset(name) {
   return import(pathToFileURL(target).href);
 }
 
+/**
+ * Loads an Assets/ module that imports three.js, with 'three' and 'three/addons/...' pointed at fake_three.mjs (the
+ * page gets them from the CDN through its import map; the tests stay offline).
+ */
+export async function loadWithFakeThree(name) {
+  const dir = mkdtempSync(join(tmpdir(), 'studio-js-'));
+  const fake = pathToFileURL(join(here, 'fake_three.mjs')).href;
+  const source = readFileSync(join(assetsDir, name), 'utf8').replace(/from '(three|three\/addons\/[\w/.-]+)'/g, `from '${fake}'`);
+  if (/from 'three/.test(source)) throw new Error(`${name} still imports three`);
+  const target = join(dir, name.replace(/\.js$/, '.mjs'));
+  writeFileSync(target, source);
+  return import(pathToFileURL(target).href);
+}
+
 /** A tiny stand-in for the DOM: enough for `el()`. Assigning innerHTML or outerHTML throws. */
 export function installFakeDocument() {
   const makeNode = (tag) => {
@@ -27,6 +41,20 @@ export function installFakeDocument() {
       _text: '',
       append(...items) {
         for (const item of items) node.children.push(item);
+      },
+      replaceChildren(...items) {
+        node.children = [...items];
+      },
+      get firstChild() {
+        return node.children[0] || null;
+      },
+      focused: 0,
+      focus() {
+        node.focused += 1;
+      },
+      scrolled: [],
+      scrollIntoView(options) {
+        node.scrolled.push(options);
       },
       setAttribute(name, value) {
         node.attrs[name] = value;

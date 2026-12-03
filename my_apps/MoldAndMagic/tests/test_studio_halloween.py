@@ -1,5 +1,5 @@
-"""The Halloween look: contrast in Light and Dark, the drawings, the decorations switch and its rules, the theme
-settings (a saved Spooky is read as Dark) and the plain-words rule.
+"""The Halloween look: contrast in Light and Dark, the drawings, the decorations (always on) and their rules, the
+theme settings (a saved Spooky is read as Dark, a saved decorations value is ignored) and the plain-words rule.
 
 Offline, no API key.
 """
@@ -73,8 +73,10 @@ def _media(query: str) -> str:
 
 # --- Colours ---------------------------------------------------------------------------------------------------------
 
-#: Every text colour with every background it is drawn on (accent on notice-bg: the pressed decorations switch).
+#: Every text colour with every background it is drawn on (accent on notice-bg: the open Welcome checklist button;
+#: on-axis on the axis colours: the X, Y and Z labels of the 3D view's axis guide).
 TEXT_PAIRS = [
+    ("on-axis", "axis-x"), ("on-axis", "axis-y"), ("on-axis", "axis-z"),
     ("text", "bg"), ("text", "panel"), ("text", "notice-bg"), ("text", "banner-bg"), ("text", "view-bg"),
     ("muted", "bg"), ("muted", "panel"), ("muted", "view-bg"),
     ("accent", "bg"), ("accent", "panel"), ("accent", "notice-bg"),
@@ -199,7 +201,7 @@ def test_every_decoration_in_the_page_and_the_script_is_aria_hidden() -> None:
     for tag in page_tags:
         assert 'aria-hidden="true"' in tag, tag
     script_lines = [line for line in STUDIO_JS.splitlines() if "class: 'deco " in line]
-    assert len(script_lines) == 4, script_lines  # the empty-list ghost, the fog, the sparkle and the failure ghost
+    assert len(script_lines) == 3, script_lines  # the empty-list ghost, the sparkle and the failure ghost
     for line in script_lines:
         assert "'aria-hidden': 'true'" in line, line
 
@@ -217,10 +219,17 @@ def test_nothing_decorative_receives_pointer_events() -> None:
     assert "pointer-events: auto" not in CSS
 
 
-def test_decorations_are_hidden_unless_the_setting_is_on() -> None:
-    assert _rule(".deco").strip() == "display: none;"
-    assert _rule(':root[data-deco="on"] .deco').strip() == "display: block;"
-    assert "data-deco" not in PAGE, "the page starts with the decorations hidden until the settings are known"
+def test_decorations_are_always_shown_and_have_no_switch() -> None:
+    for name, text in (("studio.css", CSS), ("studio.js", STUDIO_JS), ("studio.html", PAGE)):
+        assert "data-deco" not in text, name
+        assert "deco-toggle" not in text, name
+    assert "'Halloween decorations'" not in STUDIO_JS, "no button with that label"
+    assert not re.search(r"(^|[\s,}])\.deco\s*\{[^}]*display:\s*none", CSS), "nothing hides the decorations"
+    for removed in ("decorationsOn", "applyDecorations", "DEFAULT_DECORATIONS", "DECORATIONS_LABEL", "decorations:"):
+        assert removed not in STUDIO_JS, removed
+    # The Halloween words and drawings that came with the switch are always on too.
+    assert "export function friendly(key, plain)" in STUDIO_JS
+    assert "export function fixCountText(count)" in STUDIO_JS
 
 
 def test_the_window_layer_sits_behind_the_page_content() -> None:
@@ -233,7 +242,7 @@ def test_the_window_layer_sits_behind_the_page_content() -> None:
 
 def test_ghosts_float_only_in_free_side_margins_and_hide_below_900px() -> None:
     wide = _media("(min-width: 900px)")
-    margin = re.search(r':root\[data-deco="on"\] \.page \{ padding-left: (\d+)px; padding-right: (\d+)px; \}', wide)
+    margin = re.search(r"\.page \{ padding-left: (\d+)px; padding-right: (\d+)px; \}", wide)
     assert margin is not None
     free = min(int(margin.group(1)), int(margin.group(2)))
     ghost = _rule(".deco-layer .ghost")
@@ -248,7 +257,7 @@ def test_ghosts_float_only_in_free_side_margins_and_hide_below_900px() -> None:
     pumpkins = re.search(r"width: (\d+)px", _rule(".deco-layer .pumpkins"))
     assert pumpkins is not None and 4 + int(pumpkins.group(1)) <= free, "the pumpkins fit the margin too"
     narrow = _media("(max-width: 899px)")
-    assert ':root[data-deco="on"] .deco-layer .ghost { display: none; }' in narrow
+    assert ".deco-layer .ghost { display: none; }" in narrow
 
 
 def test_the_header_content_paints_above_its_decorations() -> None:
@@ -263,10 +272,12 @@ def test_the_bats_fly_once_and_go() -> None:
     assert "animationend" in STUDIO_JS and "removeBats" in STUDIO_JS
 
 
-def test_the_fog_drifts_along_the_bottom_of_the_3d_view_without_blocking_it() -> None:
-    fog = _rule(".view3d .fog")
-    assert "bottom: 0" in fog and "animation: fog-drift" in fog and "z-index" not in fog
-    assert "class: 'deco fog'" in STUDIO_JS
+def test_there_is_no_fog_anywhere() -> None:
+    for name, text in (("studio.css", CSS), ("studio.js", STUDIO_JS), ("studio.html", PAGE)):
+        assert "fog" not in text.lower(), name
+    assert not (ASSETS / "fog.svg").exists()
+    assert re.findall(r"\bfog\b", VIEW_JS, re.IGNORECASE) == ["fog"] and "scene.fog = null;" in VIEW_JS
+    assert "THREE.Fog" not in VIEW_JS and "FogExp2" not in VIEW_JS
 
 
 def test_nothing_moves_under_reduced_motion() -> None:
@@ -275,7 +286,7 @@ def test_nothing_moves_under_reduced_motion() -> None:
     assert stopped is not None
     selectors = {part.strip() for part in stopped.group(1).split(",")}
     assert {".spinner", ".logo", ".logo.busy", ".deco", ".deco *", ".ghost-peek", ".sparkle"} <= selectors
-    assert ':root[data-deco="on"] .bat-sky, :root[data-deco="on"] .moment .sparkle { display: none; }' in reduced
+    assert ".bat-sky, .moment .sparkle { display: none; }" in reduced
     assert "transition: none !important" in reduced
 
 
@@ -323,38 +334,38 @@ def test_only_system_light_and_dark_are_themes() -> None:
     assert "theme-select" not in STUDIO_JS, "the dropdown is gone"
 
 
-def test_new_people_follow_the_computer_with_decorations_on_and_saved_choices_win() -> None:
+def test_new_people_follow_the_computer_and_saved_choices_win() -> None:
     view = studio_app.StudioApp._settings_view
-    assert view({}, {})["theme"] == "system" and view({}, {})["decorations"] is True
-    assert view({"theme": "bogus", "decorations": "no"}, {})["theme"] == "system"
-    assert view({"decorations": "no"}, {})["decorations"] is True
-    assert view({"decorations": False}, {})["decorations"] is False
+    assert view({}, {})["theme"] == "system"
+    assert view({"theme": "bogus"}, {})["theme"] == "system"
     for saved in ("system", "light", "dark"):
         assert view({"theme": saved}, {})["theme"] == saved
+    for saved_value in (True, False, "no"):
+        assert "decorations" not in view({"decorations": saved_value}, {}), "the decorations are not a setting"
 
 
 def test_a_saved_spooky_theme_is_read_as_dark(tmp_path: Path) -> None:
     assert studio_app.StudioApp._settings_view({"theme": "spooky"}, {})["theme"] == "dark"
     path = tmp_path / "state.json"
-    path.write_text(json.dumps({"format": 1, "theme": "spooky", "decorations": False}), encoding="utf-8")
+    path.write_text(json.dumps({"format": 1, "theme": "spooky"}), encoding="utf-8")
     state = studio_settings.StudioState(path)
-    assert state.read()["theme"] == "dark" and state.read()["decorations"] is False
+    assert state.read()["theme"] == "dark"
     state.set_slicer("PrusaSlicer")  # the next write stores Dark
     assert json.loads(path.read_text(encoding="utf-8"))["theme"] == "dark"
     with pytest.raises(ValueError):
         state.set_theme("spooky")
 
 
-def test_the_decorations_setting_is_saved_like_the_theme(tmp_path: Path) -> None:
-    state = studio_settings.StudioState(tmp_path / "state.json")
-    assert "decorations" not in state.read()
-    state.set_decorations(False)
-    assert state.read()["decorations"] is False
-    state.set_theme("light")
-    assert state.read() == {"format": 1, "decorations": False, "theme": "light"}
-    with pytest.raises(ValueError):
-        state.set_decorations("off")  # type: ignore[arg-type]
-    assert "decorations" in studio_app.SETTING_KEYS
+@pytest.mark.parametrize("saved", (True, False))
+def test_a_saved_decorations_value_is_ignored_and_dropped(tmp_path: Path, saved: bool) -> None:
+    path = tmp_path / "state.json"
+    path.write_text(json.dumps({"format": 1, "theme": "light", "decorations": saved}), encoding="utf-8")
+    state = studio_settings.StudioState(path)
+    assert state.read() == {"format": 1, "theme": "light"}
+    state.set_slicer("PrusaSlicer")  # the next write leaves the old value out of the file
+    assert "decorations" not in json.loads(path.read_text(encoding="utf-8"))
+    assert not hasattr(state, "set_decorations")
+    assert "decorations" not in studio_app.SETTING_KEYS
 
 
 # --- Words -------------------------------------------------------------------------------------------------------

@@ -21,7 +21,10 @@
   --pumpkin: #e8761c;
   --glow: rgba(232, 118, 28, 0.45);
   --sky: none;
-  --fog: rgba(140, 110, 170, 0.2);
+  --axis-x: #c8211b;
+  --axis-y: #1d7a33;
+  --axis-z: #1f55c9;
+  --on-axis: #ffffff;
   --ghost-opacity: 0.75;
   --pumpkins: url("/assets/pumpkins-day.svg");
   color-scheme: light;
@@ -46,7 +49,10 @@
     --pumpkin: #ff9533;
     --glow: rgba(255, 149, 51, 0.6);
     --sky: radial-gradient(circle at 88% -6rem, rgba(210, 222, 255, 0.1), transparent 22rem);
-    --fog: rgba(190, 205, 240, 0.16);
+    --axis-x: #ff6b5e;
+    --axis-y: #5fd47a;
+    --axis-z: #6f9dff;
+    --on-axis: #0d1428;
     --ghost-opacity: 0.45;
     --pumpkins: url("/assets/pumpkins-night.svg");
     color-scheme: dark;
@@ -71,7 +77,10 @@
   --pumpkin: #ff9533;
   --glow: rgba(255, 149, 51, 0.6);
   --sky: radial-gradient(circle at 88% -6rem, rgba(210, 222, 255, 0.1), transparent 22rem);
-  --fog: rgba(190, 205, 240, 0.16);
+  --axis-x: #ff6b5e;
+  --axis-y: #5fd47a;
+  --axis-z: #6f9dff;
+  --on-axis: #0d1428;
   --ghost-opacity: 0.45;
   --pumpkins: url("/assets/pumpkins-night.svg");
   color-scheme: dark;
@@ -256,21 +265,63 @@ textarea { width: 100%; min-height: 6rem; resize: vertical; }
 @media (min-width: 1100px) and (min-height: 900px) {
   .view3d { height: 44rem; }
 }
-.view3d canvas { display: block; width: 100%; height: 100%; }
-.view3d .view-note {
-  position: absolute;
-  left: 0.5rem;
-  right: 0.5rem;
-  top: 0.5rem;
-  margin: 0;
-  padding: 0.25rem 0.5rem;
-  border-radius: 6px;
-  background: var(--panel);
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-}
+.view3d canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.view3d canvas:active { cursor: grabbing; }
+.view3d canvas:focus-visible { outline-offset: -3px; }
 .view3d .view-fallback { padding: 1rem; }
+
+/* The view and its buttons. Over the view sit only the axis guide (top right) and the full-screen button (top left);
+   the view buttons and the "Updating" line are under it. */
+.view-wrap { display: flex; flex-direction: column; gap: 0.5rem; margin: 0 0 1rem; min-width: 0; }
+.view-tools { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.view-tools:empty { display: none; }
+.view-tools button { flex: 1 1 auto; min-width: 44px; padding: 0.5rem 0.75rem; }
+.view-note { margin: 0; padding: 0.25rem 0.5rem; border-radius: 6px; background: var(--panel); display: flex; gap: 0.5rem; align-items: center; }
+
+.view3d .view-full {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 2;
+  min-height: 44px;
+  padding: 0.25rem 0.75rem;
+  background: var(--panel);
+}
+
+/* The axis guide: X red, Y green, Z blue, turning with the camera. Only its ends take clicks, so a drag that starts
+   anywhere else in the view turns the model. */
+.view3d .axis-guide {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  z-index: 2;
+  width: 88px;
+  height: 88px;
+  overflow: visible;
+  pointer-events: none;
+}
+.axis-guide .axis-line { stroke-width: 3; stroke-linecap: round; }
+.axis-guide .axis-end { cursor: pointer; pointer-events: visiblePainted; }
+.axis-guide .axis-end text { font: 700 11px var(--font); fill: var(--on-axis); pointer-events: none; }
+.axis-guide .axis-end.negative circle { fill-opacity: 0.35; stroke-width: 2; }
+.axis-guide .axis-end:focus { outline: none; }
+.axis-guide .axis-end:focus-visible circle { stroke: var(--text); stroke-width: 3; }
+.axis-guide .axis-x { stroke: var(--axis-x); fill: var(--axis-x); }
+.axis-guide .axis-y { stroke: var(--axis-y); fill: var(--axis-y); }
+.axis-guide .axis-z { stroke: var(--axis-z); fill: var(--axis-z); }
+
+/* Full screen: the browser's own (:fullscreen), or the view enlarged inside the page when the browser refuses. */
+.view-wrap.is-full {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  margin: 0;
+  padding: 0.5rem;
+  background: var(--bg);
+}
+.view-wrap.is-full .view3d { flex: 1 1 auto; height: auto; min-height: 0; }
+.view-wrap:fullscreen { background: var(--bg); }
+body.view-expanded-open { overflow: hidden; }
 
 .status-line { display: flex; align-items: center; gap: 0.5rem; font-size: 1.125rem; font-weight: 700; margin: 0 0 0.5rem; }
 .status-line.pass { color: var(--tick); }
@@ -423,12 +474,10 @@ button.primary, .button.primary { font-weight: 700; }
 
 .theme-toggle { min-width: 44px; padding: 0.5rem; }
 .theme-toggle .icon { width: 1.4em; height: 1.4em; }
-.deco-toggle[aria-pressed="true"] { background: var(--notice-bg); font-weight: 700; }
+.welcome-toggle[aria-expanded="true"] { background: var(--notice-bg); font-weight: 700; }
 
-/* Halloween decorations: shown only while the setting is on (data-deco="on" on the page). They are hidden from
-   assistive technology, take no clicks, sit behind the page content and never cover text, buttons or the 3D view. */
-.deco { display: none; }
-:root[data-deco="on"] .deco { display: block; }
+/* Halloween decorations: always on, in Light and Dark. They are hidden from assistive technology, take no clicks,
+   sit behind the page content and never cover text, buttons or the 3D view. */
 
 /* The layer fixed to the window: pumpkins in the bottom corners and the cloth ghosts in the side margins. */
 .deco-layer {
@@ -446,7 +495,7 @@ button.primary, .button.primary { font-weight: 700; }
 }
 .deco-layer .pumpkins.left { left: 4px; }
 .deco-layer .pumpkins.right { right: 4px; transform: scaleX(-1); }
-:root[data-deco="on"] body { padding-bottom: 52px; } /* the end of the page clears the pumpkins */
+body { padding-bottom: 52px; } /* the end of the page clears the pumpkins */
 
 .deco-layer .ghost {
   position: absolute;
@@ -468,15 +517,15 @@ button.primary, .button.primary { font-weight: 700; }
 
 /* The ghosts float in empty side margins: from 900 px the page keeps 80 px free on each side. Narrower: no ghosts. */
 @media (min-width: 900px) {
-  :root[data-deco="on"] .page { padding-left: 80px; padding-right: 80px; }
+  .page { padding-left: 80px; padding-right: 80px; }
 }
 
 @media (max-width: 899px) {
-  :root[data-deco="on"] .deco-layer .ghost { display: none; }
+  .deco-layer .ghost { display: none; }
 }
 @media (max-width: 899px) {
   .deco-layer .pumpkins { width: 62px; height: 36px; opacity: 0.8; }
-  :root[data-deco="on"] body { padding-bottom: 40px; }
+  body { padding-bottom: 40px; }
 }
 
 /* A thin cobweb in the header's top-right corner, and bats that fly across once when the page opens. */
@@ -496,28 +545,10 @@ button.primary, .button.primary { font-weight: 700; }
   100% { transform: translate(calc(100vw + 40px), -0.5rem); opacity: 0; }
 }
 
-/* A thin fog drifting along the bottom of the 3D view. */
-.view3d .fog {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 22%;
-  background:
-    radial-gradient(ellipse at 25% 100%, var(--fog), transparent 70%) 0 100% / 50% 100% repeat-x,
-    linear-gradient(to top, var(--fog), transparent);
-  animation: fog-drift 40s linear infinite;
-}
-@keyframes fog-drift {
-  from { background-position: 0 100%, 0 0; }
-  to { background-position: 200% 100%, 0 0; }
-}
-
 /* The empty My objects list: a small cloth ghost peeks from behind the words. */
-.empty-state { position: relative; display: inline-block; max-width: 100%; }
-.empty-state .empty-text { margin: 0; }
-:root[data-deco="on"] .empty-state { margin-top: 2rem; }
-:root[data-deco="on"] .empty-state .empty-text {
+.empty-state { position: relative; display: inline-block; max-width: 100%; margin-top: 2rem; }
+.empty-state .empty-text {
+  margin: 0;
   position: relative;
   z-index: 1;
   padding: 0.75rem 1rem;
@@ -541,7 +572,7 @@ button.primary, .button.primary { font-weight: 700; }
 
 /* Moments: Passes every check, and the list of things to fix. */
 .moment { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.5rem; font-weight: 700; color: var(--tick); }
-:root[data-deco="on"] .moment .sparkle {
+.moment .sparkle {
   display: inline-block;
   flex: 0 0 auto;
   width: 1.5em;
@@ -555,12 +586,12 @@ button.primary, .button.primary { font-weight: 700; }
   100% { transform: scale(0.8) rotate(25deg); opacity: 0; }
 }
 .boo { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.5rem; font-weight: 700; }
-:root[data-deco="on"] .boo .boo-ghost { display: inline-block; flex: 0 0 auto; width: 32px; height: 40px; }
+.boo .boo-ghost { display: inline-block; flex: 0 0 auto; width: 32px; height: 40px; }
 
 /* Under prefers-reduced-motion nothing moves: the pumpkins and ghosts stand still, the bats and sparkle stay away. */
 @media (prefers-reduced-motion: reduce) {
   .spinner, .logo, .logo.busy, .deco, .deco *, .ghost-peek, .sparkle { animation: none !important; }
-  :root[data-deco="on"] .bat-sky, :root[data-deco="on"] .moment .sparkle { display: none; }
+  .bat-sky, .moment .sparkle { display: none; }
   .logo.busy { filter: drop-shadow(0 0 6px var(--pumpkin)); }
   * { scroll-behavior: auto !important; transition: none !important; }
 }

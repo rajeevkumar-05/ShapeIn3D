@@ -74,10 +74,10 @@ from studio_watcher import PackSnapshot, Watcher
 SHA_RE = re.compile(r"[0-9a-f]{64}")
 NUMBER_RE = re.compile(r"[0-9]{1,9}")
 ENGINE_TIMEOUT_S = 120.0
-SETTING_KEYS = ("theme", "decorations", "slicer", "lastPack", "welcome")
+#: The settings the page may save. The Halloween decorations are always on, so there is no setting for them.
+SETTING_KEYS = ("theme", "slicer", "lastPack", "welcome")
 THEMES = ("system", "light", "dark")
 DEFAULT_THEME = "system"  # for a person who has not chosen a theme yet; a saved choice always wins
-DEFAULT_DECORATIONS = True  # the Halloween decorations, until the person turns them off
 WELCOME_SETTINGS = ("kiroLogin", "skipped", "reopened")
 
 ChatState = Callable[[], str]
@@ -501,10 +501,8 @@ class StudioApp:
 
     @staticmethod
     def _settings_view(state: Mapping[str, Any], packs: Mapping[str, object]) -> dict[str, Any]:
-        decorations = state.get("decorations")
         return {
             "theme": saved_theme(state.get("theme")) or DEFAULT_THEME,
-            "decorations": decorations if isinstance(decorations, bool) else DEFAULT_DECORATIONS,
             "slicer": state.get("slicer") if isinstance(state.get("slicer"), str) else None,
             "lastPack": reopen_pack(state.get("lastPack"), set(packs)),
         }
@@ -872,11 +870,6 @@ class StudioApp:
             if theme not in THEMES:
                 return bad
             changes.append(lambda s: s.__setitem__("theme", theme))
-        if "decorations" in body:
-            decorations = body["decorations"]
-            if not isinstance(decorations, bool):
-                return bad
-            changes.append(lambda s: s.__setitem__("decorations", decorations))
         if "slicer" in body:
             slicer = body["slicer"]
             if slicer is not None and slicer not in SLICER_IDS:

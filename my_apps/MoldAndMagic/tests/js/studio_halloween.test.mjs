@@ -5,28 +5,19 @@ import { installFakeDocument, loadAsset } from './load.mjs';
 
 const studio = await loadAsset('studio.js');
 
-test('friendly words appear only while the decorations are on', () => {
-  assert.equal(
-    studio.friendly('emptyList', studio.EMPTY_LIST_TEXT, true),
-    'No creations yet. Make something new to cast your first spell.',
-  );
-  assert.equal(studio.friendly('passMoment', studio.PASS_TEXT, true), 'Spell complete: ready to print');
-  for (const off of [false, undefined, null, 'dark']) {
-    assert.equal(studio.friendly('emptyList', studio.EMPTY_LIST_TEXT, off), studio.EMPTY_LIST_TEXT);
-    assert.equal(studio.friendly('passMoment', studio.PASS_TEXT, off), studio.PASS_TEXT);
-  }
+test('the Halloween words are always used, in Light and Dark', () => {
+  assert.equal(studio.friendly('emptyList', studio.EMPTY_LIST_TEXT), 'No creations yet. Make something new to cast your first spell.');
+  assert.equal(studio.friendly('passMoment', studio.PASS_TEXT), 'Spell complete: ready to print');
 });
 
 test('a key without Halloween words keeps the plain words', () => {
-  assert.equal(studio.friendly('passes', 'PASSES', true), 'PASSES');
-  assert.equal(studio.friendly('toString', 'plain', true), 'plain');
+  assert.equal(studio.friendly('passes', 'PASSES'), 'PASSES');
+  assert.equal(studio.friendly('toString', 'plain'), 'plain');
 });
 
-test('the failure line says Boo only with the decorations on', () => {
-  assert.equal(studio.fixCountText(1, true), 'Boo! 1 thing to fix');
-  assert.equal(studio.fixCountText(3, true), 'Boo! 3 things to fix');
-  assert.equal(studio.fixCountText(1, false), '1 thing to fix');
-  assert.equal(studio.fixCountText(2, false), '2 things to fix');
+test('the failure line always says Boo', () => {
+  assert.equal(studio.fixCountText(1), 'Boo! 1 thing to fix');
+  assert.equal(studio.fixCountText(3), 'Boo! 3 things to fix');
 });
 
 test('the pass moment comes only when the status turns to pass', () => {
@@ -76,13 +67,11 @@ test('the sun/moon button flips Light and Dark and returns to System', () => {
   assert.deepEqual(studio.themeToggleLook('light'), { label: 'Switch to dark theme', icon: 'moon' });
 });
 
-test('decorations are on unless the person turned them off', () => {
-  assert.equal(studio.DEFAULT_DECORATIONS, true);
-  assert.equal(studio.shared.settings.decorations, true);
-  assert.equal(studio.decorationsOn({}), true);
-  assert.equal(studio.decorationsOn(null), true);
-  assert.equal(studio.decorationsOn({ decorations: true }), true);
-  assert.equal(studio.decorationsOn({ decorations: false }), false);
+test('the decorations have no setting and no switch', () => {
+  assert.equal('decorations' in studio.shared.settings, false);
+  for (const gone of ['DEFAULT_DECORATIONS', 'decorationsOn', 'applyDecorations', 'DECORATIONS_LABEL']) {
+    assert.equal(gone in studio, false, gone);
+  }
 });
 
 function fakeRoot() {
@@ -95,7 +84,7 @@ function fakeRoot() {
   };
 }
 
-test('the header switches: the theme toggle and the decorations setting, both saved', async () => {
+test('the header has the welcome checklist button and the sun/moon toggle, and no decorations switch', async () => {
   installFakeDocument();
   const root = fakeRoot();
   globalThis.document.documentElement = root;
@@ -107,7 +96,8 @@ test('the header switches: the theme toggle and the decorations setting, both sa
   };
   const header = { children: [], append(...items) { this.children.push(...items); } };
   studio.emit('header', header);
-  const [welcome, deco, toggle] = header.children;
+  assert.equal(header.children.length, 2);
+  const [welcome, toggle] = header.children;
   assert.equal(welcome.textContent, 'Welcome checklist');
 
   // The sun/moon button: one button with an aria-label, no dropdown.
@@ -123,22 +113,11 @@ test('the header switches: the theme toggle and the decorations setting, both sa
   studio.applyTheme('spooky');
   assert.equal(root.getAttribute('data-theme'), 'dark', 'a saved spooky shows as Dark');
 
-  // The decorations switch: a toggle button, on by default.
-  assert.equal(deco.textContent, 'Halloween decorations');
-  assert.equal(deco.attrs['aria-pressed'], 'true');
-  deco.listeners.click[0]();
-  assert.equal(root.getAttribute('data-deco'), 'off');
-  assert.equal(deco.attrs['aria-pressed'], 'false');
-  assert.equal(studio.shared.settings.decorations, false);
-  deco.listeners.click[0]();
-  assert.equal(root.getAttribute('data-deco'), 'on');
-  assert.equal(deco.attrs['aria-pressed'], 'true');
+  assert.equal(root.getAttribute('data-deco'), null, 'the decorations need no attribute: they are always shown');
 
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.deepEqual(sent, [
     ['/api/settings', { theme: 'dark' }],
     ['/api/settings', { theme: 'system' }],
-    ['/api/settings', { decorations: false }],
-    ['/api/settings', { decorations: true }],
   ]);
 });
