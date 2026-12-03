@@ -1048,8 +1048,43 @@ function savingCard(saving) {
   );
 }
 
+const NO_NUMBER = '\u2013';
+
+/**
+ * The four numbers at the top of the Dashboard, from what the overview already holds: parts on the shelf, parts below
+ * keep-on-hand, print log lines of this month, and this month's estimated saving. A number that cannot be read is a dash.
+ */
+export function summaryCards(overview) {
+  const shelf = (overview && overview.shelf) || {};
+  const saving = (overview && overview.dashboard && overview.dashboard.monthlySaving) || null;
+  const readable = shelf.readable !== false;
+  const whole = (value) => (readable && Number.isFinite(value) ? String(value) : NO_NUMBER);
+  return [
+    { key: 'shelf', icon: 'icon-shelf', value: whole(shelf.count), label: 'Items on the shelf' },
+    { key: 'low', icon: 'icon-low', value: whole(shelf.belowStock), label: 'Items low on stock' },
+    { key: 'prints', icon: 'icon-prints', value: saving && Number.isFinite(saving.monthLines) ? String(saving.monthLines) : NO_NUMBER, label: 'Prints logged this month' },
+    { key: 'saved', icon: 'icon-saved', value: saving && saving.text ? saving.text : NO_NUMBER, label: saving && saving.month ? `Estimated saving in ${saving.month}` : 'Estimated saving this month' },
+  ];
+}
+
+function summaryList(cards) {
+  const list = el('ul', { class: 'summary-cards', attrs: { 'aria-label': 'Summary' } });
+  for (const card of cards) {
+    list.append(
+      el(
+        'li',
+        { class: 'summary-card', attrs: { 'data-card': card.key } },
+        el('span', { class: `summary-icon ${card.icon}`, attrs: { 'aria-hidden': 'true' } }),
+        el('span', { class: 'summary-number', text: card.value }),
+        el('span', { class: 'summary-label', text: card.label }),
+      ),
+    );
+  }
+  return list;
+}
+
 function mountDashboard(route) {
-  const ctx = { route, sections: newSections(['setup', 'messages', 'chooser', 'below', 'saving', 'tools', 'recent']), chooserOpen: false, heading: pageHeading('Dashboard') };
+  const ctx = { route, sections: newSections(['cards', 'setup', 'messages', 'chooser', 'below', 'saving', 'tools', 'recent']), chooserOpen: false, heading: pageHeading('Dashboard') };
   const chooseExample = () => {
     ctx.chooserOpen = !ctx.chooserOpen;
     renderChooser(shared.overview);
@@ -1066,7 +1101,7 @@ function mountDashboard(route) {
     button('Open the example', chooseExample),
   );
   const s = ctx.sections;
-  ui.content.append(ctx.heading, s.setup, s.messages, buttons, s.chooser, s.below, s.saving, s.tools, s.recent);
+  ui.content.append(ctx.heading, s.cards, s.setup, s.messages, buttons, s.chooser, s.below, s.saving, s.tools, s.recent);
 
   function renderChooser(overview) {
     const examples = overview && Array.isArray(overview.examples) ? overview.examples : [];
@@ -1091,6 +1126,8 @@ function mountDashboard(route) {
   function update(overview) {
     const dash = overview.dashboard || {};
     const setup = overview.setup || {};
+    const cards = summaryCards(overview);
+    setSection(ctx, 'cards', [cards], () => summaryList(cards));
     setSection(ctx, 'setup', [setup], () => (setup.finished ? null : setupPanel(overview)));
     setSection(ctx, 'messages', [dash.shelfMessage, dash.logMessage, dash.empty, dash.emptyText], () => [
       dash.shelfMessage ? el('p', { text: dash.shelfMessage, attrs: { role: 'status' } }) : null,
@@ -1560,6 +1597,27 @@ function openAddDialog(title, options) {
   return d;
 }
 
+const SHELF_COLUMNS = [
+  ['Part', ''],
+  ['Used on', ''],
+  ['In stock', 'num'],
+  ['Keep on hand', 'num'],
+  ['Cost to buy', 'num'],
+  ['Status', ''],
+];
+
+/** The entries whose name contains the typed text (any case, spaces at either end ignored); all of them when it is empty. */
+export function filterShelf(entries, text) {
+  const wanted = String(text || '').trim().toLowerCase();
+  const list = Array.isArray(entries) ? entries : [];
+  return wanted ? list.filter((entry) => String(entry.name || '').toLowerCase().includes(wanted)) : list;
+}
+
+/** "N of M items": how many parts the search shows out of all on the shelf. */
+export function shelfCountText(shown, total) {
+  return `${shown} of ${total} ${total === 1 ? 'item' : 'items'}`;
+}
+
 function entrySignature(entry, mode) {
   return JSON.stringify([entry, mode]);
 }
@@ -1582,8 +1640,49 @@ function mountShelf(route) {
   const addHost = el('section', { class: 'panel' });
   addHost.hidden = true;
   const toggleAdd = button('Add a spare part', () => setAdd(!ctx.addOpen), { class: 'primary' });
-  const listHost = el('ul', { class: 'cards shelf-cards' });
-  ctx.sections.list.append(listHost);
+  // The shelf is one table: a header, then one tbody per part (its row, and a second row for its buttons or its form).
+  const tableId = uid('shelf-table');
+  const listHost = el('table', { class: 'data-table shelf-table', id: tableId });
+  const tableHead = el(
+    'thead',
+    {},
+    el('tr', {}, ...SHELF_COLUMNS.map(([name, kind]) => el('th', { scope: 'col', class: kind, text: name }))),
+  );
+  const searchId = uid('shelf-search');
+  const search = el('input', {
+    type: 'text',
+    id: searchId,
+    autocomplete: 'off',
+    maxLength: 80,
+    attrs: { 'aria-controls': tableId },
+    on: {
+      input: () => applyFilter(),
+      keydown: (event) => {
+        if (event.key === 'Escape' && search.value) {
+          event.preventDefault();
+          clearSearch();
+        }
+      },
+    },
+  });
+  const clearButton = button('Clear search', () => clearSearch());
+  clearButton.hidden = true;
+  const countLine = el('p', { class: 'small shelf-count', attrs: { role: 'status', 'aria-live': 'polite' } });
+  const noMatch = el('p', { class: 'small', text: 'No spare part has a name like that. Clear the search to see them all.' });
+  noMatch.hidden = true;
+  const toolsHost = el(
+    'div',
+    { class: 'shelf-tools' },
+    el('label', { htmlFor: searchId, text: 'Search the shelf by name' }),
+    el('div', { class: 'row search-row' }, search, clearButton),
+    countLine,
+    noMatch,
+  );
+  toolsHost.hidden = true;
+  listHost.hidden = true;
+  const tableFixed = [el('caption', { class: 'visually-hidden', text: 'Spare parts on the shelf' }), tableHead];
+  listHost.append(...tableFixed);
+  ctx.sections.list.append(toolsHost, listHost);
   const emptyNote = el('p', { text: 'No spare parts yet. Click Add a spare part.' });
   ctx.sections.list.append(emptyNote);
   ui.content.append(ctx.heading, ctx.sections.message, plainRow(toggleAdd), addHost, ctx.sections.list);
@@ -1626,19 +1725,31 @@ function mountShelf(route) {
     const hasPrinter = Boolean(defaults.printer);
     const help = el('div', { class: 'help-host' });
     const status = formStatus();
-    const li = el('li', { class: `card-item${entry.belowStock ? ' below' : ''}` });
-    const head = el('div', { class: 'entry-head' });
-    if (entry.photo) head.append(el('img', { class: 'photo', src: `/api/photos/${entry.photo}`, alt: `Photo of ${entry.name}`, width: 96, height: 96 }));
-    const title = el('div', { class: 'entry-title' }, el('a', { class: 'card-title', href: routeHash({ name: 'pack', pack: entry.pack }), text: entry.name }), el('span', { class: 'small', text: entry.machine || 'No machine or place given' }));
-    head.append(title);
-    li.append(head);
-    li.append(el('p', { text: `${entry.inStock} in stock, keep ${entry.keep}${entry.belowStock ? ' (below keep-on-hand)' : ''}` }));
-    li.append(el('p', { class: 'small', text: entry.costToBuy == null ? 'Cost to buy: not set' : `Cost to buy: ${entry.costToBuy}` }));
-    li.append(el('p', { class: `card-state ${stateClass(entry.state)}`, text: entry.stateText }));
-    if (entry.safetyCritical) li.append(el('p', { class: 'safety-flag', text: entry.safetyText || 'Safety-critical' }));
+    const tbody = el('tbody', { class: 'shelf-entry' });
+    const li = el('td', { class: 'detail-cell', attrs: { colspan: SHELF_COLUMNS.length } });
+    const nameBox = el('div', { class: 'name-box' });
+    if (entry.photo) nameBox.append(el('img', { class: 'photo photo-thumb', src: `/api/photos/${entry.photo}`, alt: `Photo of ${entry.name}`, width: 48, height: 48 }));
+    nameBox.append(el('a', { class: 'card-title', href: routeHash({ name: 'pack', pack: entry.pack }), text: entry.name }));
+    const statusCell = el('td', { attrs: { 'data-label': 'Status' } });
+    if (entry.belowStock) statusCell.append(el('span', { class: 'badge-low', text: 'Low stock' }));
+    statusCell.append(el('span', { class: `card-state ${stateClass(entry.state)}`, text: entry.stateText }));
+    if (entry.safetyCritical) statusCell.append(el('span', { class: 'safety-flag', text: entry.safetyText || 'Safety-critical' }));
+    tbody.append(
+      el(
+        'tr',
+        {},
+        el('td', { class: 'name-cell', attrs: { 'data-label': 'Part' } }, nameBox),
+        el('td', { text: entry.machine || 'No machine or place given', attrs: { 'data-label': 'Used on' } }),
+        el('td', { class: 'num', text: String(entry.inStock), attrs: { 'data-label': 'In stock' } }),
+        el('td', { class: 'num', text: String(entry.keep), attrs: { 'data-label': 'Keep on hand' } }),
+        el('td', { class: 'num', text: entry.costToBuy == null ? 'not set' : String(entry.costToBuy), attrs: { 'data-label': 'Cost to buy' } }),
+        statusCell,
+      ),
+      el('tr', { class: 'detail-row' }, li),
+    );
     if (mode === 'edit') {
       li.append(editForm(entry));
-      return li;
+      return tbody;
     }
     if (mode === 'delete') {
       li.append(
@@ -1652,7 +1763,7 @@ function mountShelf(route) {
           button('Keep it', () => setMode(entry.pack, 'view')),
         ),
       );
-      return li;
+      return tbody;
     }
     if (mode === 'clear') {
       const typed = makeField({ label: `Type the part's name (${entry.name}) to confirm`, props: { autocomplete: 'off' } });
@@ -1673,7 +1784,7 @@ function mountShelf(route) {
           button('Keep the flag', () => setMode(entry.pack, 'view')),
         ),
       );
-      return li;
+      return tbody;
     }
     const row = el('div', { class: 'row' });
     if (entry.safetyCritical) row.append(el('strong', { class: 'replacement', text: REPLACEMENT_TEXT }));
@@ -1689,7 +1800,7 @@ function mountShelf(route) {
     else row.append(button('Mark as safety-critical', () => act(`/api/shelf/${entry.pack}/safety`, { safetyCritical: true }, 'Marked as safety-critical.')));
     row.append(button('Delete\u2026', () => setMode(entry.pack, 'delete')));
     li.append(row, help, photoControl(entry, status), status);
-    return li;
+    return tbody;
   }
 
   function photoControl(entry, status) {
@@ -1775,8 +1886,35 @@ function mountShelf(route) {
       nodes.push(item.node);
     }
     for (const pack of [...ctx.items.keys()]) if (!seen.has(pack)) ctx.items.delete(pack);
-    listHost.replaceChildren(...nodes);
+    listHost.replaceChildren(...tableFixed, ...nodes);
+    listHost.hidden = nodes.length === 0;
+    toolsHost.hidden = nodes.length === 0;
     emptyNote.hidden = nodes.length > 0 || !ctx.readable;
+    applyFilter();
+  }
+
+  /** Hide the rows whose name does not contain what was typed; say how many of the parts are shown. */
+  function applyFilter() {
+    const shown = filterShelf(ctx.entries, search.value);
+    const total = ctx.entries.length;
+    let position = 0;
+    for (const entry of ctx.entries) {
+      const item = ctx.items.get(entry.pack);
+      if (!item) continue;
+      const visible = shown.includes(entry);
+      item.node.hidden = !visible;
+      item.node.classList.toggle('alt', visible && position % 2 === 1);
+      if (visible) position += 1;
+    }
+    countLine.textContent = shelfCountText(shown.length, total);
+    clearButton.hidden = search.value === '';
+    noMatch.hidden = !(total > 0 && shown.length === 0);
+  }
+
+  function clearSearch() {
+    search.value = '';
+    applyFilter();
+    search.focus();
   }
 
   async function load() {

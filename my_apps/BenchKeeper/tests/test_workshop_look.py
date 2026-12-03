@@ -16,6 +16,7 @@ from conftest import WORKSHOP_DIR
 CSS_PATH = WORKSHOP_DIR / "Assets" / "workshop.css"
 MIN_RATIO = 4.5
 STUDIO_ACCENTS = ("#2563eb", "#60a5fa")
+NOT_COLOURS = ("--space-", "--text-", "--page-max")  # the spacing scale, the type scale and the page width
 HEX = re.compile(r"#[0-9a-fA-F]{6}\b")
 VAR = re.compile(r"var\(\s*(--[\w-]+)\s*\)")
 
@@ -154,6 +155,9 @@ def test_every_variable_a_rule_uses_is_defined_in_both_themes(css_text: str, the
     for theme, variables in themes.items():
         assert used <= set(variables) | {"--font"}, (theme, sorted(used - set(variables)))
         for name in used - {"--font"}:
+            if name.startswith(NOT_COLOURS):
+                assert name in variables, (theme, name)
+                continue
             assert HEX.fullmatch(variables[name]), (theme, name)
 
 

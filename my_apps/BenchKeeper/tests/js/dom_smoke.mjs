@@ -125,6 +125,8 @@ const world = {
   setupFinished: false,
   examples: [{ name: 'TL1_drilling_guide', kind: 'tool', title: 'Drilling guide' }, { name: 'PT1_knob', kind: 'part', title: 'Knob' }],
   exampleOk: false,
+  extraEntry: false,
+  cards: { count: 2, below: 2, lines: 2, text: '\u20b9100.00' },
 };
 const settingsDoc = () => ({
   format: 1, name: world.name, currency: '\u20b9',
@@ -139,7 +141,7 @@ const dashboard = () => ({
     { pack: 'PT3_gear', name: 'Gear', machine: 'Lathe', inStock: 0, keep: 2, reprint: false, reason: 'Use the official replacement part', reasonCode: 'safety_critical' }],
   recentPrints: [{ date: '2026-12-01', part: 'PT2_seal', name: 'Pump seal', quantity: 3, reason: 'broke', costToPrint: '37.4', currency: '\u20b9', costText: '\u20b937.40' }],
   toolsMade: { count: 1, newest: [{ pack: 'TL1_guide', name: 'Guide' }] },
-  monthlySaving: { label: 'estimated', month: '2026-12', currency: '\u20b9', amount: '100.00', text: '\u20b9100.00', how: 'Estimated: ...', covered: 1, monthLines: 2, leftOut: 1, leftOutMissingCost: 1, leftOutOtherCurrency: 0, leftOutText: 'Left out: 1 line without a cost.' },
+  monthlySaving: { label: 'estimated', month: '2026-12', currency: '\u20b9', amount: '100.00', text: world.cards.text, how: 'Estimated: ...', covered: 1, monthLines: world.cards.lines, leftOut: 1, leftOutMissingCost: 1, leftOutOtherCurrency: 0, leftOutText: 'Left out: 1 line without a cost.' },
   shelfMessage: null, logMessage: null,
 });
 function overview(query) {
@@ -148,7 +150,7 @@ function overview(query) {
     instance: 'inst1', revision: 5, startCommand: '.venv\\Scripts\\python.exe my_apps\\BenchKeeper\\main.py', view: p.get('view'),
     nextStep: `Next step for ${p.get('view')}`, settings: settingsDoc(), setup: setupDoc(), printers: settingsDoc().printers,
     tools: [{ pack: 'TL1_guide', name: 'Guide', jobType: 'drilling or marking guide', state: 'passes', stateText: 'PASSES', approved: true, approvalText: 'Approved' }],
-    shelf: { readable: true, message: null, count: 2, belowStock: 2 }, dashboard: dashboard(), events: [], examples: world.examples,
+    shelf: { readable: true, message: null, count: world.cards.count, belowStock: world.cards.below }, dashboard: dashboard(), events: [], examples: world.examples,
   };
 }
 const packView = (over) => ({
@@ -175,6 +177,7 @@ const partView = (over) => packView({
   ...(over || {}),
 });
 const shelfEntries = () => [
+  ...(world.extraEntry ? [{ pack: 'PT7_belt', name: 'Belt', machine: 'Mill', keep: 2, inStock: 5, costToBuy: 12, safetyCritical: false, photo: null, added: '2026-12-01', belowStock: false, safetyText: null, state: 'passes', stateText: 'PASSES' }] : []),
   { pack: 'PT2_seal', name: 'Pump seal', machine: 'Coolant pump', keep: 4, inStock: 1, costToBuy: 350, safetyCritical: false, photo: 'PT2_seal-0123456789abcdef.jpg', added: '2026-12-01', belowStock: true, safetyText: null, state: 'passes', stateText: 'PASSES' },
   { pack: 'PT3_gear', name: 'Gear', machine: 'Lathe', keep: 2, inStock: 0, costToBuy: null, safetyCritical: true, photo: null, added: '2026-12-01', belowStock: true, safetyText: 'Safety-critical', state: 'no_design', stateText: 'No design yet' },
 ];
@@ -251,6 +254,12 @@ check('recent prints table', has('Pump seal') && has('Cost to print (estimate)')
 check('tools made', has('Tools made: 1'));
 check('monthly saving labelled estimated', has('(estimated)') && has('Covers 1 of 2 lines') && has('Left out: 1 line without a cost.'));
 check('nav current page', nav.children[0].getAttribute('aria-current') === 'page');
+const cardsNow = () => all(main, (n) => n.className === 'summary-card').map((c) => c.children.slice(1).map((x) => x.textContent).join(' '));
+check('four summary cards with the right numbers', JSON.stringify(cardsNow()) === JSON.stringify(['2 Items on the shelf', '2 Items low on stock', '2 Prints logged this month', '\u20b9100.00 Estimated saving in 2026-12']), cardsNow().join('|'));
+check('summary cards come first, each with an icon drawn by CSS', main.textContent.indexOf('Items on the shelf') < main.textContent.indexOf('Finish the setup checklist') && all(main, (n) => String(n.className).startsWith('summary-icon')).length === 4 && all(main, (n) => String(n.className).startsWith('summary-icon')).every((n) => n.getAttribute('aria-hidden') === 'true' && n.childNodes.length === 0));
+world.cards = { count: 9, below: 0, lines: 12, text: '\u20b9250.00' }; page.pollNow(); await settle(200);
+check('summary cards follow the data', JSON.stringify(cardsNow()) === JSON.stringify(['9 Items on the shelf', '0 Items low on stock', '12 Prints logged this month', '\u20b9250.00 Estimated saving in 2026-12']), cardsNow().join('|'));
+world.cards = { count: 2, below: 2, lines: 2, text: '\u20b9100.00' }; page.pollNow(); await settle(200);
 
 await button(main, 'Open the example').click(); await settle(30);
 check('example chooser lists both', buttons(main).includes('Open Drilling guide (tool)') && buttons(main).includes('Open Knob (spare part)'), buttons(main).join('|'));
@@ -308,7 +317,12 @@ check('tool POST body', toolCall && toolCall.body.name === 'Drill guide' && tool
 check('tool lands on its Object_View', locationState.hash === '#/pack/TL2_new_tool', locationState.hash);
 
 await go('#/shelf', 250);
-check('shelf entries', has('Pump seal') && has('Gear') && has('1 in stock, keep 4') && has('Safety-critical'));
+const entryRows = () => all(main, (n) => n.tagName === 'TBODY' && String(n.className).includes('shelf-entry'));
+const rowCells = (row) => all(row, (n) => n.tagName === 'TD' && n.getAttribute('data-label')).map((n) => n.textContent);
+check('shelf entries', has('Pump seal') && has('Gear') && has('Safety-critical'));
+check('shelf is a table with column headings', JSON.stringify(all(main, (n) => n.tagName === 'TH').map((n) => n.textContent)) === JSON.stringify(['Part', 'Used on', 'In stock', 'Keep on hand', 'Cost to buy', 'Status']));
+check('shelf row cells hold the part and its numbers', entryRows().length === 2 && rowCells(entryRows()[0]).slice(0, 5).join('|') === 'Pump seal|Coolant pump|1|4|350' && rowCells(entryRows()[1]).slice(0, 5).join('|') === 'Gear|Lathe|0|2|not set', entryRows().map((r) => rowCells(r).join('|')).join(' / '));
+check('shelf numbers are right-aligned columns', all(main, (n) => n.tagName === 'TH' && n.className === 'num').length === 3 && all(entryRows()[0], (n) => n.tagName === 'TD' && n.className === 'num').length === 3);
 check('shelf photo', all(main, (n) => n.tagName === 'IMG').some((i) => i.src === '/api/photos/PT2_seal-0123456789abcdef.jpg'));
 check('shelf buttons', buttons(main).includes('Take one from stock') && buttons(main).includes('Edit') && buttons(main).includes('Delete\u2026') && buttons(main).includes('Mark as safety-critical') && buttons(main).includes('Clear the safety flag\u2026'));
 check('safety-critical part shows the replacement text, not Reprint', has('Use the official replacement part') && all(main, (n) => n.tagName === 'BUTTON' && n.textContent === 'Reprint').length === 1);
@@ -329,6 +343,35 @@ button(main, 'Take one from stock').click(); await settle(50);
 check('take one POST', Boolean(lastCall((c) => c.path === '/api/shelf/PT2_seal/take')));
 button(main, 'Clear the safety flag\u2026').click(); await settle(30);
 check('clear flag asks for the typed name', has("Type the part's name (Gear) to confirm"));
+
+// The search box, the count line and the low-stock badge, with a third part that is not below its keep-on-hand.
+world.extraEntry = true;
+await go('#/dashboard', 150); await go('#/shelf', 250);
+const searchBox = all(main, (n) => n.tagName === 'INPUT' && n.getAttribute('aria-controls'))[0];
+const countLine = all(main, (n) => String(n.className).includes('shelf-count'))[0];
+const shownNames = () => entryRows().filter((r) => !r.hidden).map((r) => all(r, (n) => n.tagName === 'A')[0].textContent);
+const typeSearch = (text) => { searchBox.value = text; searchBox.dispatch('input'); };
+check('search box has a label and the count line is a live region', Boolean(searchBox) && all(main, (n) => n.tagName === 'LABEL' && n.htmlFor === searchBox.id && n.textContent.length > 0).length === 1 && countLine.getAttribute('role') === 'status' && countLine.getAttribute('aria-live') === 'polite');
+check('count line starts with every part', countLine.textContent === '3 of 3 items' && shownNames().length === 3, countLine.textContent);
+check('low-stock badge only on parts below keep-on-hand', all(main, (n) => n.className === 'badge-low').length === 2 && !all(entryRows()[0], (n) => n.className === 'badge-low').length && all(entryRows()[1], (n) => n.className === 'badge-low').length === 1 && all(entryRows()[2], (n) => n.className === 'badge-low').length === 1, entryRows().map((r) => rowCells(r).join('|')).join(' / '));
+check('rows alternate for the zebra stripes', !entryRows()[0].classList.contains('alt') && entryRows()[1].classList.contains('alt') && !entryRows()[2].classList.contains('alt'));
+check('clear button hidden while the search is empty', button(main, 'Clear search').hidden === true);
+typeSearch('PUMP');
+check('search filters rows by name, any case', JSON.stringify(shownNames()) === JSON.stringify(['Pump seal']) && countLine.textContent === '1 of 3 items', countLine.textContent);
+check('clear button shows once there is text', button(main, 'Clear search').hidden === false);
+typeSearch('zzz');
+const noMatchNote = all(main, (n) => n.tagName === 'P' && n.textContent.startsWith('No spare part has a name like that'))[0];
+check('no match: nothing shown and the count says so', shownNames().length === 0 && countLine.textContent === '0 of 3 items' && noMatchNote.hidden === false);
+typeSearch('e');
+check('search is client-side only', shownNames().length === 3 && !calls.some((c) => c.path.includes('search') || c.path.includes('q=')));
+typeSearch('gear');
+check('filtering restarts the zebra stripes', JSON.stringify(shownNames()) === JSON.stringify(['Gear']) && !entryRows()[2].classList.contains('alt'));
+button(main, 'Clear search').click();
+check('clear resets the search, the rows and the count', searchBox.value === '' && shownNames().length === 3 && countLine.textContent === '3 of 3 items' && button(main, 'Clear search').hidden === true && noMatchNote.hidden === true);
+check('clear puts the focus back in the search box', document.activeElement === searchBox);
+typeSearch('belt'); searchBox.dispatch('keydown', { key: 'Escape' });
+check('Escape clears the search too', searchBox.value === '' && countLine.textContent === '3 of 3 items');
+world.extraEntry = false;
 
 await go('#/log', 200);
 check('print log table', has('Print log') && has('Pump seal') && has('print_log.csv'));
