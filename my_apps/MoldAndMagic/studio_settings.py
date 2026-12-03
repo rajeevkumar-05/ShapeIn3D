@@ -60,7 +60,16 @@ def _number(value: object) -> float | None:
 # --- Studio_State ----------------------------------------------------------------------------------------------------
 
 _WELCOME_FLAGS = ("kiroLogin", "finished", "skipped")
-_THEMES = ("system", "light", "dark", "spooky")
+_THEMES = ("system", "light", "dark")
+#: Themes that were removed, and the theme a saved one is read as.
+_OLD_THEMES = {"spooky": "dark"}
+
+
+def saved_theme(value: object) -> str | None:
+    """A saved theme as one of the current themes: a removed one maps to its replacement, anything else is None."""
+    if isinstance(value, str):
+        value = _OLD_THEMES.get(value, value)
+    return value if value in _THEMES else None
 
 
 def _clean_state(raw: object) -> dict[str, Any]:
@@ -76,8 +85,11 @@ def _clean_state(raw: object) -> dict[str, Any]:
         state["welcome"] = {k: welcome[k] for k in _WELCOME_FLAGS if isinstance(welcome.get(k), bool)}
     if isinstance(raw.get("lastPack"), str):
         state["lastPack"] = raw["lastPack"]
-    if raw.get("theme") in _THEMES:
-        state["theme"] = raw["theme"]
+    theme = saved_theme(raw.get("theme"))
+    if theme is not None:
+        state["theme"] = theme
+    if isinstance(raw.get("decorations"), bool):
+        state["decorations"] = raw["decorations"]
     if isinstance(raw.get("slicer"), str):
         state["slicer"] = raw["slicer"]
     return state
@@ -138,6 +150,11 @@ class StudioState:
         if theme not in _THEMES:
             raise ValueError("theme is system, light or dark")
         return self.update(lambda s: s.__setitem__("theme", theme))
+
+    def set_decorations(self, on: bool) -> dict[str, Any]:
+        if not isinstance(on, bool):
+            raise ValueError("decorations is true or false")
+        return self.update(lambda s: s.__setitem__("decorations", on))
 
     def set_slicer(self, slicer: str) -> dict[str, Any]:
         return self.update(lambda s: s.__setitem__("slicer", slicer))

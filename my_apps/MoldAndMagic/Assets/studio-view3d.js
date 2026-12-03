@@ -8,28 +8,34 @@ export const COMPONENT_OPACITY = 0.3;
 export const GRID_STEP_MM = 10;
 
 /**
- * Colours and light levels for a theme. The view's own background comes from the page's CSS (--view-bg).
- * Spooky: an orange bed grid and a soft warm lantern light; every other theme keeps the plain white light.
+ * Colours and light levels for the theme on screen ('light' or 'dark'). The view's own background comes from the
+ * page's CSS (--view-bg). Both themes have an orange bed grid and a warm lantern light: Dark under moonlight,
+ * Light in soft autumn daylight.
  */
 export function lookFor(theme) {
-  if (theme === 'spooky') {
+  if (theme === 'dark') {
     return {
-      gridCentre: 0xff8c1a, gridLine: 0xb3560f,
-      sky: 0xffc89a, ground: 0x2b1240, hemisphere: 0.55,
-      sun: 0xffb870, sunLevel: 0.5,
+      gridCentre: 0xff9533, gridLine: 0x9c4f12,
+      sky: 0xc9d4ff, ground: 0x1a1530, hemisphere: 0.55,
+      sun: 0xbfcfff, sunLevel: 0.6,
       lantern: 0xff9a3c, lanternLevel: 3.0,
     };
   }
   return {
-    gridCentre: 0x888888, gridLine: 0xbbbbbb,
-    sky: 0xffffff, ground: 0x666666, hemisphere: 1.0,
-    sun: 0xffffff, sunLevel: 2.0,
-    lantern: 0xffffff, lanternLevel: 0,
+    gridCentre: 0xc25a0c, gridLine: 0xe8a868,
+    sky: 0xfff1dc, ground: 0x8a6a4a, hemisphere: 0.9,
+    sun: 0xfff0d8, sunLevel: 1.4,
+    lantern: 0xffa14a, lanternLevel: 1.6,
   };
 }
 
+const DARK_QUERY = '(prefers-color-scheme: dark)';
+
+/** 'light' or 'dark': the page's own choice, or the computer's when the page follows it (System). */
 function pageTheme() {
-  return document.documentElement.getAttribute('data-theme');
+  const chosen = document.documentElement.getAttribute('data-theme');
+  if (chosen === 'light' || chosen === 'dark') return chosen;
+  return typeof window.matchMedia === 'function' && window.matchMedia(DARK_QUERY).matches ? 'dark' : 'light';
 }
 
 /** The grid's side in mm: a whole number of 10 mm squares, centred on the origin, big enough for the object. */
@@ -227,10 +233,12 @@ export function createView(container) {
   controls.addEventListener('change', render);
   controls.addEventListener('start', () => { userMoved = true; });
   // A theme change while the view is open: new light and grid colours at once.
-  const themeWatch = typeof MutationObserver === 'function'
-    ? new MutationObserver(() => { applyLook(); replaceGrid(gridMm); render(); })
-    : null;
+  const relook = () => { applyLook(); replaceGrid(gridMm); render(); };
+  const themeWatch = typeof MutationObserver === 'function' ? new MutationObserver(relook) : null;
   if (themeWatch) themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  // System follows the computer: a change there changes the view too.
+  const darkQuery = typeof window.matchMedia === 'function' ? window.matchMedia(DARK_QUERY) : null;
+  if (darkQuery && typeof darkQuery.addEventListener === 'function') darkQuery.addEventListener('change', relook);
   const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null;
   if (observer) observer.observe(container);
   else window.addEventListener('resize', resize);
@@ -245,6 +253,7 @@ export function createView(container) {
     }
     disposed = true;
     if (themeWatch) themeWatch.disconnect();
+    if (darkQuery && typeof darkQuery.removeEventListener === 'function') darkQuery.removeEventListener('change', relook);
     controls.removeEventListener('change', render);
     controls.dispose();
     if (observer) observer.disconnect();

@@ -17,19 +17,44 @@ export const NOTICE_MS = 8000;
 export const EXAMPLE_PACK = 'OB1_galaxy_a36_case';
 export const PACK_RE = /^OB[1-9][0-9]*_[a-z0-9_]+$/;
 export const EMPTY_LIST_TEXT = 'No objects yet: click Make something new';
-export const DEFAULT_THEME = 'spooky';
-/** Friendlier wording for the Spooky theme only. Check names, numbers and failure messages are never listed here. */
-export const SPOOKY_TEXT = {
+export const DEFAULT_THEME = 'system';
+export const DEFAULT_DECORATIONS = true;
+export const PASS_TEXT = 'Passes every check: ready to print';
+export const APPROVED_TEXT = 'Approved. Ready to print.';
+/** Friendlier wording while the Halloween decorations are on. Check names, numbers and failure messages are never here. */
+export const HALLOWEEN_TEXT = {
   emptyList: 'No creations yet. Make something new to cast your first spell.',
   loading: 'Waking this creation\u2026',
   viewMaking: 'Conjuring the 3D view\u2026',
   viewUpdating: 'Stirring the 3D view\u2026',
   checking: 'Casting the check\u2026',
+  passMoment: 'Spell complete: ready to print',
 };
-/** The words for `key`: the Spooky ones when `theme` is spooky, otherwise `plain`. */
-export function friendly(key, plain, theme) {
-  return theme === 'spooky' && Object.prototype.hasOwnProperty.call(SPOOKY_TEXT, key) ? SPOOKY_TEXT[key] : plain;
+/** The words for `key`: the Halloween ones while `decorated` is true, otherwise `plain`. */
+export function friendly(key, plain, decorated) {
+  return decorated === true && Object.prototype.hasOwnProperty.call(HALLOWEEN_TEXT, key) ? HALLOWEEN_TEXT[key] : plain;
 }
+
+/** "<n> thing(s) to fix", with "Boo! " in front while the decorations are on. */
+export function fixCountText(count, decorated) {
+  const n = Number(count);
+  return `${decorated === true ? 'Boo! ' : ''}${n} ${n === 1 ? 'thing' : 'things'} to fix`;
+}
+
+/** True when an object's status turns to Passes every check while it is on screen (not when it is first shown). */
+export function turnedToPass(before, after) {
+  return before != null && before !== 'pass' && after === 'pass';
+}
+
+/** True while a design is being made or checked: a card says Kiro is working, or the open object is busy. */
+export function isBusy(overview, view) {
+  const packs = overview && Array.isArray(overview.packs) ? overview.packs : [];
+  if (packs.some((card) => card && card.state === 'kiro_working')) return true;
+  if (!view || view.old) return false;
+  const kind = view.status ? view.status.kind : null;
+  return Boolean(view.checking) || kind === 'working' || kind === 'checking';
+}
+export const VIEW_MAKING_TEXT = 'Making the 3D view\u2026';
 export const VIEW_OFFLINE_TEXT = 'The 3D view needs an internet connection to load; everything else works';
 export const TICK = '\u2713';
 export const CROSS = '\u2717';
@@ -201,7 +226,7 @@ export const shared = {
   view: null,
   viewRevision: null,
   revision: null,
-  settings: { theme: 'spooky', slicer: null, lastPack: null },
+  settings: { theme: DEFAULT_THEME, decorations: DEFAULT_DECORATIONS, slicer: null, lastPack: null },
   welcome: null,
   started: 0,
   lastEventId: null,
@@ -258,7 +283,10 @@ export const ui = {
   welcomeSlot: null,
   content: null,
   chatPanel: null,
-  themeSelect: null,
+  logo: null,
+  themeToggle: null,
+  themeIcon: null,
+  decoToggle: null,
 };
 
 // --- DOM helpers (textContent only) -------------------------------------------------------------------------------
@@ -377,24 +405,108 @@ export function setBanner(text) {
   ui.banner.hidden = !text;
 }
 
-/** The theme on the page now ('light', 'dark', 'spooky'), or null for System. */
-function pageTheme() {
-  const root = typeof document !== 'undefined' ? document.documentElement : null;
-  return root && typeof root.getAttribute === 'function' ? root.getAttribute('data-theme') : null;
+/** A saved theme as 'system', 'light' or 'dark'. The removed Spooky theme is read as Dark. */
+export function normalizeTheme(theme) {
+  if (theme === 'spooky') return 'dark';
+  return theme === 'light' || theme === 'dark' ? theme : 'system';
+}
+
+/** The theme the person sees: System follows the computer. */
+export function shownTheme(theme, prefersDark) {
+  const saved = normalizeTheme(theme);
+  if (saved !== 'system') return saved;
+  return prefersDark ? 'dark' : 'light';
+}
+
+/**
+ * The theme to save when the sun/moon button is pressed: the other one of Light and Dark. When that is what the
+ * computer shows anyway, System is saved, so the page follows the computer again.
+ */
+export function toggledTheme(theme, prefersDark) {
+  const next = shownTheme(theme, prefersDark) === 'dark' ? 'light' : 'dark';
+  return next === (prefersDark ? 'dark' : 'light') ? 'system' : next;
+}
+
+/** The sun/moon button's aria-label and icon for the theme on screen. */
+export function themeToggleLook(shown) {
+  return shown === 'dark'
+    ? { label: 'Switch to light theme', icon: 'sun' }
+    : { label: 'Switch to dark theme', icon: 'moon' };
+}
+
+/** Whether the Halloween decorations are on (they are unless the person turned them off). */
+export function decorationsOn(settings) {
+  return !(settings && settings.decorations === false);
+}
+
+function decorated() {
+  return decorationsOn(shared.settings);
+}
+
+let darkQuery = null;
+let decorationsApplied = false;
+
+function removeBats() {
+  const sky = typeof document.querySelector === 'function' ? document.querySelector('#studio-header > .bat-sky') : null;
+  if (sky) sky.remove();
+}
+
+function computerPrefersDark() {
+  if (darkQuery === null && typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+    darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    if (typeof darkQuery.addEventListener === 'function') darkQuery.addEventListener('change', refreshThemeToggle);
+  }
+  return Boolean(darkQuery && darkQuery.matches);
+}
+
+function refreshThemeToggle() {
+  const button = ui.themeToggle;
+  if (!button) return;
+  const look = themeToggleLook(shownTheme(shared.settings.theme, computerPrefersDark()));
+  button.setAttribute('aria-label', look.label);
+  button.title = look.label;
+  if (ui.themeIcon) ui.themeIcon.className = `icon icon-${look.icon}`;
 }
 
 export function applyTheme(theme) {
   const root = document.documentElement;
-  const before = pageTheme();
-  if (theme === 'light' || theme === 'dark' || theme === 'spooky') root.setAttribute('data-theme', theme);
-  else root.removeAttribute('data-theme');
-  if (pageTheme() === before) return;
-  const icon = typeof document.querySelector === 'function' ? document.querySelector('link[rel="icon"]') : null;
-  if (icon) icon.setAttribute('href', theme === 'spooky' ? '/assets/favicon.svg' : '/assets/favicon-classic.svg');
-  if (listCtx) { // the list's words depend on the theme: draw it again
+  const saved = normalizeTheme(theme);
+  if (saved === 'system') root.removeAttribute('data-theme');
+  else root.setAttribute('data-theme', saved);
+  refreshThemeToggle();
+}
+
+/** Show or hide the Halloween decorations; the friendly words follow them. */
+export function applyDecorations(on) {
+  const root = document.documentElement;
+  const value = on ? 'on' : 'off';
+  if (!decorationsApplied) {
+    decorationsApplied = true;
+    if (!on) removeBats(); // the bats fly only when the page opens with the decorations on
+  }
+  if (ui.decoToggle) ui.decoToggle.setAttribute('aria-pressed', on ? 'true' : 'false');
+  if (root.getAttribute('data-deco') === value) return;
+  root.setAttribute('data-deco', value);
+  if (listCtx) { // the list's words depend on the decorations: draw it again
     listCtx.sig = null;
     if (shared.route.name === 'list') renderList();
   }
+  if (objectCtx) rewordObject(objectCtx);
+}
+
+/** The lantern logo glows gently while a design is being made or checked. */
+function updateLantern() {
+  if (ui.logo) ui.logo.classList.toggle('busy', isBusy(shared.overview, shared.view));
+}
+
+let lanternTimer = null;
+
+/** Approve lights the lantern up for a moment. */
+function lightLantern() {
+  if (!ui.logo) return;
+  ui.logo.classList.add('lit');
+  clearTimeout(lanternTimer);
+  lanternTimer = setTimeout(() => ui.logo.classList.remove('lit'), 3000);
 }
 
 function setNextStep(text) {
@@ -464,6 +576,8 @@ async function pollOnce() {
   shared.settings = { ...shared.settings, ...(data.settings || {}) };
   shared.welcome = data.welcome || null;
   applyTheme(shared.settings.theme);
+  applyDecorations(decorated());
+  updateLantern();
   setNextStep(data.nextStep);
   handleEvents(data.events || []);
   if (!reopened) {
@@ -563,9 +677,9 @@ function renderList() {
   listCtx.skipped.hidden = !skippedText;
   const packs = Array.isArray(overview.packs) ? overview.packs : [];
   if (!packs.length) {
-    const bats = el('img', { class: 'deco bats', src: '/assets/bats.svg', alt: '', width: 120, height: 44, attrs: { 'aria-hidden': 'true' } });
+    const ghost = el('span', { class: 'deco ghost-peek', attrs: { 'aria-hidden': 'true' } });
     listCtx.cards.replaceChildren(
-      el('div', { class: 'empty-state' }, el('p', { text: friendly('emptyList', EMPTY_LIST_TEXT, pageTheme()) }), bats),
+      el('div', { class: 'empty-state' }, ghost, el('p', { class: 'empty-text', text: friendly('emptyList', EMPTY_LIST_TEXT, decorated()) })),
     );
     return;
   }
@@ -619,19 +733,22 @@ function mountObject(route) {
     fetching: false,
   };
   objectCtx = ctx;
-  ctx.loading = waiting(friendly('loading', 'Loading this object\u2026', pageTheme()));
+  ctx.loading = waiting(friendly('loading', 'Loading this object\u2026', decorated()));
 
   const back = el('a', { class: 'button', href: '#/', text: '\u2190 My objects' });
-  ctx.viewFallback = el('p', { class: 'view-fallback', text: friendly('viewMaking', 'Making the 3D view\u2026', pageTheme()) });
-  ctx.viewNoteText = el('span', { text: friendly('viewUpdating', 'Updating the 3D view\u2026', pageTheme()) });
+  ctx.viewFallback = el('p', { class: 'view-fallback', text: friendly('viewMaking', VIEW_MAKING_TEXT, decorated()) });
+  ctx.viewNoteText = el('span', { text: friendly('viewUpdating', 'Updating the 3D view\u2026', decorated()) });
   ctx.viewNote = el('p', { class: 'view-note', attrs: { role: 'status' } }, spinner(), ctx.viewNoteText);
   ctx.viewNote.hidden = true;
-  ctx.viewHost = el('div', { class: 'view3d', attrs: { 'aria-label': '3D view of the object' } }, ctx.viewFallback, ctx.viewNote);
+  const fog = el('span', { class: 'deco fog', attrs: { 'aria-hidden': 'true' } });
+  ctx.viewHost = el('div', { class: 'view3d', attrs: { 'aria-label': '3D view of the object' } }, fog, ctx.viewFallback, ctx.viewNote);
 
   for (const name of SECTION_NAMES) ctx.sections[name] = Object.assign(el('div', { class: `section-${name}` }), { sig: null });
   const s = ctx.sections;
+  ctx.moment = el('div', { class: 'moment-host' });
+  ctx.lastKind = null;
   const left = el('div', {}, ctx.viewHost, s.facts);
-  const right = el('div', {}, s.status, s.findings, s.checks, s.actions);
+  const right = el('div', {}, s.status, ctx.moment, s.findings, s.checks, s.actions);
   const grid = el('div', { class: 'object' }, left, right);
   grid.hidden = true;
   ctx.grid = grid;
@@ -734,6 +851,7 @@ async function refreshObject(force) {
     shared.view = result.data;
     shared.viewRevision = revisionAtStart;
     renderObject(ctx, result.data);
+    updateLantern();
     emit('objectView', result.data, ctx);
   } finally {
     ctx.fetching = false;
@@ -753,6 +871,7 @@ function renderObject(ctx, view) {
   ctx.askBox.hidden = Boolean(view.old);
   renderHead(ctx, view);
   renderStatus(ctx, view);
+  renderMoment(ctx, view);
   renderFindings(ctx, view);
   renderFacts(ctx, view);
   renderChecks(ctx, view);
@@ -790,15 +909,57 @@ function renderStatus(ctx, view) {
   });
 }
 
+/** The Passes every check moment: a short sparkle (decorations on) and one line, shown when the status turns to pass. */
+function renderMoment(ctx, view) {
+  const kind = view.old ? null : view.status ? view.status.kind : null;
+  if (turnedToPass(ctx.lastKind, kind)) showPassMoment(ctx);
+  else if (kind !== 'pass') clearMoment(ctx);
+  ctx.lastKind = kind;
+}
+
+function showPassMoment(ctx) {
+  const line = el('p', { class: 'moment', attrs: { role: 'status' } });
+  if (decorated()) {
+    const sparkle = el('span', { class: 'deco sparkle', attrs: { 'aria-hidden': 'true' } });
+    line.append(sparkle);
+    setTimeout(() => sparkle.remove(), 1600);
+  }
+  ctx.momentText = el('span', { text: friendly('passMoment', PASS_TEXT, decorated()) });
+  line.append(ctx.momentText);
+  ctx.moment.replaceChildren(line);
+}
+
+function clearMoment(ctx) {
+  ctx.momentText = null;
+  ctx.moment.replaceChildren();
+}
+
+/** The decorations were switched: the object's friendly words follow at once. */
+function rewordObject(ctx) {
+  ctx.viewNoteText.textContent = friendly('viewUpdating', 'Updating the 3D view\u2026', decorated());
+  const making = [VIEW_MAKING_TEXT, HALLOWEEN_TEXT.viewMaking];
+  if (making.includes(ctx.viewFallback.textContent)) ctx.viewFallback.textContent = friendly('viewMaking', VIEW_MAKING_TEXT, decorated());
+  if (ctx.momentText) ctx.momentText.textContent = friendly('passMoment', PASS_TEXT, decorated());
+  if (shared.view && !ctx.destroyed) {
+    renderFindings(ctx, shared.view);
+    renderActions(ctx, shared.view);
+  }
+}
+
 function renderFindings(ctx, view) {
   const grey = Boolean((view.status && view.status.greyed) || view.previousLabel);
-  setSection(ctx, 'findings', [view.findings, view.otherFindings, view.problems, grey], () => {
+  const failing = Boolean(view.status && view.status.kind === 'fail') && !grey;
+  setSection(ctx, 'findings', [view.findings, view.otherFindings, view.problems, grey, failing, decorated()], () => {
     const findings = Array.isArray(view.findings) ? view.findings : [];
     const rows = findings.length
       ? findings.map((f) => el('li', {}, el('span', { class: 'finding-label', text: f.label ? `${f.label}: ` : '' }), f.text || ''))
       : (view.otherFindings || []).map((text) => el('li', { text }));
     const problems = (view.problems || []).map((text) => el('li', { text }));
     const nodes = [];
+    if (failing && rows.length) {
+      const ghost = decorated() ? el('span', { class: 'deco boo-ghost', attrs: { 'aria-hidden': 'true' } }) : null;
+      nodes.push(el('p', { class: 'boo' }, ghost, el('span', { text: fixCountText(rows.length, decorated()) })));
+    }
     if (rows.length) nodes.push(el('ul', { class: `findings${grey ? ' greyed' : ''}` }, ...rows));
     if (problems.length) nodes.push(el('ul', { class: 'findings' }, ...problems));
     return nodes;
@@ -858,7 +1019,7 @@ function renderActions(ctx, view) {
   const plan = gatePlan(view, shared.settings.slicer);
   if (plan.kind === 'ready' && !ctx.slicerChoice) ctx.slicerChoice = plan.chosen;
   if (plan.kind === 'ready' && !plan.slicers.some((s) => s.id === ctx.slicerChoice)) ctx.slicerChoice = plan.chosen;
-  setSection(ctx, 'actions', [plan, view.offerCheck, view.checking, ctx.busy, ctx.slicerChoice, view.version], () => {
+  setSection(ctx, 'actions', [plan, view.offerCheck, view.checking, ctx.busy, ctx.slicerChoice, view.version, decorated()], () => {
     const nodes = [];
     if (plan.kind === 'old' || plan.kind === 'blocked') {
       nodes.push(el('p', { class: 'print-gate', text: plan.message }));
@@ -866,7 +1027,7 @@ function renderActions(ctx, view) {
       nodes.push(...readyButtons(ctx, view, plan));
     }
     if (!view.old) {
-      if (view.checking) nodes.push(el('div', { class: 'row' }, el('button', { type: 'button', disabled: true }, spinner(), friendly('checking', 'Checking\u2026', pageTheme()))));
+      if (view.checking) nodes.push(el('div', { class: 'row' }, el('button', { type: 'button', disabled: true }, spinner(), friendly('checking', 'Checking\u2026', decorated()))));
       else if (view.offerCheck) {
         nodes.push(el('div', { class: 'row' }, button(ctx.busy.check ? 'Checking\u2026' : 'Check it now', () => checkNow(ctx), { disabled: ctx.busy.check })));
       }
@@ -961,7 +1122,11 @@ function approve(ctx, view) {
     const result = await api('POST', packApiPath(ctx.pack, 'approve'), { sha256: sha });
     if (result.ok && result.data) {
       const number = result.data.version;
-      showNotice(result.data.already ? `Version ${number} was already approved.` : `Approved: version ${number} is ready to print.`);
+      if (result.data.already) showNotice(`Version ${number} was already approved.`);
+      else {
+        showNotice(APPROVED_TEXT);
+        lightLantern();
+      }
     } else showNotice(result.message);
     await refreshObject(true);
     pollNow();
@@ -1042,7 +1207,7 @@ function syncMeshes(ctx, view) {
 async function loadMeshes(ctx, sha) {
   if (ctx.shownSha !== sha) {
     if (ctx.viewer) setViewUpdating(ctx, true);
-    else setViewMessage(ctx, 'Making the 3D view\u2026');
+    else setViewMessage(ctx, friendly('viewMaking', VIEW_MAKING_TEXT, decorated()));
   }
   let missing = 0;
   for (;;) {
@@ -1099,6 +1264,8 @@ export const MODE_LINES = {
   copy: "Copies it for Kiro's chat",
 };
 export const BUTTON_LABELS = { make: 'Make something new', repair: 'Fix something broken' };
+/** The icon on each of the two list buttons (always shown, in both themes). */
+export const BUTTON_ICONS = { make: 'wand', repair: 'bandage' };
 const TYPE_NEXT = {
   make: ['what you want to make', 'a holder for two AA batteries'],
   repair: ['what is broken', 'the broken hinge of a cupboard door'],
@@ -1232,6 +1399,8 @@ function mountAction(spec) {
   const state = { override: null, note: '', lastMode: null };
   const line = el('span', { class: 'small action-line', attrs: { role: 'status' } });
   const btn = el('button', { type: 'button', class: spec.primary ? 'primary' : '' });
+  const label = spec.icon ? el('span', {}) : btn; // with an icon, only the words' span is rewritten
+  if (spec.icon) btn.append(el('span', { class: `icon icon-${spec.icon}`, attrs: { 'aria-hidden': 'true' } }), label);
   const help = spec.help;
   const action = {
     button: btn,
@@ -1244,7 +1413,7 @@ function mountAction(spec) {
       const mode = state.override || real;
       if (state.lastMode !== null && state.lastMode !== mode && !state.override) state.note = '';
       state.lastMode = mode;
-      btn.textContent = typeof spec.label === 'function' ? spec.label(mode) : spec.label;
+      label.textContent = typeof spec.label === 'function' ? spec.label(mode) : spec.label;
       btn.setAttribute('data-mode', mode);
       line.textContent = state.note || modeLine(mode);
     },
@@ -1338,7 +1507,10 @@ on('listButtons', (container) => {
     const group = el('div', { class: 'action' });
     const help = el('div', { class: 'help-host' });
     container.append(group);
-    mountAction({ kind, label: BUTTON_LABELS[kind], host: group, help, primary: kind === 'make', getPack: () => null, getText: () => '', clear: () => {} });
+    mountAction({
+      kind, label: BUTTON_LABELS[kind], icon: BUTTON_ICONS[kind], host: group, help, primary: kind === 'make',
+      getPack: () => null, getText: () => '', clear: () => {},
+    });
     container.append(help);
   }
 });
@@ -1366,8 +1538,8 @@ export const THEMES = [
   ['system', 'System'],
   ['light', 'Light'],
   ['dark', 'Dark'],
-  ['spooky', 'Spooky'],
 ];
+export const DECORATIONS_LABEL = 'Halloween decorations';
 
 function sizeText(value) {
   return String(Number(value));
@@ -1569,21 +1741,31 @@ function buildThemeControls(container) {
       pollNow();
     }),
   );
-  const select = el('select', { id: 'theme-select', attrs: { 'aria-label': 'Theme' } });
-  for (const [value, label] of THEMES) select.append(el('option', { value, text: `Theme: ${label}`, selected: value === shared.settings.theme }));
-  select.addEventListener('change', () => {
-    applyTheme(select.value);
-    saveSettings({ theme: select.value });
+  // Halloween decorations: a switch, saved like the theme.
+  const deco = el('button', { type: 'button', class: 'deco-toggle', text: DECORATIONS_LABEL, attrs: { 'aria-pressed': decorated() ? 'true' : 'false' } });
+  deco.addEventListener('click', () => {
+    const on = !decorated();
+    shared.settings = { ...shared.settings, decorations: on };
+    applyDecorations(on);
+    saveSettings({ decorations: on });
   });
-  ui.themeSelect = select;
-  container.append(select);
+  ui.decoToggle = deco;
+  // One sun/moon button: it switches between Light and Dark (System when that is what the computer shows).
+  ui.themeIcon = el('span', { class: 'icon icon-moon', attrs: { 'aria-hidden': 'true' } });
+  const toggle = el('button', { type: 'button', class: 'theme-toggle' }, ui.themeIcon);
+  toggle.addEventListener('click', () => {
+    const theme = toggledTheme(shared.settings.theme, computerPrefersDark());
+    shared.settings = { ...shared.settings, theme };
+    applyTheme(theme);
+    saveSettings({ theme });
+  });
+  ui.themeToggle = toggle;
+  container.append(deco, toggle);
+  refreshThemeToggle();
 }
 
 on('header', buildThemeControls);
-on('overview', (data) => {
-  if (ui.themeSelect && document.activeElement !== ui.themeSelect) ui.themeSelect.value = shared.settings.theme || DEFAULT_THEME;
-  renderWelcome(data);
-});
+on('overview', renderWelcome);
 
 // --- Start --------------------------------------------------------------------------------------------------------
 
@@ -1629,6 +1811,9 @@ export function start() {
   ui.main = main;
   ui.notice = notice;
   ui.nextStep = document.getElementById('next-step');
+  ui.logo = document.getElementById('studio-logo');
+  const bats = header.querySelector('.bat-sky');
+  if (bats) bats.addEventListener('animationend', removeBats, { once: true }); // they fly across once, then go
   ui.headerActions = el('div', { class: 'header-actions' });
   header.insertBefore(ui.headerActions, notice);
 

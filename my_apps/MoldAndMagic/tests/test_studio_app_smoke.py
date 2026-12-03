@@ -154,7 +154,8 @@ def test_read_routes(env: _Env) -> None:
     states = {p["pack"]: p["state"] for p in body["packs"]}
     assert states["OB1_cup"] == "passes" and states["OB2_empty"] == "no_design"
     assert body["skipped"]["folders"] == ["drafts"] and "drafts" in body["skipped"]["text"]
-    assert body["welcome"]["show"] is True and body["settings"]["theme"] == "spooky"
+    assert body["welcome"]["show"] is True and body["settings"]["theme"] == "system"
+    assert body["settings"]["decorations"] is True
     assert env.ask("GET", "/api/overview?view=object")[0] == 400
     assert env.ask("GET", "/api/overview?since=x")[0] == 400
 
@@ -206,7 +207,16 @@ def test_settings_printer_and_stop(env: _Env) -> None:
     status, body, _ = env.ask("POST", "/api/settings", {"theme": "dark", "slicer": "prusaslicer"})
     assert status == 200 and body["theme"] == "dark" and body["slicer"] == "prusaslicer"
     assert env.ask("POST", "/api/settings", {"theme": "pink"})[1]["error"]["code"] == "bad_setting"
+    assert env.ask("POST", "/api/settings", {"theme": "spooky"})[1]["error"]["code"] == "bad_setting"
     assert env.ask("POST", "/api/settings", {"other": 1})[0] == 400
+
+    # The Halloween decorations switch: saved like the theme, true or false only.
+    status, body, _ = env.ask("POST", "/api/settings", {"decorations": False})
+    assert status == 200 and body["decorations"] is False and body["theme"] == "dark"
+    assert env.ask("GET", "/api/overview?view=list")[1]["settings"]["decorations"] is False
+    assert env.ask("POST", "/api/settings", {"decorations": "off"})[1]["error"]["code"] == "bad_setting"
+    status, body, _ = env.ask("POST", "/api/settings", {"decorations": True})
+    assert status == 200 and body["decorations"] is True
 
     status, body, _ = env.ask("POST", "/api/printer", {"choice": "unknown"})
     assert status == 200 and body["bed"] == [220, 220, 250]
