@@ -10,6 +10,7 @@ Offline, no API key.
 from __future__ import annotations
 
 import json
+import math
 import re
 from pathlib import Path
 
@@ -255,10 +256,13 @@ def test_decorative_drawings_are_hidden_from_assistive_technology(name: str) -> 
     assert "<title" not in text, "a hidden drawing needs no title"
 
 
-def test_the_bat_is_a_dark_purple_silhouette_with_a_faint_orange_rim() -> None:
+def test_the_bat_is_a_near_black_silhouette_with_a_strong_orange_rim() -> None:
     bat = _svg("bat.svg")
-    assert 'fill="#140c26"' in bat, "deep purple, nearly black"
-    assert 'stroke="#ff9533"' in bat and re.search(r'stroke-opacity="0\.[3-6]\d*"', bat), "a faint orange rim"
+    body = re.search(r'fill="(#[0-9a-f]{6})" stroke="#ff9533"', bat)
+    assert body is not None and max(_rgb(body.group(1))) <= 20, "near-black, so it shows on the navy night"
+    assert re.search(r'stroke-opacity="0\.(9\d*|8\d*)"', bat), "a strong orange rim"
+    width = re.search(r'stroke="#ff9533" stroke-opacity="[\d.]+" stroke-width="([\d.]+)"', bat)
+    assert width is not None and float(width.group(1)) >= 1.2, "a rim thick enough to see"
     assert bat.count("Q") >= 12, "ears, spread wings with a scalloped edge"
     assert "<circle" not in bat and "<ellipse" not in bat, "no big cartoon eyes"
 
@@ -369,7 +373,7 @@ def test_the_header_drawings_are_decorative() -> None:
 
 def test_every_decoration_in_the_page_and_the_script_is_aria_hidden() -> None:
     page_tags = re.findall(r'<[a-z]+ class="[^"]*\bdeco\b[^"]*"[^>]*>', PAGE)
-    assert len(page_tags) == 3, page_tags  # the window layer, the web set and the bat flock
+    assert len(page_tags) == 3, page_tags  # the footer band, the web set and the bat flock
     for tag in page_tags:
         assert 'aria-hidden="true"' in tag, tag
     script_lines = [line for line in STUDIO_JS.splitlines() if "class: `deco " in line or "class: 'deco " in line]
@@ -378,8 +382,8 @@ def test_every_decoration_in_the_page_and_the_script_is_aria_hidden() -> None:
         assert "'aria-hidden': 'true'" in line, line
 
 
-def test_the_window_layer_holds_the_graves_and_then_the_pumpkins_in_front() -> None:
-    layer = re.search(r'<div class="deco deco-layer" aria-hidden="true">(.*?)</div>', PAGE, re.DOTALL)
+def test_the_footer_band_holds_the_graves_and_then_the_pumpkins_in_front() -> None:
+    layer = re.search(r'<div class="deco deco-band" aria-hidden="true">(.*?)</div>', PAGE, re.DOTALL)
     assert layer is not None
     assert re.findall(r'<span class="([^"]*)"></span>', layer.group(1)) == [
         "ground",
@@ -387,7 +391,8 @@ def test_the_window_layer_holds_the_graves_and_then_the_pumpkins_in_front() -> N
         "pumpkin-glow",
         "pumpkin-trio",
     ], "the graves first, the pumpkins painted in front of them"
-    assert PAGE.index("deco-layer") < PAGE.index("<header"), "the layer comes first"
+    assert PAGE.index('id="studio-main"') < PAGE.index("deco-band"), "the band comes after all the content"
+    assert PAGE.index("deco-band") < PAGE.index("<noscript"), "and before the scripts"
     assert "only-light" not in layer.group(1) and "only-dark" not in layer.group(1), "graves and pumpkins: both themes"
     assert re.findall(r"pumpkins? (?:left|right)|bottom-left", CSS + PAGE) == [], "one group of pumpkins only"
 
@@ -420,9 +425,14 @@ def test_decorations_are_always_shown_and_have_no_switch() -> None:
     assert "export function fixCountText(count)" in STUDIO_JS
 
 
-def test_the_window_layer_sits_behind_the_page_content() -> None:
-    layer = _rule(".deco-layer")
-    assert "position: fixed" in layer and "inset: 0" in layer and "z-index: -1" in layer
+def test_the_footer_band_is_in_normal_flow_at_the_end_of_the_page() -> None:
+    band = _rule(".deco-band")
+    assert "position: relative" in band and "overflow: hidden" in band, "its drawings stay inside it"
+    assert "fixed" not in band and "z-index" not in band and "inset" not in band
+    assert re.search(r"(?:^|[\s;])height: \d+px", band), "it takes its own space"
+    assert "deco-layer" not in CSS + PAGE, "no layer fixed to the window"
+    assert "padding-bottom" not in _rule("body"), "no padding needed to scroll clear of fixed drawings"
+    assert not re.search(r"^\s*body \{ padding-bottom", CSS, re.MULTILINE)
 
 
 # --- Light shows spiders and webs, Dark shows bats ----------------------------------------------------------------
@@ -449,6 +459,9 @@ def test_the_web_set_has_two_webs_and_three_spiders_and_only_light_shows_it() ->
     assert "only-dark" not in web_set.group(1) and "bat" not in web_set.group(1)
     assert 'url("/assets/cobweb.svg")' in _rule(".web-set .web") and "scale: -1 1" in _rule(".web-set .web-r")
     assert 'url("/assets/spider.svg")' in _rule(".web-set .spider")
+    band = re.search(r"padding: (\d+(?:\.\d+)?)rem 1rem", _rule("#studio-header"))
+    assert band is not None
+    assert _px(_rule(".web-set .web"), "height") <= float(band.group(1)) * 16, "the webs stay in the free band"
 
 
 def test_the_spiders_hang_at_different_lengths_inside_the_free_band_and_drift_gently() -> None:
@@ -469,17 +482,29 @@ def test_the_bat_flock_has_about_thirteen_varied_bats_and_flies_across_the_heade
     assert flock is not None
     assert flock.group(1).count('<span class="bat"></span>') == 13, "10 to 15 bats"
     assert "only-light" not in flock.group(0)
-    rules = re.findall(r"\.bat-flock \.bat:nth-child\((\d+)\) \{([^}]*)\}", CSS)
+    rules = re.findall(r"^\.bat-flock \.bat:nth-child\((\d+)\) \{([^}]*)\}", CSS, re.MULTILINE)
     assert [int(n) for n, _ in rules] == list(range(1, 14))
     widths = [int(w) for w in re.findall(r"--w: (\d+)px", "".join(body for _, body in rules))]
+    ys = [int(y) for y in re.findall(r"--y: (\d+)px", "".join(body for _, body in rules))]
     angles = [int(a) for a in re.findall(r"--r: (-?\d+)deg", "".join(body for _, body in rules))]
     xs = [int(x) for x in re.findall(r"--x: (\d+)%", "".join(body for _, body in rules))]
-    assert len(set(widths)) >= 7 and max(widths) >= 30 and min(widths) <= 12, "varied sizes"
+    assert len(set(widths)) >= 7 and 56 <= max(widths) <= 64 and min(widths) >= 16, "clearly visible, the biggest about 60 px"
     assert len(set(angles)) >= 9 and min(angles) < 0 < max(angles), "varied angles"
     assert xs == sorted(xs) and xs[0] <= 2 and xs[-1] >= 75, "out of the top-left corner and across to the right"
     assert widths[0] >= widths[-1] * 3, "big near the corner, small far away"
     box = _rule(".bat-flock")
     assert "position: absolute" in box and "left: 0" in box and "top: 0" in box and "overflow: hidden" in box
+    # The flock is exactly the free band at the top of the header, and every bat (turned, with its drift) fits in it.
+    band = re.search(r"padding: (\d+(?:\.\d+)?)rem 1rem", _rule("#studio-header"))
+    assert band is not None and f"height: {band.group(1)}rem" in box, "the flock never reaches the title or the menu"
+    free = float(band.group(1)) * 16
+    assert len(ys) == len(widths) == len(angles) == 13
+    for y, w, r in zip(ys, widths, angles, strict=True):
+        h = w * 0.53
+        turned = w * math.sin(math.radians(abs(r))) + h * math.cos(math.radians(r))
+        assert y + h / 2 + turned / 2 + 4 <= free, (y, w, r)
+    glow = _rule(".bat-flock .bat:nth-child(1), .bat-flock .bat:nth-child(5), .bat-flock .bat:nth-child(9)")
+    assert "drop-shadow" in glow, "a few bats glow softly"
     assert PAGE.index("bat-flock") < PAGE.index('id="studio-name"'), "behind the title, never over it"
 
 
@@ -491,7 +516,7 @@ def test_three_small_bats_fly_away_from_the_menu_in_dark_only() -> None:
         found = re.search(r"--w: (\d+)px", _rule(f".menu-bat.m{n}"))
         assert found is not None
         menu_widths.append(int(found.group(1)))
-    assert max(menu_widths) <= 16, "smaller than the flock"
+    assert max(menu_widths) <= 24, "smaller than the flock's big bats"
     assert "z-index: -1" in _rule(".signpost .menu-bat"), "behind the planks, never over their text"
     assert all(re.search(r"--y: -\d+px", _rule(f".menu-bat.m{n}")) for n in (1, 2, 3)), "in the free band above the menu"
     assert "visibility: hidden" in _media("(max-width: 1099px)"), "hidden where the menu can wrap under the title"
@@ -512,13 +537,13 @@ def test_the_bats_flap_slowly_and_drift_and_nothing_else_flies() -> None:
 # --- Graves and pumpkins -----------------------------------------------------------------------------------------
 
 
-def test_the_graves_lie_along_the_bottom_edge_in_both_themes_in_stone_grey_or_dark_silhouette() -> None:
-    for selector in (".deco-layer .ground", ".deco-layer .graves"):
+def test_the_graves_lie_along_the_bottom_of_the_band_in_both_themes_in_stone_grey_or_dark_silhouette() -> None:
+    for selector in (".deco-band .ground", ".deco-band .graves"):
         rule = _rule(selector)
         assert "position: absolute" in rule and "bottom:" in rule and "left: 0" in rule and "right: 0" in rule
         assert "filter: var(--grave-filter)" in rule and "opacity: var(--grave-opacity)" in rule
-    assert 'url("/assets/graves.svg")' in _rule(".deco-layer .graves")
-    assert 'url("/assets/ground.svg")' in _rule(".deco-layer .ground") and "repeat-x" in _rule(".deco-layer .ground")
+    assert 'url("/assets/graves.svg")' in _rule(".deco-band .graves")
+    assert 'url("/assets/ground.svg")' in _rule(".deco-band .ground") and "repeat-x" in _rule(".deco-band .ground")
     assert "--grave-filter: none;" in _block("light"), "Light: grey stone as drawn"
     for theme in ("dark", "system-dark"):
         dark = re.search(r"--grave-filter: ([^;]+);", _block(theme))
@@ -529,26 +554,25 @@ def test_the_graves_lie_along_the_bottom_edge_in_both_themes_in_stone_grey_or_da
     assert re.search(r"\.graves \{ height: \d+px; background-size: \d+px \d+px; \}", _media("(max-width: 899px)"))
 
 
-def test_the_pumpkins_stand_in_the_bottom_right_corner_and_the_page_clears_them() -> None:
-    trio = _rule(".deco-layer .pumpkin-trio")
+def test_the_pumpkins_stand_at_the_right_of_the_band_and_fit_inside_it() -> None:
+    trio = _rule(".deco-band .pumpkin-trio")
     assert "position: absolute" in trio and "bottom: 6px" in trio and re.search(r"right: \d+px", trio)
     assert "left:" not in trio and "top:" not in trio
     assert 'url("/assets/pumpkin-trio.svg")' in trio
     wide_width, wide_height = _px(trio, "width"), _px(trio, "height")
     assert 160 <= wide_width <= 200, "about 160 to 200 px wide on desktop"
-    wide_padding = re.search(r"^body \{ padding-bottom: (\d+)px; \}", CSS, re.MULTILINE)
-    assert wide_padding is not None and int(wide_padding.group(1)) > wide_height + 6, "the end of the page clears them"
+    assert _px(_rule(".deco-band"), "height") >= wide_height + 6, "the band is tall enough for them"
     narrow = _media("(max-width: 899px)")
-    narrow_trio = re.search(r"\.deco-layer \.pumpkin-trio \{ width: (\d+)px; height: (\d+)px; \}", narrow)
-    narrow_padding = re.search(r"body \{ padding-bottom: (\d+)px; \}", narrow)
-    assert narrow_trio is not None and narrow_padding is not None
+    narrow_trio = re.search(r"\.deco-band \.pumpkin-trio \{ width: (\d+)px; height: (\d+)px; \}", narrow)
+    narrow_band = re.search(r"\.deco-band \{ height: (\d+)px; \}", narrow)
+    assert narrow_trio is not None and narrow_band is not None
     assert int(narrow_trio.group(1)) < wide_width, "smaller on phones"
-    assert int(narrow_padding.group(1)) > int(narrow_trio.group(2)) + 6
+    assert int(narrow_band.group(1)) >= int(narrow_trio.group(2)) + 6
 
 
 def test_the_pumpkin_glow_flickers_softly() -> None:
-    assert re.search(r"animation: pumpkin-flicker [\d.]+s ease-in-out infinite;", _rule(".deco-layer .pumpkin-trio"))
-    assert re.search(r"animation: glow-flicker [\d.]+s ease-in-out infinite;", _rule(".deco-layer .pumpkin-glow"))
+    assert re.search(r"animation: pumpkin-flicker [\d.]+s ease-in-out infinite;", _rule(".deco-band .pumpkin-trio"))
+    assert re.search(r"animation: glow-flicker [\d.]+s ease-in-out infinite;", _rule(".deco-band .pumpkin-glow"))
     keyframes = re.search(r"@keyframes pumpkin-flicker \{(.*?)^\}", CSS, re.DOTALL | re.MULTILINE)
     assert keyframes is not None
     blurs = [int(px) for px in re.findall(r"drop-shadow\(0 0 (\d+)px var\(--pumpkin-glow\)\)", keyframes.group(1))]
@@ -557,7 +581,7 @@ def test_the_pumpkin_glow_flickers_softly() -> None:
     assert min(map(float, glow)) >= 0.7
     for theme in ("light", "dark"):
         assert "--pumpkin-glow: rgba(" in _block(theme), theme
-    assert "radial-gradient" in _rule(".deco-layer .pumpkin-glow"), "a soft orange glow on the ground"
+    assert "radial-gradient" in _rule(".deco-band .pumpkin-glow"), "a soft orange glow on the ground"
 
 
 # --- The wooden menu ---------------------------------------------------------------------------------------------
@@ -609,15 +633,28 @@ def test_the_plank_text_sits_clear_of_the_nails_and_the_post() -> None:
     nail_left = re.search(r"3\.4px\) (\d+)px 50% / 8px 8px", _rule("button.plank::before"))
     nail_right = re.search(r"calc\(100% - (\d+)px\) 50% / 8px 8px", _rule("button.plank::before"))
     assert nail_left is not None and nail_right is not None
-    assert int(nail_left.group(1)) + 8 < left, "the first nail ends before the text starts"
-    assert int(nail_right.group(1)) + 8 <= right + 4 and int(nail_right.group(1)) - 8 < 40, "the second nail sits after the text"
-    assert right >= int(nail_right.group(1)) + 8 - 4
+    tip = re.search(r"polygon\(0 0, calc\(100% - (\d+)px\) 0,", _rule("button.plank::before"))
+    assert tip is not None
+    left_nail_end = int(nail_left.group(1)) + 8
+    right_nail_start = int(nail_right.group(1)) + 8  # measured from the plank's right edge
+    assert left - left_nail_end >= 10, "the first nail ends well before the text starts"
+    assert right - right_nail_start >= 10, "the text ends well before the second nail"
+    assert int(nail_right.group(1)) - int(tip.group(1)) >= 8, "the second nail sits on the flat body, clear of the tip"
+    assert right > int(tip.group(1)) + 16, "the text ends before the tip begins"
+    assert "white-space: nowrap" in plank and "flex: 0 0 auto" in plank, "a plank never shrinks below its text"
     signpost = _rule(".header-actions.signpost")
     shift = re.search(r"padding: \d+px 0 \d+px (\d+)px;", signpost)
     overlap = re.search(r"margin-left: -(\d+)px", plank)
     post = _px(_rule(".signpost::after"), "width")
     assert shift is not None and overlap is not None
     assert post < int(shift.group(1)) - int(overlap.group(1)) + left, "the post never reaches a plank's text"
+
+
+def test_the_welcome_plank_is_underlined_only_on_hover_and_focus() -> None:
+    assert 'aria-expanded="true"' not in CSS, "an open checklist does not underline the plank"
+    hover = _rule(".welcome-toggle.plank:hover, .welcome-toggle.plank:focus-visible")
+    assert "text-decoration: underline" in hover
+    assert len(re.findall(r"text-decoration: underline", CSS)) == 1
 
 
 def test_the_planks_keep_their_focus_ring_and_light_up_on_hover_and_focus() -> None:
@@ -652,9 +689,11 @@ def test_nothing_sits_over_the_3d_canvas() -> None:
     assert "background: var(--view-bg)" in _rule(".view3d"), "the view is opaque: the layer behind never shows through"
     assert "overlay" not in plain.replace("#chat-panel.overlay", "").lower()
     assert not re.search(r"\b(deco|bat|spider|pumpkin|grave|web-set|plank)\b", VIEW_JS), "the 3D view draws no decoration"
-    # Everything decorative sits at the back: the fixed layer, the header's sets and the menu's bats and post.
-    for selector in (".deco-layer", ".signpost .menu-bat", ".signpost::after", "button.plank::before"):
+    # Everything decorative sits at the back: the header's sets and the menu's bats and post. The footer band comes
+    # after all the content in the page, so it needs no stacking order.
+    for selector in (".signpost .menu-bat", ".signpost::after", "button.plank::before"):
         assert "z-index: -1" in _rule(selector), selector
+    assert "position: relative" in _rule(".deco-band")
     for selector in (".web-set", ".bat-flock"):
         assert "z-index" not in _rule(selector), "they sit in the header's own order, before its content"
     for selector, body in re.findall(r"([^{}]+)\{([^{}]*)\}", plain):
@@ -700,7 +739,7 @@ def test_only_bat_flap_spider_drift_and_pumpkin_flicker_move_and_all_of_it_stops
     assert "*, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }" in reduced
     # Every animated rule outside that block is stopped there: by its own selector, or because its elements are .deco
     # (or inside one).
-    inside_a_deco = (".deco-layer .pumpkin-trio", ".deco-layer .pumpkin-glow", ".web-set .spider", ".bat")
+    inside_a_deco = (".deco-band .pumpkin-trio", ".deco-band .pumpkin-glow", ".web-set .spider", ".bat")
     covered_by = {".moment .sparkle": ".sparkle"}
     outside = _plain_css().replace(reduced, "")
     animated = set()
@@ -710,8 +749,8 @@ def test_only_bat_flap_spider_drift_and_pumpkin_flicker_move_and_all_of_it_stops
     assert animated >= set(inside_a_deco), "the test found the decoration animations"
     for selector in animated:
         assert selector in inside_a_deco or covered_by.get(selector, selector) in selectors, selector
-    # The elements those selectors name carry .deco: the layer, the web set, the flock and every menu bat.
-    assert '<div class="deco deco-layer"' in PAGE and 'class="deco only-light web-set"' in PAGE
+    # The elements those selectors name carry .deco: the band, the web set, the flock and every menu bat.
+    assert '<div class="deco deco-band"' in PAGE and 'class="deco only-light web-set"' in PAGE
     assert 'class="deco only-dark bat-flock"' in PAGE and "class: `deco only-dark bat menu-bat" in STUDIO_JS
     assert "animation" not in "".join(re.findall(r"[^{}]+::(?:before|after)[^{}]*\{[^{}]*\}", _plain_css()))
 

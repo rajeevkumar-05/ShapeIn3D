@@ -73,7 +73,8 @@ def test_the_buttons_have_a_visible_focus_ring() -> None:
 
 def test_the_decorations_never_block_a_drag_and_the_page_keeps_its_import_map() -> None:
     assert "pointer-events: none" in _rule(".logo, .spinner, .icon, .deco, .deco *")
-    assert "z-index: -1" in _rule(".deco-layer")
+    assert "fixed" not in _rule(".deco-band"), "the graves and pumpkins sit in a band after the content, not over it"
+    assert PAGE.index('id="studio-main"') < PAGE.index("deco-band")
     assert '"three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"' in PAGE
     assert "import { OrbitControls } from 'three/addons/controls/OrbitControls.js';" in VIEW_JS
 

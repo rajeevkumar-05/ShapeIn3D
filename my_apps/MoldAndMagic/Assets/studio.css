@@ -183,14 +183,15 @@ textarea { width: 100%; min-height: 6rem; resize: vertical; }
 
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
-/* Header and the fixed Notice slot (it takes its own line, so it covers no button). The top 3rem is a free band
-   for the cobwebs and spiders (Light) and the bats (Dark), so they never sit on the title or the buttons. */
+/* Header and the fixed Notice slot (it takes its own line, so it covers no button). The top 3.5rem (56 px) is a free
+   band for the cobwebs and spiders (Light) and the bats (Dark): every one of them stays inside it, so none sits on
+   the title, the next-step line or the menu. */
 #studio-header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem 1rem;
-  padding: 3rem 1rem 0.75rem;
+  padding: 3.5rem 1rem 0.75rem;
   position: relative;
   isolation: isolate;
   border-bottom: 2px solid var(--pumpkin);
@@ -227,12 +228,17 @@ textarea { width: 100%; min-height: 6rem; resize: vertical; }
   background: linear-gradient(90deg, #2a1a0e, #4a321d 45%, #2a1a0e);
   clip-path: polygon(0 5px, 50% 0, 100% 5px, 100% 100%, 0 100%);
 }
+/* Each plank is as wide as its text plus room for the nails and the tip: the left nail (6 to 14 px) ends 16 px before
+   the text, the right nail (40 to 32 px from the right edge) starts 12 px after it, and the 20 px tip starts 12 px
+   after that nail. A plank never shrinks below its text and never wraps it. */
 button.plank {
   position: relative;
   isolation: isolate;
+  flex: 0 0 auto;
   min-height: 44px;
   margin-left: -8px;
-  padding: 0.5rem 2.4rem 0.5rem 1.6rem;
+  padding: 0.5rem 3.25rem 0.5rem 1.9rem;
+  white-space: nowrap;
   border: 0;
   border-radius: 0;
   background: none;
@@ -249,16 +255,17 @@ button.plank::before {
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(circle, #cbbd9f 0 1.3px, #1c1109 1.8px 3px, transparent 3.4px) 2px 50% / 8px 8px no-repeat,
-    radial-gradient(circle, #cbbd9f 0 1.3px, #1c1109 1.8px 3px, transparent 3.4px) calc(100% - 30px) 50% / 8px 8px no-repeat,
+    radial-gradient(circle, #cbbd9f 0 1.3px, #1c1109 1.8px 3px, transparent 3.4px) 6px 50% / 8px 8px no-repeat,
+    radial-gradient(circle, #cbbd9f 0 1.3px, #1c1109 1.8px 3px, transparent 3.4px) calc(100% - 32px) 50% / 8px 8px no-repeat,
     url("/assets/wood.svg") left center / 160px 100% repeat-x;
   clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 50%, calc(100% - 20px) 100%, 0 100%);
 }
 button.plank:hover, button.plank:focus-visible { filter: brightness(1.2); }
 button.plank:active { translate: 0 1px; }
-.theme-toggle.plank { min-width: 76px; padding-left: 1.4rem; }
+.theme-toggle.plank { min-width: 76px; }
 .theme-toggle .icon { width: 1.4em; height: 1.4em; }
-.welcome-toggle.plank[aria-expanded="true"] {
+/* The open checklist shows by its words ("Close checklist"); the underline appears only on hover and focus. */
+.welcome-toggle.plank:hover, .welcome-toggle.plank:focus-visible {
   text-decoration: underline 2px;
   text-underline-offset: 4px;
 }
@@ -587,16 +594,16 @@ button.primary, .button.primary { font-weight: 700; }
 .only-light { display: var(--light-only); }
 .only-dark { display: var(--dark-only); }
 
-/* The layer fixed to the window: a low graveyard along the bottom edge, with the three jack-o'-lanterns standing in
-   front of it in the bottom-right corner. The page keeps bottom padding taller than the pumpkins, so the end of the
-   page always scrolls clear of them. */
-.deco-layer {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
+/* The footer band at the end of the page, in normal flow after all the content: a low graveyard along its bottom,
+   with the three jack-o'-lanterns standing in front of it at the right. It scrolls with the page and takes its own
+   space, so it never lies over the checks, the buttons or the 3D view. */
+.deco-band {
+  position: relative;
+  height: 160px;
+  margin-top: 1rem;
   overflow: hidden;
 }
-.deco-layer .ground {
+.deco-band .ground {
   position: absolute;
   left: 0;
   right: 0;
@@ -606,7 +613,7 @@ button.primary, .button.primary { font-weight: 700; }
   filter: var(--grave-filter);
   opacity: var(--grave-opacity);
 }
-.deco-layer .graves {
+.deco-band .graves {
   position: absolute;
   left: 0;
   right: 0;
@@ -616,7 +623,7 @@ button.primary, .button.primary { font-weight: 700; }
   filter: var(--grave-filter);
   opacity: var(--grave-opacity);
 }
-.deco-layer .pumpkin-glow {
+.deco-band .pumpkin-glow {
   position: absolute;
   right: -20px;
   bottom: -14px;
@@ -625,7 +632,7 @@ button.primary, .button.primary { font-weight: 700; }
   background: radial-gradient(ellipse at 50% 60%, var(--pumpkin-glow) 0%, transparent 68%);
   animation: glow-flicker 3.1s ease-in-out infinite;
 }
-.deco-layer .pumpkin-trio {
+.deco-band .pumpkin-trio {
   position: absolute;
   right: 8px;
   bottom: 6px;
@@ -646,24 +653,23 @@ button.primary, .button.primary { font-weight: 700; }
   35% { opacity: 1; }
   60% { opacity: 0.75; }
 }
-body { padding-bottom: 160px; } /* taller than the 142 px pumpkins and the graves */
-
 @media (max-width: 899px) {
-  .deco-layer .pumpkin-trio { width: 124px; height: 93px; }
-  .deco-layer .pumpkin-glow { width: 190px; height: 56px; }
-  .deco-layer .graves { height: 55px; background-size: 1050px 55px; }
-  body { padding-bottom: 112px; } /* taller than the 93 px pumpkins */
+  .deco-band { height: 112px; }
+  .deco-band .pumpkin-trio { width: 124px; height: 93px; }
+  .deco-band .pumpkin-glow { width: 190px; height: 56px; }
+  .deco-band .graves { height: 55px; background-size: 1050px 55px; }
 }
 
-/* Light: thin grey cobwebs in the top corners of the header, with small black spiders on silk threads. Each spider is
-   shown through a window as tall as its thread (30, 37 and 44 px), so the three hang at different lengths, all inside
-   the free band at the top of the header. They drift up and down a few pixels. */
+/* Light: thin grey cobwebs in the top corners of the header, with small black spiders on silk threads. The webs are
+   as tall as the free band (56 px), so they never reach the title or the menu. Each spider is shown through a window
+   as tall as its thread (30, 37 and 44 px), so the three hang at different lengths, all inside the free band. They
+   drift up and down a few pixels. */
 .web-set { position: absolute; inset: 0; overflow: hidden; }
 .web-set .web {
   position: absolute;
   top: 0;
-  width: 150px;
-  height: 114px;
+  width: 74px;
+  height: 56px;
   background: url("/assets/cobweb.svg") left top / 100% 100% no-repeat;
 }
 .web-set .web-l { left: 0; }
@@ -683,15 +689,17 @@ body { padding-bottom: 160px; } /* taller than the 142 px pumpkins and the grave
   50% { translate: 0 3px; }
 }
 
-/* Dark: a flock of 13 bats flies out of the top-left corner of the header toward the right, and three small ones fly
-   away from the menu. Each bat is one drawing (bat.svg, deep purple with a faint orange rim); its position, size and
-   angle come from --x, --y, --w and --r, and its wings flap by squashing it slowly. */
+/* Dark: a flock of 13 bats flies out of the top-left corner of the header toward the right, and three smaller ones
+   fly away from the menu. Each bat is one drawing (bat.svg, near-black with a strong orange rim); its position, size
+   and angle come from --x, --y, --w and --r, and its wings flap by squashing it slowly. The flock lives only in the
+   free band at the top of the header (56 px), so no bat ever sits on the title, the next-step line or the menu.
+   Every --y plus the bat's height (0.53 x --w) and its 4 px drift stays inside that band. A few bats glow softly. */
 .bat-flock {
   position: absolute;
   left: 0;
   top: 0;
-  width: min(75%, 760px);
-  height: 100%;
+  width: min(80%, 900px);
+  height: 3.5rem;
   overflow: hidden;
 }
 .bat {
@@ -713,25 +721,33 @@ body { padding-bottom: 160px; } /* taller than the 142 px pumpkins and the grave
   from { translate: 0 0; }
   to { translate: 6px -4px; }
 }
-.bat-flock .bat:nth-child(1) { --x: 1%; --y: 6%; --w: 36px; --r: -18deg; --d: 0.1; }
-.bat-flock .bat:nth-child(2) { --x: 6%; --y: 36%; --w: 28px; --r: 10deg; --d: 0.7; }
-.bat-flock .bat:nth-child(3) { --x: 11%; --y: 10%; --w: 22px; --r: -8deg; --d: 1.3; }
-.bat-flock .bat:nth-child(4) { --x: 15%; --y: 55%; --w: 18px; --r: 14deg; --d: 0.4; }
-.bat-flock .bat:nth-child(5) { --x: 20%; --y: 24%; --w: 30px; --r: -22deg; --d: 1.1; }
-.bat-flock .bat:nth-child(6) { --x: 27%; --y: 6%; --w: 16px; --r: 6deg; --d: 0.9; }
-.bat-flock .bat:nth-child(7) { --x: 31%; --y: 48%; --w: 24px; --r: -12deg; --d: 1.6; }
-.bat-flock .bat:nth-child(8) { --x: 38%; --y: 18%; --w: 20px; --r: 18deg; --d: 0.3; }
-.bat-flock .bat:nth-child(9) { --x: 45%; --y: 36%; --w: 14px; --r: -6deg; --d: 1.4; }
-.bat-flock .bat:nth-child(10) { --x: 52%; --y: 8%; --w: 18px; --r: 12deg; --d: 0.6; }
-.bat-flock .bat:nth-child(11) { --x: 60%; --y: 28%; --w: 12px; --r: -16deg; --d: 1.0; }
-.bat-flock .bat:nth-child(12) { --x: 70%; --y: 14%; --w: 12px; --r: 8deg; --d: 1.8; }
-.bat-flock .bat:nth-child(13) { --x: 82%; --y: 40%; --w: 10px; --r: -4deg; --d: 0.2; }
+.bat-flock .bat:nth-child(1) { --x: 1%; --y: 6px; --w: 60px; --r: -12deg; --d: 0.1; }
+.bat-flock .bat:nth-child(2) { --x: 8%; --y: 22px; --w: 46px; --r: 10deg; --d: 0.7; }
+.bat-flock .bat:nth-child(3) { --x: 14%; --y: 4px; --w: 38px; --r: -8deg; --d: 1.3; }
+.bat-flock .bat:nth-child(4) { --x: 20%; --y: 26px; --w: 30px; --r: 14deg; --d: 0.4; }
+.bat-flock .bat:nth-child(5) { --x: 26%; --y: 8px; --w: 50px; --r: -16deg; --d: 1.1; }
+.bat-flock .bat:nth-child(6) { --x: 33%; --y: 30px; --w: 26px; --r: 6deg; --d: 0.9; }
+.bat-flock .bat:nth-child(7) { --x: 39%; --y: 10px; --w: 40px; --r: -12deg; --d: 1.6; }
+.bat-flock .bat:nth-child(8) { --x: 46%; --y: 28px; --w: 28px; --r: 12deg; --d: 0.3; }
+.bat-flock .bat:nth-child(9) { --x: 53%; --y: 6px; --w: 34px; --r: -6deg; --d: 1.4; }
+.bat-flock .bat:nth-child(10) { --x: 60%; --y: 26px; --w: 24px; --r: 9deg; --d: 0.6; }
+.bat-flock .bat:nth-child(11) { --x: 67%; --y: 10px; --w: 22px; --r: -14deg; --d: 1.0; }
+.bat-flock .bat:nth-child(12) { --x: 74%; --y: 30px; --w: 20px; --r: 8deg; --d: 1.8; }
+.bat-flock .bat:nth-child(13) { --x: 82%; --y: 14px; --w: 18px; --r: -4deg; --d: 0.2; }
+/* A few bats glow softly against the night. */
+.bat-flock .bat:nth-child(1), .bat-flock .bat:nth-child(5), .bat-flock .bat:nth-child(9) {
+  filter: drop-shadow(0 0 5px rgba(255, 149, 51, 0.65));
+}
+/* On a phone the header is narrow: the smaller far-away bats stay home, so the big ones are not crowded. */
+@media (max-width: 640px) {
+  .bat-flock .bat:nth-child(n + 8) { visibility: hidden; }
+}
 /* The menu's bats sit in the free band above the planks, behind them, and fly up and away. Below 1100 px the
    menu may wrap under the title, so they are hidden there. */
 .signpost .menu-bat { z-index: -1; }
-.menu-bat.m1 { --x: 35%; --y: -30px; --w: 16px; --r: -25deg; --d: 0.5; }
-.menu-bat.m2 { --x: 62%; --y: -38px; --w: 12px; --r: -15deg; --d: 1.2; }
-.menu-bat.m3 { --x: 88%; --y: -26px; --w: 10px; --r: -30deg; --d: 1.7; }
+.menu-bat.m1 { --x: 35%; --y: -40px; --w: 24px; --r: -20deg; --d: 0.5; }
+.menu-bat.m2 { --x: 62%; --y: -46px; --w: 18px; --r: -12deg; --d: 1.2; }
+.menu-bat.m3 { --x: 88%; --y: -36px; --w: 16px; --r: -24deg; --d: 1.7; }
 @media (max-width: 1099px) {
   .menu-bat { visibility: hidden; }
 }
