@@ -76,6 +76,16 @@ def test_the_full_view_fills_the_window_and_keeps_its_buttons() -> None:
     assert "createView(ctx.viewHost, { frame: ctx.viewWrap, toolbar: ctx.viewTools })" in PAGE_JS
 
 
+def test_the_grid_switch_looks_like_the_view_buttons_and_the_grid_keeps_its_depth_test() -> None:
+    # The Grid button is a plain button in .view-tools, so it gets their size and the page's focus ring.
+    assert "flex: 1 1 auto" in _block(".view-tools button")
+    assert "outline: 3px solid var(--accent)" in _block(":focus-visible")
+    assert "var(--accent)" in _block('.view-tools button[aria-pressed="true"]')
+    assert "'view-button view-grid'" in VIEW_JS and "aria-pressed" in VIEW_JS
+    assert "'workshop-grid'" in VIEW_JS
+    assert re.search(r"depthTest\s*[:=]\s*false", VIEW_JS) is None
+
+
 def test_the_view_code_is_benchkeepers_own() -> None:
     assert "studio" not in VIEW_JS.lower() and "MoldAndMagic" not in VIEW_JS
     assert re.findall(r"""\bfrom\s+['"]([^'"]+)['"]""", VIEW_JS) == ["three", "three/addons/controls/OrbitControls.js"]

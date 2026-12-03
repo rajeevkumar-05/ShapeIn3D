@@ -75,6 +75,15 @@ def test_the_decorations_never_block_a_drag_and_the_page_keeps_its_import_map() 
     assert "import { OrbitControls } from 'three/addons/controls/OrbitControls.js';" in VIEW_JS
 
 
+def test_the_grid_switch_looks_like_the_view_buttons_and_the_grid_keeps_its_depth_test() -> None:
+    # The Grid button is a plain button in .view-tools, so it gets their size and the page's focus ring.
+    assert "flex: 1 1 auto" in _rule(".view-tools button")
+    assert "outline: 3px solid var(--accent)" in _rule(":focus-visible")
+    assert "var(--accent)" in _rule('.view-tools button[aria-pressed="true"]')
+    assert "'view-button view-grid'" in VIEW_JS and "aria-pressed" in VIEW_JS
+    assert re.search(r"depthTest\s*[:=]\s*false", VIEW_JS) is None
+
+
 def test_reduced_motion_turns_the_damping_off() -> None:
     assert "'(prefers-reduced-motion: reduce)'" in VIEW_JS
     assert "made.enableDamping = !(reducedQuery && reducedQuery.matches);" in VIEW_JS

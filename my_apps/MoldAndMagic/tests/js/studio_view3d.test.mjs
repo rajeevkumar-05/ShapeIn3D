@@ -1,11 +1,15 @@
 // The 3D view on a stand-in page with a stand-in three.js (fake_three.mjs): the camera stays valid after a click, a
 // drag and the zoom step that used to break it; the axis guide snaps along each axis; the view buttons, the keyboard
-// shortcuts and the full-screen button work; there is no fog; reduced motion turns the damping off. Offline.
+// shortcuts and the full-screen button work; there is no fog; reduced motion turns the damping off; the Grid switch
+// hides and shows the grid and is remembered; the grid lies under the model; the model is light in Dark; every view
+// button frames the model. Offline.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { beforeEach, test } from 'node:test';
 
 import { OrbitControls } from './fake_three.mjs';
-import { loadWithFakeThree } from './load.mjs';
+import { assetsDir, loadWithFakeThree } from './load.mjs';
 
 const view3d = await loadWithFakeThree('studio-view3d.js');
 
@@ -79,6 +83,12 @@ class FakeElement {
 let frames = [];
 let reduced = false;
 let docListeners = {};
+let theme = 'dark';
+let stored = new Map(); // the page's local storage; kept across installPage() calls, so a new page is a reload
+const storage = {
+  getItem: (key) => (stored.has(key) ? stored.get(key) : null),
+  setItem: (key, value) => { stored.set(key, String(value)); },
+};
 
 function flush() {
   for (let i = 0; i < 2000 && frames.length; i += 1) frames.shift()();
@@ -94,12 +104,13 @@ function installPage() {
     matchMedia: (query) => ({ matches: query.includes('reduced-motion') ? reduced : false, addEventListener() {}, removeEventListener() {} }),
     addEventListener() {},
     removeEventListener() {},
+    localStorage: storage,
   };
   const body = new FakeElement('body');
   globalThis.document = {
     body,
     fullscreenElement: null,
-    documentElement: { getAttribute: () => 'dark' },
+    documentElement: { getAttribute: () => theme },
     createElement: (tag) => new FakeElement(tag),
     createElementNS: (ns, tag) => new FakeElement(tag),
     addEventListener(type, fn) { (docListeners[type] ||= []).push(fn); },
@@ -134,10 +145,10 @@ function boxMeshes() {
   return { parts: [{ name: 'box', vertices, triangles }], components: [] };
 }
 
-function makeView(options = {}) {
+function makeView(options = {}, meshes = boxMeshes()) {
   const page = installPage();
   const view = view3d.createView(page.host, { frame: page.wrap, toolbar: page.tools, ...options });
-  view.show(boxMeshes());
+  view.show(meshes);
   flush();
   return { ...page, view };
 }
@@ -161,7 +172,7 @@ const direction = (state) => {
 
 const close = (a, b, eps = 1e-3) => a.every((v, i) => Math.abs(v - b[i]) < eps);
 
-beforeEach(() => { reduced = false; OrbitControls.made.length = 0; });
+beforeEach(() => { reduced = false; theme = 'dark'; stored = new Map(); OrbitControls.made.length = 0; });
 
 // --- Pure camera rules --------------------------------------------------------------------------------------------
 
@@ -222,6 +233,9 @@ test('the keyboard shortcuts: 1 front, 3 side, 7 top, 0 reset, F full screen; ty
   assert.equal(key('0'), 'reset');
   assert.equal(key('f'), 'fullscreen');
   assert.equal(key('F'), 'fullscreen');
+  assert.equal(key('g'), 'grid');
+  assert.equal(key('G'), 'grid');
+  assert.equal(key('g', { target: { tagName: 'INPUT' } }), null);
   assert.equal(view3d.shortcutFor({ key: 'End', code: 'Numpad1', target: null }), 'front');
   assert.equal(key('2'), null);
   assert.equal(key('1', { ctrlKey: true }), null);
@@ -245,8 +259,8 @@ test('over the view sit only the canvas, the axis guide and the full-screen butt
   const names = host.children.map((n) => n.className || n.getAttribute('class'));
   assert.deepEqual(names, ['view-canvas', 'axis-guide', 'view-full']);
   assert.equal(host.children[0].getAttribute('tabindex'), '0', 'the canvas takes the focus for the shortcuts');
-  assert.match(host.children[0].getAttribute('aria-label'), /1 front, 3 side, 7 top, 0 reset, F full screen/);
-  assert.deepEqual(tools.children.map((b) => b.textContent), ['Front', 'Top', 'Side', '3D', 'Reset view']);
+  assert.match(host.children[0].getAttribute('aria-label'), /1 front, 3 side, 7 top, 0 reset, F full screen, G grid/);
+  assert.deepEqual(tools.children.map((b) => b.textContent), ['Front', 'Top', 'Side', '3D', 'Reset view', 'Grid']);
   for (const node of tools.children) {
     assert.equal(node.tagName, 'BUTTON');
     assert.equal(node.type, 'button');
@@ -465,4 +479,258 @@ test('dispose removes what the view added', () => {
   assert.equal(host.children.length, 0);
   assert.equal(tools.children.length, 0);
   assert.equal(OrbitControls.current.disposed, true);
+});
+
+// --- The Grid switch ----------------------------------------------------------------------------------------------
+
+const gridOf = (view) => view.inspect().scene.children.find((c) => c.constructor.name === 'GridHelper');
+const gridButtonOf = (tools) => tools.children.find((b) => b.textContent === 'Grid');
+
+function assertGrid(view, tools, on, why) {
+  const button = gridButtonOf(tools);
+  assert.equal(gridOf(view).visible, on, `${why}: the grid is ${on ? 'shown' : 'hidden'}`);
+  assert.equal(button.getAttribute('aria-pressed'), on ? 'true' : 'false', `${why}: aria-pressed`);
+  assert.equal(button.getAttribute('aria-label'), on ? 'Hide grid' : 'Show grid', `${why}: aria-label`);
+}
+
+test('the Grid button sits in the row of view buttons, is on by default, and hides and shows the grid', () => {
+  const { view, tools } = makeView();
+  const button = gridButtonOf(tools);
+  assert.equal(tools.children.at(-1), button, 'after Reset view');
+  assert.equal(button.tagName, 'BUTTON');
+  assert.equal(button.type, 'button');
+  assert.equal(button.className, 'view-button view-grid', 'the same class as the other view buttons');
+  assert.equal(button.getAttribute('aria-keyshortcuts'), 'G');
+  assertGrid(view, tools, true, 'by default');
+  button.dispatch('click');
+  assertGrid(view, tools, false, 'after one click');
+  assert.equal(stored.get(view3d.GRID_STORAGE_KEY), 'off');
+  button.dispatch('click');
+  assertGrid(view, tools, true, 'after two clicks');
+  assert.equal(stored.get(view3d.GRID_STORAGE_KEY), 'on');
+  button.dispatch('click');
+  view.show(boxMeshes()); // a new version of the model makes a new grid: it stays hidden
+  assertGrid(view, tools, false, 'after a new model');
+});
+
+test('the Grid choice survives a reload, and a storage that refuses is ignored', () => {
+  const first = makeView();
+  gridButtonOf(first.tools).dispatch('click');
+  first.view.dispose();
+  const second = makeView(); // a new page with the same local storage
+  assertGrid(second.view, second.tools, false, 'after a reload');
+  gridButtonOf(second.tools).dispatch('click');
+  second.view.dispose();
+  const third = makeView();
+  assertGrid(third.view, third.tools, true, 'after the next reload');
+
+  assert.equal(view3d.readGridChoice({ getItem() { throw new Error('denied'); } }), true);
+  assert.equal(view3d.readGridChoice(null), true);
+  assert.doesNotThrow(() => view3d.saveGridChoice({ setItem() { throw new Error('full'); } }, false));
+});
+
+test('the G key toggles the grid from the view and from its buttons; typing a g is left alone', () => {
+  const { view, tools, wrap } = makeView();
+  const canvas = view.inspect().canvas;
+  const event = canvas.dispatch('keydown', { key: 'g' });
+  assert.ok(event.defaultPrevented);
+  assertGrid(view, tools, false, 'G on the canvas');
+  gridButtonOf(tools).dispatch('keydown', { key: 'G' });
+  assertGrid(view, tools, true, 'G on the Grid button');
+  tools.children[0].dispatch('keydown', { key: 'g' });
+  assertGrid(view, tools, false, 'G on the Front button');
+  const typed = new FakeElement('input');
+  wrap.appendChild(typed);
+  typed.dispatch('keydown', { key: 'g' });
+  assertGrid(view, tools, false, 'typing a g in a text box');
+});
+
+test('the Grid switch works in full screen, by button and by key', async () => {
+  const page = installPage();
+  page.wrap.requestFullscreen = () => {
+    globalThis.document.fullscreenElement = page.wrap;
+    fireDocument('fullscreenchange');
+    return Promise.resolve();
+  };
+  const view = view3d.createView(page.host, { frame: page.wrap, toolbar: page.tools });
+  view.show(boxMeshes());
+  flush();
+  view.inspect().fullButton.dispatch('click');
+  await Promise.resolve();
+  assert.equal(view.isFullscreen(), true);
+  assert.ok(page.wrap.children.includes(page.tools), 'the Grid button goes full screen with the view');
+  gridButtonOf(page.tools).dispatch('click');
+  assertGrid(view, page.tools, false, 'button in full screen');
+  view.inspect().canvas.dispatch('keydown', { key: 'g' });
+  assertGrid(view, page.tools, true, 'key in full screen');
+});
+
+test('the grid lies under the model at z = 0, is drawn before it and keeps its depth test', () => {
+  const { view } = makeView();
+  const grid = gridOf(view);
+  const state = view.inspect();
+  assert.equal(grid.position.z, 0, 'at the model base');
+  assert.ok(grid.position.z <= state.bounds.min[2], 'not above the bottom of the model');
+  for (const material of [grid.material].flat()) {
+    assert.equal(material.depthTest, true, 'the depth test stays on');
+    assert.notEqual(material.depthWrite, false);
+  }
+  const meshes = state.content.children;
+  assert.ok(meshes.length > 0);
+  for (const mesh of meshes) assert.ok(grid.renderOrder < mesh.renderOrder, `the grid is drawn before ${mesh.name}`);
+  const part = meshes.find((m) => m.name === 'box');
+  assert.equal(part.material.polygonOffset, true, 'where the base touches the grid, the model wins');
+  assert.ok(part.material.polygonOffsetFactor < 0 && part.material.polygonOffsetUnits < 0);
+
+  const below = boxMeshes();
+  below.parts[0].vertices = below.parts[0].vertices.map((n, i) => (i % 3 === 2 ? n - 4 : n));
+  view.show(below);
+  assert.equal(gridOf(view).position.z, -4, 'a model reaching below the bed keeps the grid under it');
+});
+
+test('the view code never turns the depth test off', () => {
+  const source = readFileSync(join(assetsDir, 'studio-view3d.js'), 'utf8');
+  assert.doesNotMatch(source, /depthTest\s*[:=]\s*false/);
+});
+
+// --- The model's colour and light in Dark --------------------------------------------------------------------------
+
+const partOf = (view, name = 'box') => view.inspect().content.children.find((m) => m.name === name);
+
+test('in Dark the model is a light colour and the light is brighter; Light keeps the server colour and its light', () => {
+  for (const colour of [undefined, '#4c78a8', '#111111', '#000', '#9d755d', 'not a colour']) {
+    const meshes = boxMeshes();
+    if (colour !== undefined) meshes.parts[0].colour = colour;
+    theme = 'dark';
+    const dark = makeView({}, meshes).view;
+    const drawn = partOf(dark).material.color.value;
+    assert.ok(view3d.relativeLuminance(drawn) >= 0.35, `${colour} in Dark is ${drawn}, not near-black`);
+    theme = 'light';
+    const light = makeView({}, meshes).view;
+    assert.equal(partOf(light).material.color.value, colour || view3d.DEFAULT_PART_COLOUR, `${colour} in Light`);
+  }
+  assert.equal(view3d.partColourFor('#eeca3b', 'dark'), '#eeca3b', 'a colour that is already light stays as it is');
+  const blue = view3d.partColourFor('#4c78a8', 'dark');
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(blue.slice(i, i + 2), 16));
+  assert.ok(b > r && b > g, `the blue part stays blue (${blue})`);
+
+  const dark = view3d.lookFor('dark');
+  assert.ok(dark.sunLevel >= 2 && dark.hemisphere >= 1, 'the Dark light shows the edges and the details');
+  assert.deepEqual(view3d.lookFor('light'), {
+    gridCentre: 0xc25a0c, gridLine: 0xe8a868,
+    sky: 0xfff1dc, ground: 0x8a6a4a, hemisphere: 0.9,
+    sun: 0xfff0d8, sunLevel: 1.4,
+    lantern: 0xffa14a, lanternLevel: 1.6,
+  }, 'Light is unchanged');
+});
+
+// --- Framing ------------------------------------------------------------------------------------------------------
+
+/** A sx x sy x sz mm box standing on the bed, centred on the origin in X and Y. */
+function boxItem(name, sx, sy, sz) {
+  const vertices = [];
+  for (const x of [-sx / 2, sx / 2]) for (const y of [-sy / 2, sy / 2]) for (const z of [0, sz]) vertices.push(x, y, z);
+  return { name, vertices, triangles: boxMeshes().parts[0].triangles };
+}
+
+/** The model's box as the camera sees it, in -1..1 view coordinates (x right, y up). */
+function projectedBox(view) {
+  const state = view.inspect();
+  const { min, max } = state.bounds;
+  const tanV = Math.tan((state.camera.fov * Math.PI) / 360);
+  const tanH = tanV * state.camera.aspect;
+  const forward = direction(state).map((n) => -n);
+  const { right, up } = view3d.screenAxes(forward);
+  const dotp = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const xs = [];
+  const ys = [];
+  for (const x of [min[0], max[0]]) for (const y of [min[1], max[1]]) for (const z of [min[2], max[2]]) {
+    const o = [x - state.position[0], y - state.position[1], z - state.position[2]];
+    const depth = dotp(o, forward);
+    assert.ok(depth > state.camera.near, 'every corner is in front of the camera');
+    xs.push(dotp(o, right) / (depth * tanH));
+    ys.push(dotp(o, up) / (depth * tanV));
+  }
+  return { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
+}
+
+function assertFramed(view, why) {
+  const box = projectedBox(view);
+  const centreX = (box.minX + box.maxX) / 4; // as a share of the view's width, from its middle
+  const centreY = (box.minY + box.maxY) / 4;
+  assert.ok(Math.abs(centreX) <= 0.1 && Math.abs(centreY) <= 0.1, `${why}: centred (${centreX.toFixed(3)}, ${centreY.toFixed(3)})`);
+  const width = (box.maxX - box.minX) / 2;
+  const height = (box.maxY - box.minY) / 2;
+  assert.ok(width >= 0.5 || height >= 0.5, `${why}: fills the view (${width.toFixed(2)} x ${height.toFixed(2)})`);
+  assert.ok(width <= 1 && height <= 1, `${why}: all of it is in view (${width.toFixed(2)} x ${height.toFixed(2)})`);
+}
+
+test('each view button frames the model centred with about 15 % to spare, the thin A36 test frame too', async () => {
+  const models = {
+    box: boxMeshes(),
+    'A36 test frame (166.7 x 82 x 11.1 mm)': { parts: [boxItem('frame', 166.7, 82, 11.1)], components: [] },
+    'tall post': { parts: [boxItem('post', 10, 10, 120)], components: [] },
+  };
+  for (const [name, meshes] of Object.entries(models)) {
+    for (const [width, height] of [[600, 400], [300, 700], [1600, 900]]) {
+      const page = installPage();
+      page.host.clientWidth = width;
+      page.host.clientHeight = height;
+      const view = view3d.createView(page.host, { frame: page.wrap, toolbar: page.tools });
+      view.show(meshes);
+      flush();
+      for (const text of ['Front', 'Top', 'Side', '3D', 'Reset view']) {
+        page.tools.children.find((b) => b.textContent === text).dispatch('click');
+        flush();
+        assertFramed(view, `${name} at ${width} x ${height}, ${text}`);
+        const state = view.inspect();
+        assert.ok(close(state.target, state.bounds.min.map((n, i) => (n + state.bounds.max[i]) / 2)), `${text}: aimed at the box centre`);
+      }
+    }
+  }
+  const frame = view3d.frameFor({ min: [-83.35, -41, 0], max: [83.35, 41, 11.1] }, 45, 1.5, view3d.VIEWS.front);
+  const across = 2 * (frame.distance - 41) * Math.tan((45 * Math.PI) / 360) * 1.5;
+  assert.ok(Math.abs(166.7 / across - 1 / view3d.FIT_MARGIN) < 0.01, 'the front of the frame fills the width but for the margin');
+});
+
+test('the model is framed again when the view is resized and when it enters or leaves full screen', async () => {
+  const page = installPage();
+  page.wrap.requestFullscreen = () => {
+    globalThis.document.fullscreenElement = page.wrap;
+    page.host.clientWidth = 1600;
+    page.host.clientHeight = 900;
+    fireDocument('fullscreenchange');
+    return Promise.resolve();
+  };
+  globalThis.document.exitFullscreen = () => {
+    globalThis.document.fullscreenElement = null;
+    page.host.clientWidth = 600;
+    page.host.clientHeight = 400;
+    fireDocument('fullscreenchange');
+    return Promise.resolve();
+  };
+  const view = view3d.createView(page.host, { frame: page.wrap, toolbar: page.tools });
+  view.show({ parts: [boxItem('frame', 166.7, 82, 11.1)], components: [] });
+  flush();
+  page.tools.children.find((b) => b.textContent === 'Front').dispatch('click');
+  page.host.clientWidth = 250;
+  page.host.clientHeight = 600;
+  view.resize();
+  assertFramed(view, 'after a resize');
+  assert.ok(close(direction(view.inspect()), [0, -1, 0]), 'the view stays the front view');
+  view.inspect().fullButton.dispatch('click');
+  await Promise.resolve();
+  assertFramed(view, 'in full screen');
+  view.inspect().fullButton.dispatch('click');
+  await Promise.resolve();
+  assert.equal(view.isFullscreen(), false);
+  assertFramed(view, 'after full screen');
+
+  OrbitControls.current.drag(120, -40); // the person turns the model: a resize frames it from there
+  flush();
+  const turned = direction(view.inspect());
+  page.host.clientWidth = 900;
+  view.resize();
+  assertFramed(view, 'after a turn and a resize');
+  assert.ok(close(direction(view.inspect()), turned, 1e-6), 'from where the person turned it');
 });

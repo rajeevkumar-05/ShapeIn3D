@@ -374,6 +374,8 @@ input[type="radio"], input[type="checkbox"] { width: 1.5rem; height: 1.5rem; fle
 .view-tools { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .view-tools:empty { display: none; }
 .view-tools button { flex: 1 1 auto; min-width: 44px; padding: 0.5rem 0.75rem; }
+/* The Grid switch looks like the other view buttons; a thicker edge shows that it is on. */
+.view-tools button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
 .view-note { margin: 0; padding: 0.25rem 0.5rem; border-radius: 6px; background: var(--panel); display: flex; gap: 0.5rem; align-items: center; }
 
 .view3d .view-full {

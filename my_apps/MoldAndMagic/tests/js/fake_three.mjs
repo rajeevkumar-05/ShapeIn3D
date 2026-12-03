@@ -19,7 +19,14 @@ export class Color {
 }
 
 class Node3D {
-  constructor() { this.position = new Vector3(); this.children = []; this.rotation = { x: 0, y: 0, z: 0 }; }
+  constructor() {
+    this.position = new Vector3();
+    this.children = [];
+    this.rotation = { x: 0, y: 0, z: 0 };
+    this.visible = true;
+    this.renderOrder = 0;
+    this.userData = {};
+  }
   add(child) { this.children.push(child); }
   remove(child) { this.children = this.children.filter((c) => c !== child); }
 }

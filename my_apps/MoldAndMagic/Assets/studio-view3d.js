@@ -24,19 +24,25 @@ export const MAX_ZOOM_OUT = 6;
 /** How far the target may be panned from the model centre, in model radii. */
 export const MAX_PAN_FACTOR = 1;
 export const DAMPING = 0.12;
+/** The page's local storage key for the Grid switch ('on' or 'off'; anything else means on). */
+export const GRID_STORAGE_KEY = 'studio-grid';
+export const DEFAULT_PART_COLOUR = '#4c78a8';
+/** In Dark, a part colour darker than this relative luminance is mixed with white until it reaches it. */
+export const DARK_PART_LUMINANCE = 0.4;
 
 /**
  * Colours and light levels for the theme on screen ('light' or 'dark'). The view's own background comes from the
  * page's CSS (--view-bg). Both themes have an orange bed grid and a warm lantern light: Dark under moonlight,
- * Light in soft autumn daylight.
+ * Light in soft autumn daylight. Dark has a strong white key light, so the model's edges and small details (a camera
+ * bump) show on the dark background.
  */
 export function lookFor(theme) {
   if (theme === 'dark') {
     return {
       gridCentre: 0xff9533, gridLine: 0x9c4f12,
-      sky: 0xc9d4ff, ground: 0x1a1530, hemisphere: 0.55,
-      sun: 0xbfcfff, sunLevel: 0.6,
-      lantern: 0xff9a3c, lanternLevel: 3.0,
+      sky: 0xe6ecff, ground: 0x4a4060, hemisphere: 1.1,
+      sun: 0xffffff, sunLevel: 2.4,
+      lantern: 0xffa552, lanternLevel: 1.4,
     };
   }
   return {
@@ -55,6 +61,73 @@ function pageTheme() {
   const chosen = document.documentElement.getAttribute('data-theme');
   if (chosen === 'light' || chosen === 'dark') return chosen;
   return typeof window.matchMedia === 'function' && window.matchMedia(DARK_QUERY).matches ? 'dark' : 'light';
+}
+
+/** [r, g, b] in 0..255 for '#rgb' or '#rrggbb', or null. */
+function parseHex(colour) {
+  const match = typeof colour === 'string' ? colour.trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i) : null;
+  if (!match) return null;
+  const hex = match[1].length === 3 ? match[1].replace(/./g, (c) => c + c) : match[1];
+  return [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+}
+
+const toHex = (rgb) => `#${rgb.map((n) => Math.round(Math.max(0, Math.min(255, n))).toString(16).padStart(2, '0')).join('')}`;
+
+/** The WCAG relative luminance of a '#rgb' or '#rrggbb' colour (0 black .. 1 white), or NaN for anything else. */
+export function relativeLuminance(colour) {
+  const rgb = parseHex(colour);
+  if (!rgb) return Number.NaN;
+  const [r, g, b] = rgb.map((n) => {
+    const c = n / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/**
+ * The colour a part is drawn in. Light keeps the server's colour (preview.html's). Dark mixes a dark colour with
+ * white, keeping its hue, until it reaches DARK_PART_LUMINANCE, so the model stands out on the night background.
+ */
+export function partColourFor(colour, theme) {
+  if (theme !== 'dark') return colour || DEFAULT_PART_COLOUR;
+  const rgb = parseHex(colour) || parseHex(DEFAULT_PART_COLOUR);
+  for (let step = 0; step <= 20; step += 1) {
+    const t = step / 20;
+    const mixed = toHex(rgb.map((n) => n + (255 - n) * t));
+    if (relativeLuminance(mixed) >= DARK_PART_LUMINANCE) return mixed;
+  }
+  return '#ffffff';
+}
+
+/** The Grid button's aria-label: what pressing it does. */
+export function gridLabel(on) {
+  return on ? 'Hide grid' : 'Show grid';
+}
+
+/** The saved Grid choice: on unless the storage says 'off'. A storage that cannot be read counts as on. */
+export function readGridChoice(storage) {
+  try {
+    return !storage || storage.getItem(GRID_STORAGE_KEY) !== 'off';
+  } catch (error) {
+    return true;
+  }
+}
+
+/** Save the Grid choice; a storage that refuses (private mode, full) is ignored. */
+export function saveGridChoice(storage, on) {
+  try {
+    if (storage) storage.setItem(GRID_STORAGE_KEY, on ? 'on' : 'off');
+  } catch (error) {
+    // the choice then lasts until the page is reloaded
+  }
+}
+
+function pageStorage() {
+  try {
+    return typeof window !== 'undefined' && window.localStorage ? window.localStorage : null;
+  } catch (error) {
+    return null;
+  }
 }
 
 /** The grid's side in mm: a whole number of 10 mm squares, centred on the origin, big enough for the object. */
@@ -136,10 +209,13 @@ export function fullscreenText(on) {
   return on ? 'Exit full screen' : 'Full screen';
 }
 
-const KEY_ACTIONS = { 1: 'front', 3: 'right', 7: 'top', 0: 'reset', f: 'fullscreen', F: 'fullscreen' };
+const KEY_ACTIONS = { 1: 'front', 3: 'right', 7: 'top', 0: 'reset', f: 'fullscreen', F: 'fullscreen', g: 'grid', G: 'grid' };
 const CODE_ACTIONS = { Numpad1: 'front', Numpad3: 'right', Numpad7: 'top', Numpad0: 'reset' };
 
-/** The view action for a keydown (1 front, 3 side, 7 top, 0 reset, F full screen), or null. Typing is left alone. */
+/**
+ * The view action for a keydown (1 front, 3 side, 7 top, 0 reset, F full screen, G grid), or null. Typing is left
+ * alone.
+ */
 export function shortcutFor(event) {
   if (!event || event.ctrlKey || event.metaKey || event.altKey) return null;
   const target = event.target;
@@ -172,23 +248,87 @@ export function boundsOf(items) {
   return min === null ? null : { min, max };
 }
 
+/** How far off the middle a framed box may look, as a share of the view's width or height. */
+export const CENTRE_TOLERANCE = 0.08;
+
+/**
+ * How far off the middle of the view a box with half sizes `half` looks, as a share of the view's width or height
+ * (the larger of the two), from a camera `distance` along `dir` from its centre and aimed at it.
+ */
+function offCentre(half, dir, axes, distance, tanH, tanV) {
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (const sx of [-1, 1]) {
+    for (const sy of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        const corner = [sx * half[0], sy * half[1], sz * half[2]];
+        const depth = distance - dot(corner, dir);
+        if (!(depth > 0)) return Infinity;
+        const x = dot(corner, axes.right) / (depth * tanH);
+        const y = dot(corner, axes.up) / (depth * tanV);
+        minX = Math.min(minX, x);
+        maxX = Math.max(maxX, x);
+        minY = Math.min(minY, y);
+        maxY = Math.max(maxY, y);
+      }
+    }
+  }
+  return Math.max(Math.abs(minX + maxX), Math.abs(minY + maxY)) / 4;
+}
+
+/** The camera's right and up on screen when it looks along `forward` with +Z up (as three.js's lookAt works them out). */
+export function screenAxes(forward, up = [0, 0, 1]) {
+  let right = normalize(cross(forward, up));
+  if (length(right) === 0) right = normalize(cross(forward, [0, 1, 0]));
+  return { right, up: cross(right, forward) };
+}
+
 /**
  * Where the camera goes to show the whole box from `direction`, and the limits that keep it in view.
  * Returns {target, position, direction, distance, radius, near, far, minDistance, maxDistance}. Always finite: a
  * missing or broken box is read as a 100 mm cube on the bed, a zero-size box as a 5 mm ball.
+ *
+ * The camera aims at the centre of the box, and stands just far enough back that every corner of the box is inside
+ * the view with FIT_MARGIN to spare, in both the width and the height. So a thin part (a frame 11 mm high and 167 mm
+ * long) fills the view from the front instead of sitting small in the middle of its bounding sphere.
  */
 export function frameFor(bounds, fovDegrees, aspect, direction) {
   const box = bounds && isFiniteVector(bounds.min) && isFiniteVector(bounds.max) ? bounds : { min: [-50, -50, 0], max: [50, 50, 100] };
   const target = scale(add(box.min, box.max), 0.5);
-  const radius = Math.max(length(sub(box.max, box.min)) / 2, 5);
+  let half = scale(sub(box.max, box.min), 0.5).map(Math.abs);
+  if (length(half) < 5) half = [5 / Math.sqrt(3), 5 / Math.sqrt(3), 5 / Math.sqrt(3)];
+  const radius = length(half);
   const fov = Number.isFinite(fovDegrees) && fovDegrees > 1 && fovDegrees < 170 ? fovDegrees : FOV_DEGREES;
   const ratio = Number.isFinite(aspect) && aspect > 0 ? aspect : 1;
-  // Fit the whole model in the narrower of the two view angles, so a tall or a narrow view still shows all of it.
-  const vertical = (fov * Math.PI) / 180;
-  const horizontal = 2 * Math.atan(Math.tan(vertical / 2) * ratio);
-  const distance = (radius / Math.sin(Math.min(vertical, horizontal) / 2)) * FIT_MARGIN;
+  const tanV = Math.tan((fov * Math.PI) / 360);
+  const tanH = tanV * ratio;
   const dir = isFiniteVector(direction) && length(direction) > 0 ? normalize(direction) : VIEWS.iso;
-  const minDistance = radius * MIN_DISTANCE_FACTOR;
+  const axes = screenAxes(scale(dir, -1));
+  let distance = 0;
+  let deepest = 0;
+  for (const sx of [-1, 1]) {
+    for (const sy of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        const corner = [sx * half[0], sy * half[1], sz * half[2]];
+        const towards = dot(corner, dir); // how much nearer the camera this corner is than the box centre
+        deepest = Math.max(deepest, towards);
+        distance = Math.max(
+          distance,
+          towards + (FIT_MARGIN * Math.abs(dot(corner, axes.right))) / tanH,
+          towards + (FIT_MARGIN * Math.abs(dot(corner, axes.up))) / tanV,
+        );
+      }
+    }
+  }
+  distance = Math.max(distance, deepest + radius * 0.01, 1e-3);
+  // Up close, perspective draws the near corners bigger, so a flat box seen at an angle looks off-centre. Step back
+  // a little at a time until the box looks centred.
+  for (let step = 0; step < 60 && offCentre(half, dir, axes, distance, tanH, tanV) > CENTRE_TOLERANCE; step += 1) {
+    distance *= 1.04;
+  }
+  const minDistance = Math.min(radius * MIN_DISTANCE_FACTOR, distance * 0.9);
   const maxDistance = distance * MAX_ZOOM_OUT;
   return {
     target,
@@ -293,12 +433,19 @@ function makeGeometry(item) {
   return geometry;
 }
 
-function partMaterial(colour) {
+/**
+ * A part's material. The polygon offset pulls the part's faces a hair towards the camera, so where the part's base
+ * lies on the grid (both at z = 0) the part wins the depth test and hides the grid.
+ */
+function partMaterial(colour, theme) {
   return new THREE.MeshStandardMaterial({
-    color: new THREE.Color(colour || '#4c78a8'),
+    color: new THREE.Color(partColourFor(colour, theme)),
     flatShading: true,
     metalness: 0.0,
     roughness: 0.8,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
   });
 }
 
@@ -319,8 +466,9 @@ function mediaQuery(query) {
 
 /**
  * Make the view inside `container` (the .view3d element). options.frame is the element that goes full screen (the
- * view and its buttons; default the container) and options.toolbar is where the view buttons go (default: none).
- * Returns {show, dispose, render, resize, snap, reset, toggleFullscreen, isFullscreen, inspect}.
+ * view and its buttons; default the container) and options.toolbar is where the view buttons and the Grid switch go
+ * (default: none).
+ * Returns {show, dispose, render, resize, snap, reset, toggleFullscreen, isFullscreen, setGrid, toggleGrid, inspect}.
  * show({parts, components}) replaces what is drawn; the old geometries and materials are disposed.
  */
 export function createView(container, options = {}) {
@@ -335,9 +483,10 @@ export function createView(container, options = {}) {
   canvas.setAttribute('tabindex', '0');
   canvas.setAttribute(
     'aria-label',
-    '3D view. Drag to turn, right-drag or Shift+drag to move, wheel or pinch to zoom. Keys: 1 front, 3 side, 7 top, 0 reset, F full screen.',
+    '3D view. Drag to turn, right-drag or Shift+drag to move, wheel or pinch to zoom. Keys: 1 front, 3 side, 7 top, 0 reset, F full screen, G grid.',
   );
   container.appendChild(canvas);
+  let gridOn = readGridChoice(pageStorage());
 
   const scene = new THREE.Scene();
   scene.fog = null; // nothing in the scene hides the model
@@ -397,6 +546,7 @@ export function createView(container, options = {}) {
   scene.add(lantern);
   let look = lookFor(pageTheme());
   let gridMm = gridSize(0);
+  let gridZ = 0; // the grid's height: the model's base
 
   function applyLook() {
     look = lookFor(pageTheme());
@@ -497,6 +647,35 @@ export function createView(container, options = {}) {
     }
   }
 
+  // The Grid switch: a toggle button after the view buttons, with the same look and focus ring.
+  const gridButton = makeButton('Grid', gridLabel(gridOn), 'view-button view-grid');
+  gridButton.setAttribute('aria-keyshortcuts', 'G');
+  gridButton.addEventListener('click', () => toggleGrid());
+  if (toolbar) {
+    toolbar.appendChild(gridButton);
+    viewButtons.push(gridButton);
+  }
+
+  function refreshGridButton() {
+    gridButton.setAttribute('aria-pressed', gridOn ? 'true' : 'false');
+    gridButton.setAttribute('aria-label', gridLabel(gridOn));
+  }
+  refreshGridButton();
+
+  /** Show or hide the floor grid, and remember the choice in the page's local storage. */
+  function setGrid(on) {
+    if (disposed) return;
+    gridOn = Boolean(on);
+    saveGridChoice(pageStorage(), gridOn);
+    if (grid) grid.visible = gridOn;
+    refreshGridButton();
+    requestFrame();
+  }
+
+  function toggleGrid() {
+    setGrid(!gridOn);
+  }
+
   // --- Drawing -----------------------------------------------------------------------------------------------------
 
   function cameraState() {
@@ -581,7 +760,12 @@ export function createView(container, options = {}) {
   /** Frame the model from the named view (or the current one), with the limits that keep it in view. */
   function fit(name) {
     viewName = Object.prototype.hasOwnProperty.call(VIEWS, name) ? name : viewName;
-    frame = frameFor(bounds, camera.fov, camera.aspect, VIEWS[viewName]);
+    fitAlong(VIEWS[viewName]);
+  }
+
+  /** Frame the model, centred, looking along `direction` (from the model towards the camera). */
+  function fitAlong(direction) {
+    frame = frameFor(bounds, camera.fov, camera.aspect, direction);
     applyLimits();
     camera.position.set(...frame.position);
     controls.target.set(...frame.target);
@@ -622,11 +806,14 @@ export function createView(container, options = {}) {
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
+    // The view got another size (a resize, or full screen on or off): frame the model again. After the person turned
+    // the model, it is framed from where they turned it to.
     if (!userMoved) {
-      fit(viewName); // the view got another size: frame the model again
+      fit(viewName);
     } else {
-      frame = frameFor(bounds, camera.fov, camera.aspect, VIEWS[viewName]); // the person's view stays; the limits follow
-      applyLimits();
+      const now = cameraState();
+      if (cameraIsValid(now.position, now.target)) fitAlong(normalize(sub(now.position, now.target)));
+      else fit(viewName);
     }
     render();
   }
@@ -647,12 +834,34 @@ export function createView(container, options = {}) {
     grid = null;
   }
 
-  function replaceGrid(size) {
+  /**
+   * The floor grid lies at the model's base (z = 0 for a part on the bed; lower if the model reaches below it), is
+   * drawn first (renderOrder -1) and keeps the depth test, so the model hides every grid line behind or under it.
+   */
+  function replaceGrid(size, baseZ = gridZ) {
     disposeGrid();
     gridMm = size;
+    gridZ = Number.isFinite(baseZ) ? baseZ : 0;
     grid = new THREE.GridHelper(size, size / GRID_STEP_MM, look.gridCentre, look.gridLine);
     grid.rotation.x = Math.PI / 2; // GridHelper lies in XZ; turn it onto the XY bed
+    grid.position.set(0, 0, gridZ);
+    grid.renderOrder = -1;
+    for (const m of Array.isArray(grid.material) ? grid.material : [grid.material]) {
+      m.depthTest = true;
+      m.depthWrite = true;
+    }
+    grid.visible = gridOn;
     scene.add(grid);
+  }
+
+  /** New part colours for the theme on screen (Light keeps the server's, Dark lightens them). */
+  function recolourParts() {
+    const theme = pageTheme();
+    for (const child of content.children) {
+      if (!child.userData || !child.userData.isPart) continue;
+      if (child.material) child.material.dispose();
+      child.material = partMaterial(child.userData.colour, theme);
+    }
   }
 
   function show(meshes) {
@@ -660,9 +869,11 @@ export function createView(container, options = {}) {
     clearContent();
     const parts = ((meshes && meshes.parts) || []).filter(meshIsUsable);
     const components = ((meshes && meshes.components) || []).filter(meshIsUsable);
+    const theme = pageTheme();
     for (const item of parts) {
-      const mesh = new THREE.Mesh(makeGeometry(item), partMaterial(item.colour));
+      const mesh = new THREE.Mesh(makeGeometry(item), partMaterial(item.colour, theme));
       mesh.name = String(item.name || 'part');
+      mesh.userData = { isPart: true, colour: item.colour };
       content.add(mesh);
     }
     for (const item of components) {
@@ -673,8 +884,8 @@ export function createView(container, options = {}) {
     }
     const partBox = boundsOf(parts);
     const extent = partBox ? Math.max(...partBox.min.slice(0, 2).map(Math.abs), ...partBox.max.slice(0, 2).map(Math.abs)) : 0;
-    replaceGrid(gridSize(extent));
     bounds = boundsOf([...parts, ...components]);
+    replaceGrid(gridSize(extent), bounds ? Math.min(0, bounds.min[2]) : 0);
     const key = bounds ? [...bounds.min, ...bounds.max].map((n) => n.toFixed(2)).join(',') : '';
     if (key !== framedKey) { // a new model (or a changed one): frame it; the same model keeps the person's view
       framedKey = key;
@@ -749,20 +960,21 @@ export function createView(container, options = {}) {
   };
   document.addEventListener('keydown', onEscape, true);
 
-  // --- Keyboard: 1 front, 3 side, 7 top, 0 reset, F full screen (while the view or its buttons have the focus) -----
+  // --- Keyboard: 1 front, 3 side, 7 top, 0 reset, F full screen, G grid (while the view or its buttons have the focus)
   const onKey = (event) => {
     const action = shortcutFor(event);
     if (!action) return;
     event.preventDefault();
     if (action === 'fullscreen') toggleFullscreen();
+    else if (action === 'grid') toggleGrid();
     else snap(action);
   };
   frameHost.addEventListener('keydown', onKey);
 
   // --- Watching the page ----------------------------------------------------------------------------------------------
   controls = makeControls();
-  // A theme change while the view is open: new light and grid colours at once.
-  const relook = () => { applyLook(); replaceGrid(gridMm); requestFrame(); };
+  // A theme change while the view is open: new light, grid and part colours at once.
+  const relook = () => { applyLook(); replaceGrid(gridMm); recolourParts(); requestFrame(); };
   const themeWatch = typeof MutationObserver === 'function' ? new MutationObserver(relook) : null;
   if (themeWatch) themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   // System follows the computer: a change there changes the view too.
@@ -807,8 +1019,8 @@ export function createView(container, options = {}) {
 
   /** For tests and debugging: the live objects and the current framing. */
   function inspect() {
-    return { scene, camera, controls, canvas, guide, fullButton, viewButtons, frame, viewName, ...cameraState() };
+    return { scene, camera, controls, canvas, guide, fullButton, gridButton, grid, gridOn, content, bounds, viewButtons, frame, viewName, ...cameraState() };
   }
 
-  return { show, dispose, render, resize, snap, reset, toggleFullscreen, isFullscreen, inspect };
+  return { show, dispose, render, resize, snap, reset, toggleFullscreen, isFullscreen, setGrid, toggleGrid, inspect };
 }
