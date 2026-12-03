@@ -177,6 +177,18 @@ class StudioServer(ThreadingHTTPServer):
     def port(self) -> int:
         return int(self.server_address[1])
 
+    def static_file(self, name: str) -> tuple[Path, str] | None:
+        """The allow-listed ``/assets/<name>`` entry, or None.
+
+        A long-running Mold & Magic is reused across sessions, so a file added to the Assets folder after the start
+        must still be found: on a miss the folder is listed again, by the same rule as at the start.
+        """
+        entry = self.static_files.get(name)
+        if entry is None and STATIC_NAME_RE.fullmatch(name):
+            self.static_files = list_static_files(self.paths.assets)
+            entry = self.static_files.get(name)
+        return entry
+
     def server_bind(self) -> None:
         # HTTPServer.server_bind also asks for the host's full name, which can be slow; it is not needed here.
         if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
@@ -215,7 +227,7 @@ def _system_name() -> str:
 
 
 def list_static_files(assets: Path) -> dict[str, tuple[Path, str]]:
-    """The allow-list of ``/assets/<name>`` made at start: name -> (file, content type)."""
+    """The allow-list of ``/assets/<name>``: name -> (file, content type). Only plain files directly in ``assets``."""
     found: dict[str, tuple[Path, str]] = {}
     try:
         entries = sorted(assets.iterdir())
@@ -470,7 +482,7 @@ class StudioRequestHandler(BaseHTTPRequestHandler):
         self._send(200, page.encode("utf-8"), HTML_TYPE, nonce=nonce)
 
     def _send_asset(self, name: str) -> None:
-        entry = self.server.static_files.get(name)
+        entry = self.server.static_file(name)
         if entry is None:
             raise _Refusal(404, "no_such_page", MSG_NO_PAGE, plain=True)
         try:
