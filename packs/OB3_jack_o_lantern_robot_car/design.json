@@ -1,0 +1,68 @@
+{
+  "name": "jack_o_lantern_robot_car",
+  "printer": {"bed": [180.0, 180.0, 180.0], "nozzle": 0.4},
+  "components": [
+    {"name": "n20_motor_1", "shape": "box", "size": [27.0, 13.0, 10.5], "at": [-43.6, -38.7, 2.0], "yaw": 270.0, "source": "Pololu micro metal gearmotor dimension drawing (12 x 10 mm body, 9 mm gearbox, 3 mm D shaft, two M1.6 holes 9 mm apart on the gearbox face), https://www.pololu.com/category/60/micro-metal-gearmotors; with its 0.5 mm keep-out clearance (Mold & Magic parts library)"},
+    {"name": "n20_motor_2", "shape": "box", "size": [27.0, 13.0, 10.5], "at": [-43.6, 38.7, 2.0], "yaw": 90.0, "source": "Pololu micro metal gearmotor dimension drawing (12 x 10 mm body, 9 mm gearbox, 3 mm D shaft, two M1.6 holes 9 mm apart on the gearbox face), https://www.pololu.com/category/60/micro-metal-gearmotors; with its 0.5 mm keep-out clearance (Mold & Magic parts library)"},
+    {"name": "esp32_devkitc", "shape": "box", "size": [56.4, 29.9, 16.8], "at": [-20.15, -24.0, 2.0], "yaw": 90.0, "source": "Espressif ESP32-DevKitC V4 user guide and board dimensions, https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32/esp32-devkitc/user_guide.html; with its 1 mm keep-out clearance (Mold & Magic parts library)"},
+    {"name": "slide_switch", "shape": "box", "size": [9.2, 5.0, 4.8], "at": [-30.5, 49.7, 2.0], "yaw": 180.0, "source": "SS12D00 slide switch data sheet (body 8.6 x 4.4 x 4.5 mm, lever 1.5 mm, 3 mm travel); with its 0.3 mm keep-out clearance (Mold & Magic parts library)"},
+    {"name": "holder_2x18650", "shape": "box", "size": [78.0, 42.0, 21.0], "at": [13.1, 31.2, 2.0], "yaw": 0.0, "source": "no single maker: the common size of side-by-side 2 x 18650 holders sold for maker projects; with its 0.5 mm keep-out clearance (Mold & Magic parts library)"},
+    {"name": "wires_between_rows", "shape": "box", "size": [87.2, 6.0, 6.0], "at": [8.5, 7.2, 2.0], "source": "the wire path between the parts, 6 mm wide and 6 mm high (Mold & Magic)"},
+    {"name": "wires_axle_1", "shape": "box", "size": [17.0, 50.4, 6.0], "at": [-43.6, 0.0, 2.0], "source": "the wire path between the parts, 6 mm wide and 6 mm high (Mold & Magic)"}
+  ],
+  "parts": [
+    {
+      "name": "base",
+      "features": [
+        {"block": "shell", "size": [108.2, 108.4, 23.0], "wall": 2.0, "at": [0.0, 0.0, 0.0]},
+        {"block": "standoff", "outer": 7.0, "hole": 2.2, "height": 23.0, "at": [-55.6, -55.7, 0.0]},
+        {"block": "standoff", "outer": 7.0, "hole": 2.2, "height": 23.0, "at": [-55.6, 55.7, 0.0]},
+        {"block": "standoff", "outer": 7.0, "hole": 2.2, "height": 23.0, "at": [55.6, -55.7, 0.0]},
+        {"block": "standoff", "outer": 7.0, "hole": 2.2, "height": 23.0, "at": [55.6, 55.7, 0.0]},
+        {"block": "box", "size": [2.0, 21.0, 6.0], "at": [-51.1, -37.7, 2.0]},
+        {"block": "box", "size": [2.0, 21.0, 6.0], "at": [-36.1, -37.7, 2.0]},
+        {"block": "box", "size": [2.0, 21.0, 6.0], "at": [-51.1, 37.7, 2.0]},
+        {"block": "box", "size": [2.0, 21.0, 6.0], "at": [-36.1, 37.7, 2.0]},
+        {"block": "hole", "diameter": 3.4, "depth": 3.0, "at": [-43.6, -54.7, 7.0], "axis": "y"},
+        {"block": "hole", "diameter": 2.0, "depth": 3.0, "at": [-48.1, -54.7, 7.0], "axis": "y"},
+        {"block": "hole", "diameter": 2.0, "depth": 3.0, "at": [-39.1, -54.7, 7.0], "axis": "y"},
+        {"block": "hole", "diameter": 3.4, "depth": 3.0, "at": [-43.6, 51.7, 7.0], "axis": "y"},
+        {"block": "hole", "diameter": 2.0, "depth": 3.0, "at": [-48.1, 51.7, 7.0], "axis": "y"},
+        {"block": "hole", "diameter": 2.0, "depth": 3.0, "at": [-39.1, 51.7, 7.0], "axis": "y"},
+        {"block": "cutout", "size": [9.6, 4.01, 12.0], "at": [-20.15, -53.195, 12.0]},
+        {"block": "cutout", "size": [6.0, 3.31, 21.5], "at": [-30.5, 53.545, 2.5]},
+        {"block": "hole", "diameter": 3.0, "depth": 3.0, "at": [-32.1, -54.7, 9.9], "axis": "y"}
+      ]
+    },
+    {
+      "name": "lid",
+      "features": [
+        {"block": "box", "size": [108.2, 108.4, 2.0], "at": [0.0, 0.0, 23.0]},
+        {"block": "cylinder", "diameter": 7.0, "height": 2.0, "at": [-55.6, -55.7, 23.0]},
+        {"block": "cylinder", "diameter": 7.0, "height": 2.0, "at": [-55.6, 55.7, 23.0]},
+        {"block": "cylinder", "diameter": 7.0, "height": 2.0, "at": [55.6, -55.7, 23.0]},
+        {"block": "cylinder", "diameter": 7.0, "height": 2.0, "at": [55.6, 55.7, 23.0]},
+        {"block": "hole", "diameter": 2.9, "depth": 2.0, "at": [-55.6, -55.7, 23.0]},
+        {"block": "hole", "diameter": 2.9, "depth": 2.0, "at": [-55.6, 55.7, 23.0]},
+        {"block": "hole", "diameter": 2.9, "depth": 2.0, "at": [55.6, -55.7, 23.0]},
+        {"block": "hole", "diameter": 2.9, "depth": 2.0, "at": [55.6, 55.7, 23.0]},
+        {"block": "cutout", "size": [3.0, 14.0, 1.6], "at": [-7.5, 16.0, 24.4]},
+        {"block": "cutout", "size": [3.0, 9.0, 1.6], "at": [-10.5, 16.0, 24.4]},
+        {"block": "cutout", "size": [3.0, 4.0, 1.6], "at": [-13.5, 16.0, 24.4]},
+        {"block": "cutout", "size": [3.0, 14.0, 1.6], "at": [-7.5, -16.0, 24.4]},
+        {"block": "cutout", "size": [3.0, 9.0, 1.6], "at": [-10.5, -16.0, 24.4]},
+        {"block": "cutout", "size": [3.0, 4.0, 1.6], "at": [-13.5, -16.0, 24.4]},
+        {"block": "cutout", "size": [3.0, 8.0, 1.6], "at": [2.5, 0.0, 24.4]},
+        {"block": "cutout", "size": [3.0, 4.0, 1.6], "at": [-0.5, 0.0, 24.4]},
+        {"block": "cutout", "size": [4.0, 44.0, 1.6], "at": [15.0, 0.0, 24.4]},
+        {"block": "cutout", "size": [4.0, 6.0, 1.6], "at": [19.0, 15.0, 24.4]},
+        {"block": "cutout", "size": [4.0, 6.0, 1.6], "at": [19.0, 0.0, 24.4]},
+        {"block": "cutout", "size": [4.0, 6.0, 1.6], "at": [19.0, -15.0, 24.4]},
+        {"block": "cutout", "size": [4.0, 6.0, 1.6], "at": [11.0, 7.5, 24.4]},
+        {"block": "cutout", "size": [4.0, 6.0, 1.6], "at": [11.0, -7.5, 24.4]},
+        {"block": "cylinder", "diameter": 8.0, "height": 6.0, "at": [-30.0, 0.0, 25.0]}
+      ]
+    }
+  ],
+  "joins": [{"parts": ["base", "lid"], "by": "screws", "screws": 4}]
+}

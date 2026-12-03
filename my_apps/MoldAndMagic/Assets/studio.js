@@ -1806,6 +1806,29 @@ async function loadChat() {
   }
 }
 
+/** Build the current page again (used once by studio-parts.js after it adds its hooks). */
+export function remount() {
+  if (!ui.content) return;
+  disposeObject();
+  listCtx = null;
+  applyRoute();
+}
+
+async function loadParts() {
+  let module = null;
+  try {
+    module = await import('/assets/studio-parts.js');
+  } catch (error) {
+    console.info('Parts inside is not loaded (studio-parts.js is missing or failed).');
+    return;
+  }
+  try {
+    if (module && typeof module.init === 'function') module.init({ ...context(), remount });
+  } catch (error) {
+    console.error('Parts inside could not start', error);
+  }
+}
+
 export function start() {
   shared.token = metaContent('studio-token');
   shared.instance = metaContent('studio-instance');
@@ -1849,6 +1872,7 @@ export function start() {
   applyRoute();
   pollNow();
   loadChat();
+  loadParts();
 }
 
 if (typeof document !== 'undefined' && typeof document.getElementById === 'function') {

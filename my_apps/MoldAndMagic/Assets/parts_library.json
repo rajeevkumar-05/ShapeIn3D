@@ -1,0 +1,286 @@
+{
+  "format": 1,
+  "about": "Common maker parts with their sizes in mm. Frame of each part: x along its length, y across, z up; the origin is the min corner of its outer box. A port's 'at' is the centre of the opening on that face: [y, z] on the -x/+x faces, [x, z] on the -y/+y faces, [x, y] on top/bottom. Sizes come from the source named; 'measure' says which numbers vary between makers and should be checked with calipers.",
+  "parts": [
+    {
+      "id": "rpi4b",
+      "name": "Raspberry Pi 4 Model B",
+      "aliases": ["raspberry pi 4", "raspberry pi 4b", "pi 4", "pi 4b", "pi4", "rpi4", "rpi 4"],
+      "kind": "board",
+      "box": [87.5, 56.0, 17.5],
+      "solids": [
+        {"name": "board", "size": [85.0, 56.0, 1.5], "at": [0, 0, 0]},
+        {"name": "usb_ethernet", "size": [21.5, 53.0, 16.0], "at": [66.0, 1.5, 1.5]},
+        {"name": "top_parts", "size": [66.0, 56.0, 8.5], "at": [0, 0, 1.5]}
+      ],
+      "holes": {"diameter": 2.7, "at": [[3.5, 3.5], [61.5, 3.5], [3.5, 52.5], [61.5, 52.5]]},
+      "ports": [
+        {"name": "USB-C power", "side": "-y", "at": [11.2, 3.1], "size": [9.0, 3.3]},
+        {"name": "micro HDMI 0", "side": "-y", "at": [26.0, 3.1], "size": [7.0, 3.2]},
+        {"name": "micro HDMI 1", "side": "-y", "at": [39.5, 3.1], "size": [7.0, 3.2]},
+        {"name": "audio", "side": "-y", "at": [54.0, 4.5], "size": [6.0, 6.0]},
+        {"name": "USB 2.0", "side": "+x", "at": [9.0, 9.5], "size": [13.5, 16.0]},
+        {"name": "USB 3.0", "side": "+x", "at": [27.0, 9.5], "size": [13.5, 16.0]},
+        {"name": "Ethernet", "side": "+x", "at": [45.75, 8.25], "size": [16.0, 13.5]},
+        {"name": "microSD", "side": "-x", "at": [28.0, -0.5], "size": [12.0, 2.0]}
+      ],
+      "clearance": 1.0,
+      "wire_exit": "+y",
+      "warm": true,
+      "mount": "posts",
+      "source": "Raspberry Pi 4 Model B mechanical drawing, https://datasheets.raspberrypi.com/rpi4/raspberry-pi-4-mechanical-drawing.pdf",
+      "measure": "the height of the USB and Ethernet stack above the board"
+    },
+    {
+      "id": "rpizero2w",
+      "name": "Raspberry Pi Zero 2 W",
+      "aliases": ["pi zero 2 w", "pi zero 2", "zero 2 w", "pi zero", "rpi zero 2 w"],
+      "kind": "board",
+      "box": [65.0, 30.0, 5.0],
+      "holes": {"diameter": 2.75, "at": [[3.5, 3.5], [61.5, 3.5], [3.5, 26.5], [61.5, 26.5]]},
+      "ports": [
+        {"name": "mini HDMI", "side": "-y", "at": [12.4, 2.6], "size": [11.2, 3.4]},
+        {"name": "micro USB data", "side": "-y", "at": [41.4, 2.3], "size": [7.6, 2.8]},
+        {"name": "micro USB power", "side": "-y", "at": [54.0, 2.3], "size": [7.6, 2.8]},
+        {"name": "microSD", "side": "-x", "at": [16.9, 2.0], "size": [12.0, 2.0]}
+      ],
+      "clearance": 1.0,
+      "wire_exit": "+y",
+      "warm": true,
+      "mount": "posts",
+      "source": "Raspberry Pi Zero 2 W mechanical drawing, https://datasheets.raspberrypi.com/rpizero2/raspberry-pi-zero-2-w-mechanical-drawing.pdf",
+      "measure": "the connector heights"
+    },
+    {
+      "id": "arduino_uno",
+      "name": "Arduino Uno R3",
+      "aliases": ["arduino uno", "uno", "uno r3", "arduino"],
+      "kind": "board",
+      "box": [75.0, 53.4, 13.0],
+      "solids": [
+        {"name": "board", "size": [68.6, 53.4, 1.6], "at": [6.4, 0, 0]},
+        {"name": "usb_b", "size": [16.4, 12.0, 11.4], "at": [0, 31.8, 1.6]},
+        {"name": "dc_jack", "size": [14.6, 9.0, 11.4], "at": [4.2, 3.3, 1.6]},
+        {"name": "headers", "size": [68.6, 53.4, 10.0], "at": [6.4, 0, 1.6]}
+      ],
+      "holes": {"diameter": 3.2, "at": [[20.37, 2.54], [21.64, 50.8], [72.44, 7.62], [72.44, 35.56]]},
+      "ports": [
+        {"name": "USB-B", "side": "-x", "at": [37.8, 7.3], "size": [12.0, 11.0]},
+        {"name": "DC jack", "side": "-x", "at": [7.8, 7.3], "size": [9.0, 11.0]}
+      ],
+      "clearance": 1.0,
+      "wire_exit": "+y",
+      "warm": false,
+      "mount": "posts",
+      "source": "Arduino Uno Rev3 board drawing (hole positions in mils from the lower-left corner), https://docs.arduino.cc/hardware/uno-rev3/",
+      "measure": "how far the USB-B jack sticks out past the board edge (here 6.4 mm)"
+    },
+    {
+      "id": "arduino_nano",
+      "name": "Arduino Nano",
+      "aliases": ["nano", "arduino nano", "nano v3"],
+      "kind": "board",
+      "box": [45.0, 18.0, 7.0],
+      "holes": {"diameter": 1.78, "at": [[0.91, 1.38], [44.09, 1.38], [0.91, 16.62], [44.09, 16.62]]},
+      "ports": [
+        {"name": "mini USB", "side": "-x", "at": [9.0, 3.6], "size": [7.7, 4.0]}
+      ],
+      "clearance": 1.0,
+      "wire_exit": "+x",
+      "warm": false,
+      "mount": "posts",
+      "source": "Arduino Nano product page (45 x 18 mm) and board drawing (holes on a 43.18 x 15.24 mm grid), https://docs.arduino.cc/hardware/nano/",
+      "measure": "the height: this assumes pin headers pointing up or none"
+    },
+    {
+      "id": "esp32_devkitc",
+      "name": "ESP32 DevKitC V4",
+      "aliases": ["esp32", "esp32 devkit", "esp32 devkitc", "esp32 dev kit", "devkitc", "esp32 board"],
+      "kind": "board",
+      "box": [54.4, 27.9, 15.8],
+      "solids": [
+        {"name": "board", "size": [54.4, 27.9, 4.8], "at": [0, 0, 11.0]},
+        {"name": "pins_a", "size": [48.3, 2.5, 11.0], "at": [3.05, 0.0, 0]},
+        {"name": "pins_b", "size": [48.3, 2.5, 11.0], "at": [3.05, 25.4, 0]}
+      ],
+      "holes": null,
+      "ports": [
+        {"name": "micro USB", "side": "-x", "at": [13.95, 12.4], "size": [7.6, 2.8]}
+      ],
+      "clearance": 1.0,
+      "wire_exit": "+x",
+      "warm": true,
+      "mount": "floor",
+      "source": "Espressif ESP32-DevKitC V4 user guide and board dimensions, https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32/esp32-devkitc/user_guide.html",
+      "measure": "the header pin length below the board (here 8.5 mm pins on a 2.5 mm strip)"
+    },
+    {
+      "id": "cell_18650",
+      "name": "18650 Li-ion cell",
+      "aliases": ["18650", "18650 cell", "18650 battery", "li-ion cell"],
+      "kind": "battery",
+      "box": [65.3, 18.6, 18.6],
+      "holes": null,
+      "ports": [],
+      "clearance": 0.5,
+      "wire_exit": "-x",
+      "warm": false,
+      "mount": "floor",
+      "source": "IEC 61960 cell naming (18 mm x 65 mm) and Samsung INR18650-35E data sheet (max 18.55 x 65.25 mm)",
+      "measure": "protected cells are longer, up to 69 mm"
+    },
+    {
+      "id": "holder_2x18650",
+      "name": "2 x 18650 battery holder",
+      "aliases": ["2x18650 holder", "2 x 18650 holder", "2x18650", "two 18650 holder", "18650 holder", "dual 18650 holder", "battery holder"],
+      "kind": "battery",
+      "box": [77.0, 41.0, 20.5],
+      "holes": null,
+      "ports": [],
+      "clearance": 0.5,
+      "wire_exit": "+x",
+      "warm": false,
+      "mount": "floor",
+      "source": "no single maker: the common size of side-by-side 2 x 18650 holders sold for maker projects",
+      "measure": "every size: holders differ between makers by a few mm"
+    },
+    {
+      "id": "lipo_1s_1000",
+      "name": "1S LiPo 1000 mAh (103450)",
+      "aliases": ["lipo", "1s lipo", "lipo 1000", "1000mah lipo", "1000 mah lipo", "103450"],
+      "kind": "battery",
+      "box": [50.0, 34.0, 10.5],
+      "holes": null,
+      "ports": [],
+      "clearance": 1.0,
+      "wire_exit": "-x",
+      "warm": false,
+      "mount": "floor",
+      "source": "IEC 61960 pouch cell naming: 103450 = 10 mm thick, 34 mm wide, 50 mm long (the 1000 mAh 1S size)",
+      "measure": "the protection board and leads add a few mm at the wire end"
+    },
+    {
+      "id": "n20_motor",
+      "name": "N20 micro gear motor",
+      "aliases": ["n20", "n20 motor", "n20 gear motor", "micro metal gearmotor", "n20 gearmotor"],
+      "kind": "motor",
+      "box": [26.0, 12.0, 10.0],
+      "holes": null,
+      "face_holes": {"diameter": 1.6, "offsets": [-4.5, 4.5]},
+      "ports": [],
+      "shaft": {"diameter": 3.0, "length": 10.0, "side": "+x", "at": [6.0, 5.0]},
+      "clearance": 0.5,
+      "wire_exit": "-x",
+      "warm": false,
+      "mount": "bracket",
+      "source": "Pololu micro metal gearmotor dimension drawing (12 x 10 mm body, 9 mm gearbox, 3 mm D shaft, two M1.6 holes 9 mm apart on the gearbox face), https://www.pololu.com/category/60/micro-metal-gearmotors",
+      "measure": "the shaft length (9 or 10 mm) and the motor length (gear ratio and back shaft change it)"
+    },
+    {
+      "id": "tt_motor",
+      "name": "TT gear motor",
+      "aliases": ["tt motor", "tt gear motor", "yellow gear motor", "dc gearbox motor", "tt"],
+      "kind": "motor",
+      "box": [70.0, 22.5, 18.8],
+      "holes": {"diameter": 3.2, "at": [[20.0, 11.25], [37.0, 11.25]]},
+      "ports": [],
+      "shaft": {"diameter": 5.4, "length": 8.8, "side": "top", "at": [11.25, 11.25]},
+      "clearance": 1.0,
+      "wire_exit": "+x",
+      "warm": false,
+      "mount": "posts",
+      "source": "Adafruit DC gearbox TT motor (product 3777) dimension drawing, https://www.adafruit.com/product/3777",
+      "measure": "the hole positions: TT motors differ between makers"
+    },
+    {
+      "id": "sg90",
+      "name": "SG90 micro servo",
+      "aliases": ["sg90", "micro servo", "servo", "9g servo", "towerpro sg90"],
+      "kind": "motor",
+      "box": [32.2, 12.2, 29.0],
+      "solids": [
+        {"name": "body", "size": [22.8, 12.2, 22.7], "at": [4.7, 0, 0]},
+        {"name": "tabs", "size": [32.2, 12.2, 2.5], "at": [0, 0, 15.9]},
+        {"name": "top", "size": [22.8, 12.2, 6.3], "at": [4.7, 0, 22.7]}
+      ],
+      "holes": {"diameter": 2.0, "z": 15.9, "at": [[2.2, 6.1], [30.0, 6.1]]},
+      "ports": [],
+      "shaft": {"diameter": 4.8, "length": 3.2, "side": "top", "at": [10.6, 6.1]},
+      "clearance": 0.5,
+      "wire_exit": "-x",
+      "warm": false,
+      "mount": "posts",
+      "source": "TowerPro SG90 data sheet (22.2 x 11.8 x 31 mm, tabs 32.2 mm with holes 27.8 mm apart), https://www.towerpro.com.tw/product/sg90-7/",
+      "measure": "the body width: clones run 22.2 to 23 mm"
+    },
+    {
+      "id": "lcd35_pi",
+      "name": "3.5-inch Pi LCD (480 x 320)",
+      "aliases": ["3.5 inch lcd", "3.5-inch lcd", "3.5 lcd", "3.5 inch pi lcd", "pi lcd", "3.5 inch screen", "3.5-inch pi lcd", "lcd"],
+      "kind": "display",
+      "box": [85.42, 55.6, 6.0],
+      "holes": {"diameter": 3.0, "at": [[3.5, 3.5], [61.5, 3.5], [3.5, 52.5], [61.5, 52.5]]},
+      "ports": [
+        {"name": "screen", "side": "top", "at": [42.71, 27.8], "size": [73.44, 48.96]}
+      ],
+      "clearance": 1.0,
+      "wire_exit": "bottom",
+      "warm": false,
+      "mount": "stack",
+      "stack_on": ["rpi4b", "rpizero2w"],
+      "source": "Waveshare 3.5inch RPi LCD (A) dimensions (85.42 x 55.60 mm, display area 73.44 x 48.96 mm), https://www.waveshare.com/wiki/3.5inch_RPi_LCD_(A)",
+      "measure": "the thickness of your screen module"
+    },
+    {
+      "id": "oled_096",
+      "name": "0.96-inch OLED (SSD1306, I2C)",
+      "aliases": ["0.96 oled", "0.96-inch oled", "oled", "ssd1306", "0.96 inch oled", "small oled"],
+      "kind": "display",
+      "box": [27.3, 27.8, 3.7],
+      "holes": {"diameter": 2.0, "at": [[2.0, 2.0], [25.3, 2.0], [2.0, 25.8], [25.3, 25.8]]},
+      "ports": [
+        {"name": "screen", "side": "top", "at": [13.65, 14.9], "size": [21.74, 10.86]}
+      ],
+      "clearance": 1.0,
+      "wire_exit": "+y",
+      "warm": false,
+      "mount": "top",
+      "source": "no single maker: the common 0.96-inch SSD1306 module (27.3 x 27.8 mm board, 21.74 x 10.86 mm display area)",
+      "measure": "the hole positions: modules differ between makers"
+    },
+    {
+      "id": "slide_switch",
+      "name": "Slide switch (SS12D00)",
+      "aliases": ["slide switch", "switch", "power switch", "ss12d00", "on off switch"],
+      "kind": "switch",
+      "box": [8.6, 4.4, 4.5],
+      "holes": null,
+      "ports": [
+        {"name": "lever", "side": "-y", "at": [4.3, 2.25], "size": [4.0, 1.5]}
+      ],
+      "clearance": 0.3,
+      "wire_exit": "+y",
+      "warm": false,
+      "mount": "wall",
+      "source": "SS12D00 slide switch data sheet (body 8.6 x 4.4 x 4.5 mm, lever 1.5 mm, 3 mm travel)",
+      "measure": "the lever length"
+    },
+    {
+      "id": "usbc_charger",
+      "name": "USB-C charge board (TP4056)",
+      "aliases": ["usb-c charge board", "usb c charger", "tp4056", "charge board", "charger board", "usb-c charger", "charging board"],
+      "kind": "board",
+      "box": [28.0, 17.0, 4.6],
+      "holes": null,
+      "ports": [
+        {"name": "USB-C", "side": "-x", "at": [8.5, 2.6], "size": [9.0, 3.3]}
+      ],
+      "clearance": 1.0,
+      "wire_exit": "+x",
+      "warm": true,
+      "mount": "floor",
+      "source": "no single maker: the common TP4056 USB-C charger module (28 x 17 mm)",
+      "measure": "every size: these modules differ between makers"
+    }
+  ]
+}

@@ -9,6 +9,7 @@ import ntpath
 import os
 import sys
 import tempfile
+import threading
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -37,6 +38,22 @@ from studio_kiro_cli import (
     find_kiro_cli,
     install_command,
 )
+
+
+class _FakeClock:
+    """A monotonic clock for the bridge that moves only when ``advance`` is called (read from several threads)."""
+
+    def __init__(self, start: float = 1000.0) -> None:
+        self._now = start
+        self._lock = threading.Lock()
+
+    def __call__(self) -> float:
+        with self._lock:
+            return self._now
+
+    def advance(self, seconds: float) -> None:
+        with self._lock:
+            self._now += seconds
 
 LOCAL = "C:\\Users\\someone\\AppData\\Local"
 LOCAL_EXE = ntpath.join(LOCAL, "Kiro-Cli", "kiro-cli.exe")
@@ -327,18 +344,26 @@ def test_the_process_ending_after_ready_is_failed_exited(
 def test_the_start_line_adds_the_wait_hint_after_the_slow_time(
     tmp_path: Path, fake_process: Callable[..., FakeProcess], make_bridge: Callable[..., Any]
 ) -> None:
+    # The bridge reads a fake clock that only moves when the test moves it, so the first state is read before the
+    # slow time on any PC, however busy, and the hint comes only after it.
+    clock = _FakeClock()
     proc = fake_process(None)
     bridge = make_bridge(
         paths_for(tmp_path / "repo"),
         start_process=proc.start_function(),
         find_cli=found_cli,
         deadlines=fast_deadlines(slow_hint_s=0.15, start_s=5),
+        clock=clock,
     )
     bridge.start()
     state = bridge.state()
     assert state.phase == studio_chat.STARTING and state.spinner
     assert state.line == "Starting Kiro chat…"
+    clock.advance(0.1)
+    assert bridge.state().line == "Starting Kiro chat…"  # before the slow time: no hint yet
+    clock.advance(0.1)
     assert bridge.wait_for(lambda s: s.line.endswith("This can take up to 2 minutes."), 5)
+    assert bridge.state().phase == studio_chat.STARTING
     assert bridge.new_chat() is False  # nothing to restart while starting
 
 

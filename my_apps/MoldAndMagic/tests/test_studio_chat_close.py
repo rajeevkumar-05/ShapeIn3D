@@ -13,6 +13,9 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 FIVE = {"initialize", "session/new", "session/set_config_option", "session/prompt", "session/cancel"}
+#: How far below a wait a measured time may come out. Windows advances ``time.monotonic`` in ticks of about 15.6 ms,
+#: so a real 0.5 s wait can be measured as 0.4948 s; 0.05 s is three ticks, far less than the wait itself.
+CLOCK_TOLERANCE_S = 0.05
 
 
 @settings(max_examples=15, deadline=None)
@@ -69,7 +72,7 @@ def test_ignore_eof_is_stopped_after_the_shortened_wait_and_its_grandchild_is_go
     begun = time.monotonic()
     bridge.stop()
     elapsed = time.monotonic() - begun
-    assert 0.5 <= elapsed < 8
+    assert 0.5 - CLOCK_TOLERANCE_S <= elapsed < 8  # the shortened wait was waited (within the clock's tick)
     assert proc.poll() is not None and proc.poll() != 0
     assert wait_until(lambda: not pid_alive(child), 5), "the grandchild still runs"
 

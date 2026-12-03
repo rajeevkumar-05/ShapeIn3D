@@ -39,6 +39,7 @@ from studio_files import (
     read_design_bytes,
 )
 from studio_history import HistoryKeeper, Version
+from studio_parts_routes import PartsRoutes, blocked_reason, merge_marks, pack_parts_inside
 from studio_paths import StudioPaths, is_pack_name, pack_dir
 from studio_report import WORDING, ParsedReport, Unreadable, parse_report, short_reason
 from studio_runner import CheckAlreadyRunning, CheckEnd, CheckRunner, run_captured
@@ -203,6 +204,9 @@ class StudioApp:
         self._reopened = False
         self._engine: tuple[str, str] = ("checking", "Checking the design engine…")
         self._engine_thread: threading.Thread | None = None
+        #: Build around my parts: the parts library (read now; a bad file turns the feature off, never Mold & Magic).
+        self.parts = PartsRoutes(self.saved_printer)
+        self._routes["parts"] = self.parts
 
     # -- Start, hooks and stop ----------------------------------------------------------------------------------------
 
@@ -623,6 +627,9 @@ class StudioApp:
             }
             for m in status.checks
         ]
+        parts_inside = self._parts_inside(folder)
+        marks = merge_marks(marks, parts_inside)
+        blocked = blocked_reason(parts_inside)
         body: dict[str, Any] = {
             "pack": pack,
             "title": snap.title,
@@ -658,8 +665,25 @@ class StudioApp:
             "history": self._history_list(pack),
             "historyNote": self.history.note(pack),
             "nextStep": next_step(self._situation("object", status, old=old)),
+            "partsInside": parts_inside,
         }
+        if blocked is not None:
+            body["gate"] = {"holds": False, "why": blocked}
+            if body["status"]["kind"] == "pass":
+                body["status"] = {**body["status"], "kind": "fail", "line": blocked}
         return ApiResponse(200, body)
+
+    def _parts_inside(self, folder: Path) -> dict[str, Any] | None:
+        """The pack's "Parts inside" summary when it was made from a parts list (``parts_inside.json``)."""
+        try:
+            return pack_parts_inside(folder, self.parts.library, self.saved_printer())
+        except Exception as error:  # noqa: BLE001 - a broken parts list must not break the pack view
+            get_logger().warning("parts_inside_failed %s", error.__class__.__name__)
+            return {"problem": "The parts list could not be read.", "rows": [], "findings": [], "notes": [], "ok": False}
+
+    def _parts_block(self, folder: Path) -> ApiResponse | None:
+        why = blocked_reason(self._parts_inside(folder))
+        return _error(409, "not_ready", why) if why else None
 
     def _history_list(self, pack: str) -> list[dict[str, Any]]:
         listed: list[dict[str, Any]] = []
@@ -777,6 +801,9 @@ class StudioApp:
         gate = print_gate(facts)
         if not gate.holds:
             return _error(409, "not_ready", gate.why or MSG_NOT_READY)
+        refused = self._parts_block(folder)
+        if refused is not None:
+            return refused
         try:
             data = (folder / "part.stl").read_bytes()
         except OSError:
@@ -823,6 +850,9 @@ class StudioApp:
         gate = print_gate(facts)
         if not gate.holds:
             return _error(409, "not_ready", gate.why or MSG_NOT_READY)
+        refused = self._parts_block(folder)
+        if refused is not None:
+            return refused
         newest = self.history.newest(pack)
         if sha != wanted or newest is None or newest.sha256 != sha:
             return _error(409, "design_changed", MSG_CHANGED)
@@ -847,6 +877,9 @@ class StudioApp:
         gate = print_gate(facts)
         if not gate.holds:
             return _error(409, "not_ready", gate.why or MSG_NOT_READY)
+        refused = self._parts_block(folder)
+        if refused is not None:
+            return refused
         slicer = next((s for s in self._slicers() if s.id == chosen), None)
         if slicer is None:
             return _error(404, "no_such_slicer", MSG_NO_SLICER)

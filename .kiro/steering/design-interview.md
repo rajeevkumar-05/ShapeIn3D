@@ -32,3 +32,13 @@ Use this whenever someone wants an object made. Follow `geometry-rules.md` for s
 ## After checkpoint 1
 
 Only after checkpoint 1 is agreed, write the design and let the design-check loop run.
+
+## Build around my parts (Mold & Magic)
+
+Use this when the person lists parts they own (from Mold & Magic's "Parts inside" step, or in words such as "a Pi 4B with a 3.5-inch LCD on top").
+
+1. Map each part to `my_apps/MoldAndMagic/Assets/parts_library.json` (id, name or alias) with its count. For a part that is not there, say so and offer to add its sizes by hand: outer box, mounting holes, ports (side, position, size), keep-out clearance, wire exit side, and the source (the person's measurement). Never invent a size.
+2. Ask for the body: Box, Cylinder, Sphere, or let Kiro choose (Box or Cylinder, the smaller). Wall thickness and fit clearance come from the printer (`my_printer.json`).
+3. Checkpoint 1: say what each body gives. Box and Cylinder: base and flat lid with 4 screws, screw posts at the mounting holes, an opening for every port, vents beside warm parts, a wire path, motor shafts through the side walls. Sphere: only the shell (two hollow bands and two solid caps, printed flat face down, joined with 3 locating pins); the parts are not placed inside it, and it fails "Room for the real item" when their combined box does not fit the hollow.
+4. Write `packs/OB<n>_<name>/parts_inside.json`, then run `python my_apps/MoldAndMagic/studio_body.py make packs/OB<n>_<name>` (writes `design.json`) and `python -m shapein3d.parts check packs/OB<n>_<name>`. Fix by changing the parts list or the body, never by weakening a check. `studio_body.py check` runs the app's own checks by dimensions (room for every part, port and shaft; screws, pins and holes).
+5. Say plainly: it designs printable parts that fit the components; it does not simulate motion, balance or motor torque. Each part prints as its own job.

@@ -32,6 +32,11 @@ from studio_server import probe_identity, repository_id
 
 STUDIO_DIR = Path(__file__).resolve().parents[1]
 REPO_ROOT = STUDIO_DIR.parents[1]
+#: How long ``--background`` may take to start a server and see it answer. A busy or slow PC needs well over 10 s
+#: for a cold Python start plus the SDK import; a server that never starts still fails this.
+BACKGROUND_START_LIMIT_S = 30
+#: How long the Studio_State may still hold "server" after ``--stop`` has printed its line.
+STATE_CLEARED_WAIT_S = 5.0
 
 BROWSER_STAND_IN = '''"""Stand-in browser: records the address it is given."""
 import sys
@@ -234,7 +239,7 @@ def test_background_starts_one_server_reuses_it_and_stops_it(layout: Layout) -> 
     first = layout.first_port
     began = time.monotonic()
     started = layout.run("--background", "--port", str(first))
-    assert time.monotonic() - began < 10
+    assert time.monotonic() - began < BACKGROUND_START_LIMIT_S
     assert started.returncode == 0, started.stdout + started.stderr
     assert started.stdout.strip() == f"Mold & Magic is running at http://127.0.0.1:{first}/"
     assert layout.wait_opened(1) == [f"http://127.0.0.1:{first}/"]
@@ -264,6 +269,10 @@ def test_background_starts_one_server_reuses_it_and_stops_it(layout: Layout) -> 
     assert stopped.returncode == 0
     assert stopped.stdout.strip() == "Mold & Magic has stopped."
     assert layout.port_is_free(first)
+    # The server clears its entry as it shuts down, which can land a moment after the port is free.
+    deadline = time.monotonic() + STATE_CLEARED_WAIT_S
+    while "server" in layout.state() and time.monotonic() < deadline:
+        time.sleep(0.05)
     assert "server" not in layout.state()
 
     none = layout.run("--stop", "--port", str(first))

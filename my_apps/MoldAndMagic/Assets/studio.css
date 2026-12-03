@@ -797,3 +797,10 @@ button.primary, .button.primary { font-weight: 700; }
     border: 0;
   }
 }
+
+/* Build around my parts: the Parts inside step and summary */
+.parts-step { margin: 1rem 0; padding: 0.75rem 1rem; border: 1px solid var(--border, #8884); border-radius: 8px; }
+.parts-step textarea { width: 100%; box-sizing: border-box; }
+.parts-chosen, .parts-rows { margin: 0.5rem 0; padding-left: 1.2rem; }
+.parts-rows .no-fit { font-weight: bold; }
+.parts-limits { opacity: 0.85; }
