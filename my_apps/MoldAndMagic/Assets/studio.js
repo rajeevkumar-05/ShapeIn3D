@@ -1004,7 +1004,8 @@ function readyButtons(ctx, view, plan) {
   if (plan.approved) row.append(el('p', { class: 'small', text: 'Approved: this version is ready to print.' }));
   else row.append(button('Approve', () => approve(ctx, view), { class: 'primary', disabled: ctx.busy.approve }));
   nodes.push(row);
-  const slicerRow = el('div', { class: 'row' });
+  // A ghost peeks over the Download STL button; the row keeps room above for it.
+  const slicerRow = el('div', { class: 'row peek-row' });
   if (!plan.slicers.length) {
     slicerRow.append(el('p', { text: 'No slicer found on this computer. ' }));
     if (plan.link) slicerRow.append(el('a', { href: plan.link, rel: 'noopener noreferrer', target: '_blank', text: 'Get a free slicer' }));
@@ -1021,7 +1022,7 @@ function readyButtons(ctx, view, plan) {
     const chosen = plan.slicers.find((s) => s.id === ctx.slicerChoice) || plan.slicers[0];
     slicerRow.append(button(`Open in ${chosen.name}`, () => openInSlicer(ctx, chosen.id), { class: 'primary', disabled: ctx.busy.open }));
   }
-  slicerRow.append(button('Download STL', () => downloadStl(ctx), { disabled: ctx.busy.download }));
+  slicerRow.append(button('Download STL', () => downloadStl(ctx), { class: 'peek-btn', disabled: ctx.busy.download }));
   nodes.push(slicerRow);
   return nodes;
 }
@@ -1758,7 +1759,7 @@ function buildThemeControls(container) {
   // The welcome checklist button: opens the checklist (and scrolls to it), a second click closes it.
   const welcome = el('button', {
     type: 'button',
-    class: 'welcome-toggle',
+    class: 'welcome-toggle plank',
     text: WELCOME_LABEL,
     attrs: { 'aria-controls': 'welcome-slot', 'aria-expanded': 'false' },
   });
@@ -1767,7 +1768,7 @@ function buildThemeControls(container) {
   refreshWelcomeToggle(shared.overview ? shared.overview.welcome : null);
   // One sun/moon button: it switches between Light and Dark (System when that is what the computer shows).
   ui.themeIcon = el('span', { class: 'icon icon-moon', attrs: { 'aria-hidden': 'true' } });
-  const toggle = el('button', { type: 'button', class: 'theme-toggle' }, ui.themeIcon);
+  const toggle = el('button', { type: 'button', class: 'theme-toggle plank' }, ui.themeIcon);
   toggle.addEventListener('click', () => {
     const theme = toggledTheme(shared.settings.theme, computerPrefersDark());
     shared.settings = { ...shared.settings, theme };
@@ -1829,7 +1830,8 @@ export function start() {
   ui.logo = document.getElementById('studio-logo');
   const bats = header.querySelector('.bat-sky');
   if (bats) bats.addEventListener('animationend', removeBats, { once: true }); // they fly across once, then go
-  ui.headerActions = el('div', { class: 'header-actions' });
+  // The signpost menu: its planks are the header buttons (studio.css draws the post, the beam and the ghost).
+  ui.headerActions = el('div', { class: 'header-actions signpost', attrs: { role: 'group', 'aria-label': 'Menu' } });
   header.insertBefore(ui.headerActions, notice);
 
   ui.banner = el('p', { class: 'banner', attrs: { role: 'alert' } });

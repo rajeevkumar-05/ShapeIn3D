@@ -25,8 +25,13 @@
   --axis-y: #1d7a33;
   --axis-z: #1f55c9;
   --on-axis: #ffffff;
-  --ghost-opacity: 0.75;
-  --pumpkins: url("/assets/pumpkins-day.svg");
+  --plank-bg: #f3dcb4;
+  --plank-grain: #ead0a2;
+  --plank-edge: #8a5a2b;
+  --plank-text: #7a3000;
+  --on-plank: #fff8ec;
+  --plank-glow: rgba(232, 118, 28, 0.35);
+  --pumpkin-glow: rgba(255, 150, 40, 0.35);
   color-scheme: light;
 }
 
@@ -53,8 +58,13 @@
     --axis-y: #5fd47a;
     --axis-z: #6f9dff;
     --on-axis: #0d1428;
-    --ghost-opacity: 0.45;
-    --pumpkins: url("/assets/pumpkins-night.svg");
+    --plank-bg: #3b2a1c;
+    --plank-grain: #46321f;
+    --plank-edge: #a06a35;
+    --plank-text: #ffb066;
+    --on-plank: #fff8ec;
+    --plank-glow: rgba(255, 149, 51, 0.55);
+    --pumpkin-glow: rgba(255, 160, 50, 0.7);
     color-scheme: dark;
   }
 }
@@ -81,8 +91,13 @@
   --axis-y: #5fd47a;
   --axis-z: #6f9dff;
   --on-axis: #0d1428;
-  --ghost-opacity: 0.45;
-  --pumpkins: url("/assets/pumpkins-night.svg");
+  --plank-bg: #3b2a1c;
+  --plank-grain: #46321f;
+  --plank-edge: #a06a35;
+  --plank-text: #ffb066;
+  --on-plank: #fff8ec;
+  --plank-glow: rgba(255, 149, 51, 0.55);
+  --pumpkin-glow: rgba(255, 160, 50, 0.7);
   color-scheme: dark;
 }
 
@@ -115,13 +130,17 @@ small, .small { font-size: 0.875rem; color: var(--muted); }
 /* Buttons and controls: at least 44 px high, words on them, native elements. */
 button, select, input, textarea { font: inherit; color: inherit; max-width: 100%; }
 
+/* Page buttons are small wooden planks (light wood in Light, dark wood in Dark); the primary ones stay pumpkin
+   orange. The grain is drawn by a gradient, and the text pairs with both wood colours at 4.5:1 or more. */
 button, .button {
   min-height: 44px;
   padding: 0.5rem 1rem;
-  border: 1px solid var(--accent);
-  border-radius: 6px;
-  background: var(--bg);
-  color: var(--accent);
+  border: 1px solid var(--plank-edge);
+  border-radius: 3px 10px 4px 9px;
+  background-color: var(--plank-bg);
+  background-image: repeating-linear-gradient(176deg, transparent 0 7px, var(--plank-grain) 7px 9px);
+  box-shadow: 0 2px 0 var(--plank-edge), 0 0 10px -4px var(--plank-glow);
+  color: var(--plank-text);
   cursor: pointer;
   text-decoration: none;
   display: inline-flex;
@@ -132,6 +151,8 @@ button, .button {
 
 button.primary, .button.primary {
   background: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 0 10px -3px var(--glow);
   color: var(--on-accent);
 }
 
@@ -167,7 +188,113 @@ textarea { width: 100%; min-height: 6rem; resize: vertical; }
 #studio-name { margin: 0; flex: 0 0 auto; }
 #next-step { margin: 0; flex: 1 1 16rem; font-weight: 600; min-width: 0; }
 
-.header-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+/* The signpost menu: a wooden post with one arrow-shaped plank per menu item, nailed to a beam. Every plank is a
+   real button; the post, the beam and the peeking ghost are drawings that take no clicks. The plank's wood is
+   plank.svg as a border image, so the arrow tip keeps its shape whatever the width. */
+.header-actions.signpost {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  position: relative;
+  isolation: isolate;
+  padding: 24px 0 10px 20px; /* room for the ghost above, the post's foot below and the post on the left */
+  background: linear-gradient(#6b4423, #6b4423) 0 calc(24px + 19px) / 100% 6px no-repeat;
+}
+.signpost::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  top: 12px;
+  bottom: 0;
+  width: 16px;
+  border-style: solid;
+  border-width: 12px 0 10px;
+  border-image: url("/assets/post.svg") 12 0 10 fill / 12px 0 10px stretch;
+}
+button.plank {
+  min-height: 44px;
+  padding: 0.25rem 0.5rem 0.25rem 0.25rem;
+  border-style: solid;
+  border-width: 8px 22px 8px 8px;
+  border-radius: 0;
+  border-image: url("/assets/plank.svg") 8 22 8 8 fill / 8px 22px 8px 8px stretch;
+  background: none;
+  box-shadow: none;
+  color: var(--on-plank);
+  font-weight: 700;
+  text-shadow: 0 1px 0 #3a2410;
+  filter: drop-shadow(0 0 6px var(--plank-glow));
+  transition: filter 0.2s ease;
+}
+button.plank:hover, button.plank:focus-visible { filter: drop-shadow(0 0 10px var(--pumpkin)); }
+button.plank:active { translate: 0 1px; }
+.theme-toggle.plank { min-width: 64px; }
+.theme-toggle .icon { width: 1.4em; height: 1.4em; }
+.welcome-toggle.plank[aria-expanded="true"] {
+  text-decoration: underline 2px;
+  text-underline-offset: 4px;
+  filter: drop-shadow(0 0 10px var(--pumpkin));
+}
+
+/* Peeking ghosts: a round white ghost hides behind a clickable thing with only its head showing, and rises a little
+   when that thing is hovered or focused. Each is a pseudo-element: it takes no clicks, adds nothing to the button's
+   size or click area, and its box ends at the button's edge, so it never covers the button's text. The ghost image
+   is cut off at the bottom of its box, which is what makes it look as if it sits behind the edge. */
+.signpost::before, .peek-btn::before, .view-tools::after {
+  content: "";
+  position: absolute;
+  width: 30px;
+  height: 18px; /* the top of the head and the big eyes */
+  background: url("/assets/ghost.svg") center top / 30px 36px no-repeat;
+  animation: ghost-bob 3.6s ease-in-out infinite;
+  transition: height 0.25s ease;
+}
+@keyframes ghost-bob {
+  0%, 100% { background-position: center 0; }
+  50% { background-position: center 3px; }
+}
+
+/* Over the top edge of the signpost's first plank. */
+.signpost::before { left: 34px; bottom: calc(100% - 24px); }
+.signpost:hover::before, .signpost:focus-within::before { height: 24px; }
+
+/* Over the top edge of the Download STL and Send buttons; their row keeps room above for the ghost. */
+.peek-row { padding-top: 1.5rem; }
+.peek-btn { position: relative; }
+.peek-btn::before { right: 10px; bottom: 100%; animation-delay: -1.2s; }
+.peek-btn:hover::before, .peek-btn:focus-visible::before { height: 24px; }
+
+/* At the bottom-right corner of the view-button row, tucked behind the last button. The row keeps a strip free on
+   the right, and the ghost stays inside the row, so it is never over the 3D view. */
+.view-tools { position: relative; isolation: isolate; padding-right: 22px; }
+.view-tools::after {
+  z-index: -1;
+  right: 0;
+  bottom: 0;
+  height: 36px;
+  animation-name: ghost-bob-side;
+  animation-delay: -2.4s;
+  transition: translate 0.25s ease;
+}
+@keyframes ghost-bob-side {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+.view-tools:hover::after, .view-tools:focus-within::after { translate: 0 -6px; }
+
+/* Narrow screens: the planks stack in one neat column down the post, all the same width. */
+@media (max-width: 640px) {
+  .header-actions.signpost {
+    flex: 1 1 100%;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    background: none;
+  }
+  .signpost > button.plank { justify-content: flex-start; }
+}
 
 #notice {
   flex: 1 0 100%;
@@ -232,6 +359,8 @@ textarea { width: 100%; min-height: 6rem; resize: vertical; }
   background: var(--panel);
   color: var(--text);
   border-color: var(--line);
+  border-radius: 6px;
+  box-shadow: none;
 }
 .card .card-title { font-weight: 600; overflow-wrap: anywhere; }
 .card .card-folder { font-size: 0.875rem; color: var(--muted); overflow-wrap: anywhere; }
@@ -443,6 +572,7 @@ body.view-expanded-open { overflow: hidden; }
 button.primary, .button.primary { font-weight: 700; }
 
 .logo, .spinner, .icon, .deco, .deco * { pointer-events: none; }
+.signpost::before, .signpost::after, .peek-btn::before, .view-tools::after { pointer-events: none; }
 
 .logo {
   width: 32px;
@@ -474,60 +604,47 @@ button.primary, .button.primary { font-weight: 700; }
 .icon-sun { --icon: url("/assets/sun.svg"); }
 .icon-moon { --icon: url("/assets/moon.svg"); }
 
-.theme-toggle { min-width: 44px; padding: 0.5rem; }
-.theme-toggle .icon { width: 1.4em; height: 1.4em; }
-.welcome-toggle[aria-expanded="true"] { background: var(--notice-bg); font-weight: 700; }
 
 /* Halloween decorations: always on, in Light and Dark. They are hidden from assistive technology, take no clicks,
    sit behind the page content and never cover text, buttons or the 3D view. */
 
-/* The layer fixed to the window: pumpkins in the bottom corners and the cloth ghosts in the side margins. */
+/* The layer fixed to the window, behind everything: three jack-o'-lanterns sitting together in the bottom-right
+   corner, their candle glow flickering softly. The page keeps bottom padding taller than the trio, so the end of the
+   page always scrolls clear of it. */
 .deco-layer {
   position: fixed;
   inset: 0;
   z-index: -1;
   overflow: hidden;
 }
-.deco-layer .pumpkins {
+.deco-layer .pumpkin-trio {
   position: absolute;
+  right: 6px;
   bottom: 0;
-  width: 76px; /* fits the 80 px side margin, so page content never scrolls over them */
-  height: 44px;
-  background: var(--pumpkins) center bottom / contain no-repeat;
+  width: 120px;
+  height: 84px;
+  background: url("/assets/pumpkin-trio.svg") center bottom / contain no-repeat;
+  filter: drop-shadow(0 0 6px var(--pumpkin-glow));
+  animation: pumpkin-flicker 2.8s ease-in-out infinite;
 }
-.deco-layer .pumpkins.left { left: 4px; }
-.deco-layer .pumpkins.right { right: 4px; transform: scaleX(-1); }
-body { padding-bottom: 52px; } /* the end of the page clears the pumpkins */
-
-.deco-layer .ghost {
-  position: absolute;
-  width: 48px;
-  height: 60px;
-  opacity: var(--ghost-opacity);
-  animation: ghost-float 7s ease-in-out infinite;
+@keyframes pumpkin-flicker {
+  0%, 100% { filter: drop-shadow(0 0 6px var(--pumpkin-glow)); }
+  30% { filter: drop-shadow(0 0 9px var(--pumpkin-glow)); }
+  55% { filter: drop-shadow(0 0 5px var(--pumpkin-glow)); }
+  80% { filter: drop-shadow(0 0 8px var(--pumpkin-glow)); }
 }
-.deco-layer .ghost.g1 { left: 16px; top: max(12rem, 30vh); }
-.deco-layer .ghost.g2 { right: 16px; top: max(16rem, 46vh); animation-duration: 8s; animation-delay: -2.5s; }
-.deco-layer .ghost.g3 { left: 16px; top: max(21rem, 62vh); animation-duration: 9s; animation-delay: -5s; }
+body { padding-bottom: 96px; } /* taller than the 84 px trio */
 
-.ghost, .ghost-peek, .boo-ghost { background: url("/assets/ghost.svg") center / contain no-repeat; }
+.ghost-peek, .boo-ghost { background: url("/assets/ghost.svg") center / contain no-repeat; }
 
-@keyframes ghost-float {
-  0%, 100% { transform: translate(0, 0) rotate(-3deg); }
-  50% { transform: translate(4px, -14px) rotate(3deg); }
-}
-
-/* The ghosts float in empty side margins: from 900 px the page keeps 80 px free on each side. Narrower: no ghosts. */
+/* From 900 px the page keeps a free margin on each side. */
 @media (min-width: 900px) {
   .page { padding-left: 80px; padding-right: 80px; }
 }
 
 @media (max-width: 899px) {
-  .deco-layer .ghost { display: none; }
-}
-@media (max-width: 899px) {
-  .deco-layer .pumpkins { width: 62px; height: 36px; opacity: 0.8; }
-  body { padding-bottom: 40px; }
+  .deco-layer .pumpkin-trio { width: 84px; height: 59px; }
+  body { padding-bottom: 68px; } /* taller than the 59 px trio */
 }
 
 /* A thin cobweb in the header's top-right corner, and bats that fly across once when the page opens. */
@@ -564,7 +681,7 @@ body { padding-bottom: 52px; } /* the end of the page clears the pumpkins */
   right: 1rem;
   top: -2rem;
   width: 40px;
-  height: 50px;
+  height: 48px;
   animation: ghost-peek 4s ease-in-out infinite;
 }
 @keyframes ghost-peek {
@@ -588,14 +705,15 @@ body { padding-bottom: 52px; } /* the end of the page clears the pumpkins */
   100% { transform: scale(0.8) rotate(25deg); opacity: 0; }
 }
 .boo { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.5rem; font-weight: 700; }
-.boo .boo-ghost { display: inline-block; flex: 0 0 auto; width: 32px; height: 40px; }
+.boo .boo-ghost { display: inline-block; flex: 0 0 auto; width: 32px; height: 38px; }
 
-/* Under prefers-reduced-motion nothing moves: the pumpkins and ghosts stand still, the bats and sparkle stay away. */
+/* Under prefers-reduced-motion nothing moves: the pumpkin glow is steady, the ghosts stand still (a hovered one
+   still shows a little more of itself, without moving there), the bats and sparkle stay away. */
 @media (prefers-reduced-motion: reduce) {
-  .spinner, .logo, .logo.busy, .deco, .deco *, .ghost-peek, .sparkle { animation: none !important; }
+  .spinner, .logo, .logo.busy, .deco, .deco *, .ghost-peek, .sparkle, .signpost::before, .peek-btn::before, .view-tools::after { animation: none !important; }
   .bat-sky, .moment .sparkle { display: none; }
   .logo.busy { filter: drop-shadow(0 0 6px var(--pumpkin)); }
-  * { scroll-behavior: auto !important; transition: none !important; }
+  *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
 }
 
 @media (max-width: 1099px) {

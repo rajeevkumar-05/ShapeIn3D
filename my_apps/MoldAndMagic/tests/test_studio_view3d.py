@@ -25,7 +25,10 @@ def _rule(selector: str) -> str:
 
 
 def test_the_view_holds_only_its_fallback_and_the_note_and_buttons_sit_under_it() -> None:
-    assert "ctx.viewHost = el('div', { class: 'view3d', attrs: { role: 'group', 'aria-label': '3D view of the object' } }, ctx.viewFallback);" in STUDIO_JS
+    assert (
+        "ctx.viewHost = el('div', { class: 'view3d', attrs: { role: 'group', 'aria-label': '3D view of the object' } }, ctx.viewFallback);"
+        in STUDIO_JS
+    )
     assert "ctx.viewWrap = el('div', { class: 'view-wrap' }, ctx.viewHost, ctx.viewTools, ctx.viewNote);" in STUDIO_JS
     assert "createView(ctx.viewHost, { frame: ctx.viewWrap, toolbar: ctx.viewTools })" in STUDIO_JS
     assert ".view3d .view-note" not in CSS, "the Updating line no longer covers the view"

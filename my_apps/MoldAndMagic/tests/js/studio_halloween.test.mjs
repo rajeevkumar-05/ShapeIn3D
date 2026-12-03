@@ -99,6 +99,14 @@ test('the header has the welcome checklist button and the sun/moon toggle, and n
   assert.equal(header.children.length, 2);
   const [welcome, toggle] = header.children;
   assert.equal(welcome.textContent, 'Welcome checklist');
+  // Both are planks of the signpost: real buttons with their old classes, so they keep their actions.
+  assert.equal(welcome.tag, 'button');
+  assert.equal(welcome.type, 'button');
+  assert.equal(welcome.className, 'welcome-toggle plank');
+  assert.equal(welcome.attrs['aria-controls'], 'welcome-slot');
+  assert.equal(welcome.listeners.click.length, 1);
+  assert.equal(toggle.className, 'theme-toggle plank');
+  assert.equal(toggle.type, 'button');
 
   // The sun/moon button: one button with an aria-label, no dropdown.
   assert.equal(toggle.tag, 'button');

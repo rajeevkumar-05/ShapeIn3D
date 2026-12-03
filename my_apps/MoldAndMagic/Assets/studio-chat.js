@@ -184,7 +184,7 @@ export function init(ctx) {
   const view = { open: false, unread: false, looping: false, stopped: false };
 
   // Header button.
-  const toggle = el('button', { type: 'button', id: 'chat-toggle', attrs: { 'aria-controls': 'chat-panel', 'aria-expanded': 'false' }, text: headerLabel(null, false) });
+  const toggle = el('button', { type: 'button', id: 'chat-toggle', class: 'plank', attrs: { 'aria-controls': 'chat-panel', 'aria-expanded': 'false' }, text: headerLabel(null, false) });
   toggle.addEventListener('click', () => (view.open ? close() : open()));
 
   // Panel parts.
@@ -206,7 +206,7 @@ export function init(ctx) {
   const announcer = el('p', { class: 'visually-hidden', attrs: { 'aria-live': 'polite' } });
   const textarea = el('textarea', { id: 'chat-text', maxLength: CHAT_MAX_CHARS, rows: 3 });
   const counter = el('span', { class: 'char-count', text: charCounter(0) });
-  const sendButton = el('button', { type: 'button', class: 'primary', text: 'Send' });
+  const sendButton = el('button', { type: 'button', class: 'primary peek-btn', text: 'Send' });
   const formNote = el('p', { class: 'small', attrs: { role: 'status' } });
   const form = el(
     'div',
@@ -214,7 +214,7 @@ export function init(ctx) {
     el('label', { htmlFor: 'chat-text', text: `Message for Kiro (up to ${CHAT_MAX_CHARS} characters; every message spends Kiro credits)` }),
     textarea,
     counter,
-    el('div', { class: 'row' }, sendButton, newChatButton),
+    el('div', { class: 'row peek-row' }, sendButton, newChatButton),
     formNote,
   );
 
