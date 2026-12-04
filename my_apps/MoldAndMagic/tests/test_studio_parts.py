@@ -282,6 +282,73 @@ def test_parts_that_do_not_fit_the_sphere_fail_room_for_the_real_item_by_name(li
     assert blocked_reason(info) is not None
 
 
+# --- 4b. Fits your printer, stacking, plain words ---------------------------------------------------------------------
+
+
+def test_a_part_too_big_for_the_bed_is_a_fits_bed_finding_naming_it_and_its_size(library: Library) -> None:
+    spec = body.parse_spec({"name": "t", "body": "sphere", "diameter": 400, "parts": [{"id": "esp32_devkitc"}]}, library)
+    plan = body.plan_body(spec, {"bed": [200, 200, 200], "nozzle": 0.4})
+    assert not plan.ok
+    bed = [text for rule, text in plan.findings if rule == "fits_bed"]
+    # The band's widest step is a little under the 400 mm ball: the outside is stepped.
+    assert any(text.startswith('"band_top" is 399.6 x 399.6 x ') and "200 x 200 x 200 mm bed" in text for text in bed), bed
+    assert not any('"dowel_1"' in text for text in bed), "a small part that fits is not named"
+    assert body.plan_body(spec, {"bed": [500, 500, 500], "nozzle": 0.4}).ok
+    marks = [{"rule": "fits_bed", "title": "Fits your printer", "mark": "tick", "reason": "", "details": []}]
+    assert merge_marks(marks, body.summary(plan))[0]["mark"] == "cross"
+
+
+def test_check_the_fit_uses_the_saved_printer_for_the_bed() -> None:
+    small = PartsRoutes(lambda: {"bed": [200, 200, 200], "nozzle": 0.4})
+    big = PartsRoutes(lambda: {"bed": [500, 500, 500], "nozzle": 0.4})
+    ask = {"body": "sphere", "diameter": 400, "parts": [{"id": "esp32_devkitc"}]}
+    planned = _ask(small, "POST", "plan", ask)
+    assert planned.status == 200 and not planned.body["ok"]
+    assert any(f["rule"] == "fits_bed" and '"band_top"' in f["text"] for f in planned.body["findings"])
+    assert _ask(big, "POST", "plan", ask).body["ok"]
+
+
+def test_the_bed_check_measures_turned_and_repeated_blocks() -> None:
+    assert body.part_size([{"block": "box", "size": [10, 20, 5], "at": [0, 0, 0], "yaw": 90.0}]) == pytest.approx((20, 10, 5))
+    stepped = body.part_size([{"block": "box", "size": [10, 10, 2], "at": [0, 0, 0], "repeat": {"count": 3, "step": [20, 0, 0]}}])
+    assert stepped == pytest.approx((50, 10, 2))
+    assert body.part_size([{"block": "hole", "diameter": 500, "depth": 5, "at": [0, 0, 0]}]) == (0, 0, 0), "cuts add nothing"
+
+
+@pytest.mark.parametrize("kind", ["box", "car"])
+def test_a_second_stacked_part_on_the_same_host_is_a_finding(library: Library, kind: str) -> None:
+    parts = [("rpi4b", 1), ("lcd35_pi", 2)] + ([("n20_motor", 2)] if kind == "car" else [])
+    plan = plan_for(library, kind, parts)
+    assert not plan.ok
+    text = next(text for _, text in plan.findings if "nothing to sit on" in text)
+    assert text.startswith('"lcd35_pi_2" has nothing to sit on') and '"lcd35_pi_1" is already on "rpi4b"' in text
+    assert [p.name for p in plan.placed if p.where.startswith("on top of")] == ["lcd35_pi_1"]
+
+
+def test_each_stacked_part_on_its_own_host_fits(library: Library) -> None:
+    spec = body.parse_spec({"name": "t", "body": "box", "parts": [{"id": "rpi4b", "count": 2}, {"id": "lcd35_pi", "count": 2}]}, library)
+    plan = body.plan_body(spec, {"bed": [300, 300, 300], "nozzle": 0.4})
+    assert plan.ok, plan.findings
+    on_top = {p.name: (p.cx, p.cy) for p in plan.placed if p.where.startswith("on top of")}
+    hosts = {(p.cx, p.cy) for p in plan.placed if p.part.id == "rpi4b"}
+    assert len(on_top) == 2 and set(on_top.values()) == hosts
+
+
+def test_a_stacked_part_without_its_host_says_what_to_add(library: Library) -> None:
+    plan = plan_for(library, "box", [("lcd35_pi", 1)])
+    assert ("no_collision", "The 3.5-inch Pi LCD sits on top of a Raspberry Pi: add a Raspberry Pi 4 Model B or Pi Zero 2 W.") in plan.findings
+
+
+def test_the_summary_rows_use_part_names_and_plain_words(library: Library) -> None:
+    rows = {row["part"]: row for row in body.summary(plan_for(library, "box", CAR + [("rpi4b", 1), ("lcd35_pi", 1)]))["rows"]}
+    assert rows["n20_motor_1"]["label"] == "N20 micro gear motor 1"
+    assert rows["n20_motor_1"]["where"] == "in the base, shaft through the left wall"
+    assert rows["n20_motor_2"]["where"] == "in the base, shaft through the right wall"
+    assert rows["lcd35_pi"]["where"] == "on top of the Raspberry Pi 4 Model B"
+    for row in rows.values():
+        assert not any(axis in row["where"] for axis in ("-x", "+x", "-y", "+y", "axle row")), row
+
+
 # --- 5. The example ----------------------------------------------------------------------------------------------------
 
 

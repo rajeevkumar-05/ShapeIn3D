@@ -25,6 +25,8 @@ is that the parts' combined box fits the hollow.
 What the SDK's 9 checks cannot see is checked here by dimensions, and reported under the SDK's rule names:
 ``no_collision`` ("Room for the real item": the parts fit, every port has an opening, every shaft its hole) and
 ``joins`` ("Pieces fit together": screws, pins and holes match in size and position with the printer's clearance).
+``fits_bed`` ("Fits your printer") is checked here too, so "Check the fit" catches a part too big for the bed before
+the SDK runs. A part that stacks on another (a display on a board) claims its host: one stacked part per host.
 
 Command line (run from the repository root)::
 
@@ -153,6 +155,7 @@ class Spec:
     printer: Mapping[str, Any] | None
     style: str | None
     diameter: float | None
+    names: Mapping[str, str] = field(default_factory=dict)  # part id -> its name, for the hosts a part stacks on
 
 
 def parse_spec(data: object, library: Library) -> Spec:
@@ -213,6 +216,11 @@ def parse_spec(data: object, library: Library) -> Spec:
         problems.append("at most 30 parts in one body")
     if problems:
         raise SpecError(problems)
+    names = {part.id: part.name for part, _ in items}
+    for part, _ in items:
+        for host_id in part.stack_on:
+            found = library.get(host_id)
+            names.setdefault(host_id, found.name if found is not None else host_id)
     return Spec(
         name=str(name),
         body=str(body),
@@ -220,6 +228,7 @@ def parse_spec(data: object, library: Library) -> Spec:
         printer=printer,
         style=str(style) if style else None,
         diameter=float(diameter) if diameter is not None else None,
+        names=names,
     )
 
 
@@ -319,6 +328,78 @@ def _instances(spec: Spec) -> list[tuple[str, LibraryPart]]:
     return out
 
 
+def labels(spec: Spec) -> dict[str, str]:
+    """Each instance's name for people: the part's name, numbered when there are several ("N20 micro gear motor 1")."""
+    out: dict[str, str] = {}
+    for part, count in spec.items:
+        for k in range(count):
+            out[part.id if count == 1 else f"{part.id}_{k + 1}"] = part.name if count == 1 else f"{part.name} {k + 1}"
+    return out
+
+
+PLAIN_SIDE = {"-x": "back", "+x": "front", "-y": "left", "+y": "right"}
+
+
+def short_name(name: str) -> str:
+    """A part's name without its trailing details in brackets: "3.5-inch Pi LCD (480 x 320)" -> "3.5-inch Pi LCD"."""
+    if name.endswith(")") and " (" in name:
+        return name[: name.rindex(" (")]
+    return name
+
+
+def _a(text: str) -> str:
+    return f"an {text}" if text[:1].lower() in "aeiou" else f"a {text}"
+
+
+def _hosts_words(part: LibraryPart, spec: Spec) -> tuple[str, str]:
+    """What ``part`` stacks on, in words: the family ("Raspberry Pi") and the choices ("Raspberry Pi 4 Model B or
+    Pi Zero 2 W"). After the first choice, the others leave out the family's leading words but the last."""
+    names = [spec.names.get(i, i) for i in part.stack_on]
+    if len(names) == 1:
+        return names[0], names[0]
+    words = [n.split() for n in names]
+    common = 0
+    while all(len(w) > common + 1 for w in words) and len({w[common] for w in words}) == 1:
+        common += 1
+    family = " ".join(words[0][:common]) if common else "another board"
+    shown = [names[0]] + [" ".join(w[max(common - 1, 0) :]) for w in words[1:]]
+    choices = shown[0] if len(shown) == 1 else f"{', '.join(shown[:-1])} or {shown[-1]}"
+    return family, choices
+
+
+def stack_parts(spec: Spec, stacked: Sequence[tuple[str, LibraryPart]], placed: list[Placed], findings: list[tuple[str, str]],
+                check_size: bool) -> None:
+    """Put each stacked part on top of a host it stacks on. Each host holds one stacked part: a part with no free
+    host is a finding."""
+    names = labels(spec)
+    holders: dict[str, str] = {}  # host instance -> the instance on top of it
+    for name, part in stacked:
+        hosts = [p for p in placed if p.part.id in part.stack_on]
+        host = next((p for p in hosts if p.name not in holders), None)
+        family, choices = _hosts_words(part, spec)
+        short = short_name(part.name)
+        if host is None and hosts:
+            taken = hosts[0]
+            findings.append(("no_collision", f'"{name}" has nothing to sit on: each {family} holds one part on top, and '
+                             f'"{holders[taken.name]}" is already on "{taken.name}". Add another {choices}, or take one '
+                             f"{short} off the list."))
+            continue
+        if host is None:
+            if family == choices:
+                findings.append(("no_collision", f"The {short} sits on top of {_a(family)}: add one."))
+            else:
+                findings.append(("no_collision", f"The {short} sits on top of {_a(family)}: add {_a(choices)}."))
+            continue
+        holders[host.name] = name
+        if check_size:
+            hx_, hy_ = host.size
+            sx, sy = footprint(part, host.yaw)
+            if sx - 2 * part.clearance > hx_ + 2 * host.keep + 1e-9 or sy - 2 * part.clearance > hy_ + 2 * host.keep + 1e-9:
+                findings.append(("no_collision", f'"{name}" is larger than "{host.name}", which it stacks on'))
+        top = host.z + host.part.box[2]
+        placed.append(Placed(name, part, host.yaw, host.cx, host.cy, top, f"on top of the {names.get(host.name, host.name)}", host.row))
+
+
 def layout_parts(spec: Spec, settings: Settings) -> Layout:
     """Place the parts in a rectangle: an axle row of motors at the -x end, then two rows against the -y and +y
     walls with the wire path between them. A part's ports face walls; parts on a stack sit on their host."""
@@ -402,7 +483,7 @@ def layout_parts(spec: Spec, settings: Settings) -> Layout:
             cx = x + 2.0 + fx / 2
             cy = fy / 2 if k == 0 else width - fy / 2
             side = "-y" if k == 0 else "+y"
-            placed.append(Placed(name, part, yaw, cx - hx, cy - hy, floor, f"base, axle row, shaft through the {side} wall", "axle"))
+            placed.append(Placed(name, part, yaw, cx - hx, cy - hy, floor, f"in the base, shaft through the {PLAIN_SIDE[side]} wall", "axle"))
         x += depth_x
     for r in ("A", "B"):
         row = rows[r]
@@ -424,22 +505,11 @@ def layout_parts(spec: Spec, settings: Settings) -> Layout:
             fx, fy = footprint(part, yaw)
             y0 = 0.0 if r == "A" else width - fy
             rest_z = floor + (POST_H if part.mount in ("posts", "top") and part.holes and part.hole_z == 0 else 0.0)
-            label = "front" if r == "A" else "back"
-            where = f"base, {label} row against the {row_wall[r]} wall"
+            where = f"in the base, along the {PLAIN_SIDE[row_wall[r]]} wall"
             if part.mount in ("posts", "top") and part.holes:
                 where += f", on {len(part.holes)} screw posts"
             placed.append(Placed(name, part, yaw, x0 + fx / 2 - hx, y0 + fy / 2 - hy, rest_z, where, r))
-    for name, part in stacked:
-        host = next((p for p in placed if p.part.id in part.stack_on), None)
-        if host is None:
-            findings.append(("no_collision", f'"{name}" stacks on {", ".join(part.stack_on)}, and none is listed'))
-            continue
-        hx_, hy_ = host.size
-        sx, sy = footprint(part, host.yaw)
-        if sx - 2 * part.clearance > hx_ + 2 * host.keep + 1e-9 or sy - 2 * part.clearance > hy_ + 2 * host.keep + 1e-9:
-            findings.append(("no_collision", f'"{name}" is larger than "{host.name}", which it stacks on'))
-        top = host.z + host.part.box[2]
-        placed.append(Placed(name, part, host.yaw, host.cx, host.cy, top, f'on top of "{host.name}"', host.row))
+    stack_parts(spec, stacked, placed, findings, check_size=True)
 
     # Channels for the wires: between the rows, and between the motors of each axle row.
     channels: list[tuple[str, float, float, float, float]] = []
@@ -540,33 +610,27 @@ def layout_car(spec: Spec, settings: Settings) -> Layout:
         cy = fy / 2 if k == 0 else width - fy / 2
         side = "-y" if k == 0 else "+y"
         z = floor + max(motor_raise(part, wall), 0.0)
-        placed.append(Placed(name, part, yaw, cx - hx, cy - hy, z, f"base, at the back on a raised cradle, shaft through the {side} wall", "axle"))
+        placed.append(Placed(name, part, yaw, cx - hx, cy - hy, z, f"in the base, at the back on a raised cradle, shaft through the {PLAIN_SIDE[side]} wall", "axle"))
     cursor = x_start
     for name, part, yaw in line:
         fx, fy = footprint(part, yaw)
         is_front = front is not None and name == front[0]
         rest_z = floor + (POST_H if part.mount in ("posts", "top") and part.holes and part.hole_z == 0 else 0.0)
-        where = "base, at the front, its port through the front (+x) wall" if is_front else "base, down the middle"
+        where = "in the base, at the front, its port through the front wall" if is_front else "in the base, down the middle"
         row = "A" if (is_front or part.warm) else "line"
         placed.append(Placed(name, part, yaw, cursor + fx / 2 - hx, 0.0, rest_z, where, row))
         cursor += fx
     for name, part, yaw in back:
         fx, fy = footprint(part, yaw)
-        placed.append(Placed(name, part, yaw, fx / 2 - hx, 0.0, floor, "base, at the back, its port through the rear (-x) wall", "back"))
+        placed.append(Placed(name, part, yaw, fx / 2 - hx, 0.0, floor, "in the base, at the back, its port through the back wall", "back"))
     if beside:
         host = next(p for p in placed if front is not None and p.name == front[0]) if front is not None else None
         x0 = (host.keep_box[0] if host else x_start - hx) + 2.0
         for name, part, yaw in beside:
             fx, fy = footprint(part, yaw)
-            placed.append(Placed(name, part, yaw, x0 + fx / 2, hy - fy / 2, floor, "base, against the +y wall", "B"))
+            placed.append(Placed(name, part, yaw, x0 + fx / 2, hy - fy / 2, floor, "in the base, along the right wall", "B"))
             x0 += fx
-    for name, part in stacked:
-        host = next((p for p in placed if p.part.id in part.stack_on), None)
-        if host is None:
-            findings.append(("no_collision", f'"{name}" stacks on {", ".join(part.stack_on)}, and none is listed'))
-            continue
-        top = host.z + host.part.box[2]
-        placed.append(Placed(name, part, host.yaw, host.cx, host.cy, top, f'on top of "{host.name}"', host.row))
+    stack_parts(spec, stacked, placed, findings, check_size=False)
 
     channels: list[tuple[str, float, float, float, float]] = []
     front_x0 = next((p.keep_box[0] for p in placed if front is not None and p.name == front[0]), length - hx)
@@ -873,7 +937,7 @@ def _box_or_cylinder(spec: Spec, settings: Settings, kind: str, car: bool = Fals
             holes_at[side].append((along, across / 2))
             openings.append(Opening(p.name, port.name, "notch", centre, (across, port.size[1] + 2 * PORT_MARGIN), side, round(distance, 3)))
             if distance > part.clearance + 0.5:
-                notes.append(f'the {port.name} port of "{p.name}" is {distance:.1f} mm in from the {side} wall; a short cable reaches it')
+                notes.append(f'the {port.name} port of "{p.name}" is {distance:.1f} mm in from the {PLAIN_SIDE[side]} wall; a short cable reaches it')
         # Motor shafts and their face screws through the side wall.
         if _is_axle_motor(part) and part.shaft is not None:
             shaft = part.shaft
@@ -989,6 +1053,7 @@ def _box_or_cylinder(spec: Spec, settings: Settings, kind: str, car: bool = Fals
     plan = Plan(spec, settings, "car" if car else kind, design, lay.placed, openings, posts, findings, notes, assembled=assembled)
     plan.findings += check_box_joins(plan, bosses, lid_hole_d)
     plan.findings += check_room(plan)
+    plan.findings += check_bed(plan)
     return plan
 
 
@@ -1088,6 +1153,7 @@ def _sphere(spec: Spec, settings: Settings) -> Plan:
     ], hollow=(2 * s.bore, 2 * s.z45))
     plan.findings += check_sphere_joins(plan, s, dowel_h)
     plan.findings += check_sphere_room(plan, s)
+    plan.findings += check_bed(plan)
     return plan
 
 
@@ -1214,6 +1280,60 @@ def check_room(plan: Plan) -> list[tuple[str, str]]:
     return found
 
 
+_ROUND = 1 / math.cos(math.pi / 64)  # the SDK draws round blocks as 64-sided polygons outside the circle
+
+
+def _join_box(feature: Mapping[str, Any]) -> tuple[float, float, float, float, float, float] | None:
+    """The bounding box of one join block of this module's designs (box, shell, cylinder, tube, standoff), with its
+    repeats; None for a cut."""
+    block = feature["block"]
+    yaw = math.radians(float(feature.get("yaw", 0.0)))
+    if block in ("box", "shell"):
+        sx, sy, sz = (float(v) for v in feature["size"])
+        half = (abs(math.cos(yaw)) * sx / 2 + abs(math.sin(yaw)) * sy / 2, abs(math.sin(yaw)) * sx / 2 + abs(math.cos(yaw)) * sy / 2)
+    elif block in ("cylinder", "tube", "standoff"):
+        r = float(feature["diameter" if block == "cylinder" else "outer"]) / 2 * _ROUND
+        sz, half = float(feature["height"]), (r, r)
+    else:
+        return None
+    x, y, z = (float(v) for v in feature["at"])
+    places = [(x, y, z)]
+    repeat = feature.get("repeat")
+    if isinstance(repeat, Mapping):
+        count = int(repeat["count"])
+        if "step" in repeat:
+            dx, dy, dz = (float(v) for v in repeat["step"])
+            places = [(x + k * dx, y + k * dy, z + k * dz) for k in range(count)]
+        else:
+            cx, cy = (float(v) for v in repeat["around"])
+            reach = math.hypot(x - cx, y - cy) + math.hypot(*half)  # every copy lies within this circle
+            return (cx - reach, cy - reach, z, cx + reach, cy + reach, z + sz)
+    return (min(p[0] for p in places) - half[0], min(p[1] for p in places) - half[1], min(p[2] for p in places),
+            max(p[0] for p in places) + half[0], max(p[1] for p in places) + half[1], max(p[2] for p in places) + sz)
+
+
+def part_size(features: Sequence[Mapping[str, Any]]) -> tuple[float, float, float]:
+    """A printed part's length, width and height in print pose: the bounding box of its join blocks."""
+    boxes = [b for b in (_join_box(f) for f in features) if b is not None]
+    if not boxes:
+        return (0.0, 0.0, 0.0)
+    return tuple(max(b[k + 3] for b in boxes) - min(b[k] for b in boxes) for k in range(3))  # type: ignore[return-value]
+
+
+def check_bed(plan: Plan) -> list[tuple[str, str]]:
+    """Every printed part fits the printer's bed, also turned 90 degrees on it (the SDK's ``fits_bed``, "Fits your
+    printer", by dimensions)."""
+    found: list[tuple[str, str]] = []
+    length, width, height = plan.settings.bed
+    for part in plan.design.get("parts", []):
+        dx, dy, dz = part_size(part["features"])
+        sizes = ((max(dx, dy), max(length, width)), (min(dx, dy), min(length, width)), (dz, height))
+        if any(measured > allowed + 1e-9 for measured, allowed in sizes):
+            found.append(("fits_bed", f'"{part["name"]}" is {dx:.1f} x {dy:.1f} x {dz:.1f} mm and does not fit your printer\'s '
+                          f"{length:g} x {width:g} x {height:g} mm bed, even turned 90 degrees"))
+    return found
+
+
 # --- Entry points ----------------------------------------------------------------------------------------------------
 
 
@@ -1244,11 +1364,14 @@ def summary(plan: Plan) -> dict[str, Any]:
     """The "Parts inside" summary the page shows next to the checks."""
     rows: list[dict[str, Any]] = []
     involved = {name for _, text in plan.findings for name in _quoted(text)}
+    names = labels(plan.spec)
     for p in plan.placed:
-        rows.append({"part": p.name, "name": p.part.name, "where": p.where, "fits": p.name not in involved})
+        rows.append({"part": p.name, "name": p.part.name, "label": names.get(p.name, p.part.name), "where": p.where,
+                     "fits": p.name not in involved})
     if plan.body == "sphere":
         for name, part in _instances(plan.spec):
-            rows.append({"part": name, "name": part.name, "where": "inside the hollow (not placed)", "fits": name not in involved})
+            rows.append({"part": name, "name": part.name, "label": names.get(name, part.name), "where": "inside the hollow (not placed)",
+                         "fits": name not in involved})
     parts = [p["name"] for p in plan.design.get("parts", [])]
     return {
         "body": plan.body,
