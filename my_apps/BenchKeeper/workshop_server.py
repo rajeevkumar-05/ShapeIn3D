@@ -163,6 +163,48 @@ def probe_identity(port: int, repository: str, timeout: float = PROBE_TIMEOUT_S)
     return isinstance(data, dict) and data.get("app") == APP_ID and data.get("repository") == repository
 
 
+# --- GitHub Codespaces -----------------------------------------------------------------------------------------------
+
+_CODESPACE_NAME_RE = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,98}[a-z0-9])?")
+_FORWARDING_DOMAIN_RE = re.compile(r"[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+")
+
+
+def codespaces_host(port: int, environ: Mapping[str, str] | None = None) -> str | None:
+    """``<CODESPACE_NAME>-<port>.<GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN>`` inside a codespace, else None.
+
+    Only when ``CODESPACES`` is ``true`` and both other variables are set to plain host-name text. The one host
+    this gives is for this port only; the server still binds to 127.0.0.1.
+    """
+    env = os.environ if environ is None else environ
+    if env.get("CODESPACES") != "true":
+        return None
+    name = env.get("CODESPACE_NAME", "").lower()
+    domain = env.get("GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN", "").lower()
+    if not _CODESPACE_NAME_RE.fullmatch(name) or not _FORWARDING_DOMAIN_RE.fullmatch(domain):
+        return None
+    return f"{name}-{port}.{domain}"
+
+
+def public_address(port: int) -> str:
+    """The address the person opens: the Codespaces one inside a codespace, else ``http://127.0.0.1:<port>/``."""
+    host = codespaces_host(port)
+    return f"https://{host}/" if host is not None else f"http://{HOST}:{port}/"
+
+
+def allowed_hosts(port: int) -> tuple[str, ...]:
+    """The Host header values the gate accepts for this port (lower case)."""
+    hosts = (f"127.0.0.1:{port}", f"localhost:{port}")
+    extra = codespaces_host(port)
+    return hosts + (extra,) if extra is not None else hosts
+
+
+def allowed_origins(port: int) -> tuple[str, ...]:
+    """The Origin header values the gate accepts on a POST for this port."""
+    origins = (f"http://127.0.0.1:{port}", f"http://localhost:{port}")
+    extra = codespaces_host(port)
+    return origins + (f"https://{extra}",) if extra is not None else origins
+
+
 # --- The server ------------------------------------------------------------------------------------------------------
 
 
@@ -429,17 +471,17 @@ class WorkshopRequestHandler(BaseHTTPRequestHandler):
 
     def _check_host(self, port: int) -> None:
         host = self.headers.get("Host")
-        if host is None or host.lower() not in (f"127.0.0.1:{port}", f"localhost:{port}"):
+        if host is None or host.lower() not in allowed_hosts(port):
             raise _Refusal(
                 403,
                 "wrong_host",
-                f"This address is not BenchKeeper's. Open http://127.0.0.1:{port}/ instead.",
+                f"This address is not BenchKeeper's. Open {public_address(port)} instead.",
                 plain=True,
             )
 
     def _check_origin_and_token(self, port: int) -> None:
         origin = self.headers.get("Origin")
-        if origin not in (f"http://127.0.0.1:{port}", f"http://localhost:{port}"):
+        if origin not in allowed_origins(port):
             raise _Refusal(403, "bad_origin", "This request did not come from the BenchKeeper page and was refused.")
         sent = self.headers.get(TOKEN_HEADER) or ""
         if not hmac.compare_digest(sent.encode("utf-8"), self.server.token.encode("utf-8")):

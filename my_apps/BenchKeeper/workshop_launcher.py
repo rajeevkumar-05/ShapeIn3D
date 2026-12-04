@@ -42,6 +42,7 @@ from workshop_server import (
     WorkshopAlreadyRunning,
     create_server,
     probe_identity,
+    public_address,
     repository_id,
 )
 
@@ -94,7 +95,8 @@ def command_text() -> str:
 
 
 def address(port: int) -> str:
-    return f"http://{HOST}:{port}/"
+    """The address to print or open: the Codespaces one inside a codespace, else ``http://127.0.0.1:<port>/``."""
+    return public_address(port)
 
 
 def say(text: str) -> None:

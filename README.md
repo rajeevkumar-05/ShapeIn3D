@@ -1,4 +1,10 @@
-# ShapeIn3D – An Architecture-First 3D Intelligence Platform
+# ShapeIn3D
+
+**AI can draw a 3D model; ShapeIn3D makes parts that fit real things and print first time, and proves it with 9 geometry checks before you print.**
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/rajeevkumar-05/ShapeIn3D)
+
+The 9 checks are `sound_mesh`, `fits_bed`, `flat_base`, `overhang`, `min_wall`, `hole_edge`, `no_collision`, `joins` and `strength` (`python -m shapein3d.parts blocks` lists them). A part is done only when it passes all of them and you approve its preview.
 
 ShapeIn3D is an architecture-first, modular and reusable 3D intelligence platform designed to simplify how applications understand, process, analyze, validate, manipulate and work with 3D data.
 
@@ -8,13 +14,17 @@ The platform aims to bring together 3D geometry processing, intelligent object d
 
 **Local-first: free to create, free to process, free to validate, free to export.** ShapeIn3D's essential functionality needs no paid AI API, API key, cloud account or internet connection. Installing the SDK, creating and transforming geometry, generating it from parameters or from rule-based text instructions, validating, repairing, simplifying and verifying meshes, and reading and writing STL, OBJ, PLY and GLB all run on your machine. AI services are optional integrations that your code chooses explicitly; nothing calls one by default. See [ADR-003](docs/architecture/ADR-003-local-first-zero-paid-api.md).
 
-> **Project status: early development (SDK version 0.1.0).** The SDK is implemented and tested for three workflows: image-based object detection with human review, provenance and resumable checkpoints; parametric geometry generation (geometry document, compiler, plan executor, mesh verification and STL, OBJ, PLY and GLB export); and local generation from plain-text instructions in a fixed, documented vocabulary. Asset and versioning contracts exist as data and pure functions, with no storage. The two applications, the API and the command-line packages are **planned and not yet implemented**. See [Current implementation status](#current-implementation-status).
+> **Project status: early development (SDK version 0.1.0).** The SDK is implemented and tested for three workflows: image-based object detection with human review, provenance and resumable checkpoints; parametric geometry generation (geometry document, compiler, plan executor, mesh verification and STL, OBJ, PLY and GLB export); and local generation from plain-text instructions in a fixed, documented vocabulary. Asset and versioning contracts exist as data and pure functions, with no storage. Two working apps are built on it, Mold & Magic and BenchKeeper (see [The two apps](#the-two-apps)). The PartScout and SpaceFit applications, the API and the command-line packages are **planned and not yet implemented**. See [Current implementation status](#current-implementation-status).
 
 ## Contents
 
 - [Quick start](#quick-start)
 - [Chat with Kiro](#chat-with-kiro)
+- [Try it in your browser](#try-it-in-your-browser)
+- [First run without Kiro](#first-run-without-kiro)
+- [The two apps](#the-two-apps)
 - [BenchKeeper (App 2)](#benchkeeper-app-2)
+- [How we used Kiro](#how-we-used-kiro)
 - [Vision](#vision)
 - [Current implementation status](#current-implementation-status)
 - [Core architecture](#core-architecture)
@@ -26,16 +36,19 @@ The platform aims to bring together 3D geometry processing, intelligent object d
 - [Documentation](#documentation)
 - [Development and contributing](#development-and-contributing)
 - [License](#license)
+- [What's next](#whats-next)
 
 ## Quick start
 
-1. Run [setup.bat](setup.bat) on Windows, or `sh setup.sh` on macOS and Linux. It creates `.venv`, installs the SDK and checks that the design engine works.
-2. Open this folder in Kiro. Mold & Magic starts by itself and opens in your browser.
-3. Click **Make something new**. With chat, the request goes to Kiro in Mold & Magic's chat panel; otherwise paste it into Kiro's own chat.
-4. Answer Kiro's questions.
-5. Approve the part and open it in your slicer.
+You need Python 3.12 or later and Git. Run every command from the repository folder.
 
-To start Mold & Magic by hand, run `.venv\Scripts\python.exe my_apps\MoldAndMagic\main.py` (Windows) or `.venv/bin/python my_apps/MoldAndMagic/main.py` (macOS and Linux) from the repository root. It listens at `http://127.0.0.1:8731/`. The code is in [my_apps/MoldAndMagic/](my_apps/MoldAndMagic/).
+1. Clone the repository: `git clone https://github.com/rajeevkumar-05/ShapeIn3D.git`, then `cd ShapeIn3D`.
+2. Run setup: on Windows, `.\setup.bat` (or double-click [setup.bat](setup.bat)); on macOS and Linux, `./setup.sh` (or `sh setup.sh`). It creates `.venv`, installs the SDK and checks that the design engine works.
+3. Start Mold & Magic: on Windows, `.venv\Scripts\python.exe my_apps\MoldAndMagic\main.py`; on macOS and Linux, `.venv/bin/python my_apps/MoldAndMagic/main.py`. It opens `http://127.0.0.1:8731/` in your browser. Opened in Kiro, this folder starts Mold & Magic by itself.
+4. Start BenchKeeper in a second terminal: on Windows, `.venv\Scripts\python.exe my_apps\BenchKeeper\main.py`; on macOS and Linux, `.venv/bin/python my_apps/BenchKeeper/main.py`. It opens `http://127.0.0.1:8750/`.
+5. In Mold & Magic, open an example, or click **Make something new** and answer Kiro's questions (this needs Kiro, see [Chat with Kiro](#chat-with-kiro)). Approve the part and open it in your slicer.
+
+Add `--no-browser` to either start command to skip opening the browser, and run the same command with `--stop` to stop the app. Tested on Windows 10, Windows 11 and macOS. The code is in [my_apps/MoldAndMagic/](my_apps/MoldAndMagic/) and [my_apps/BenchKeeper/](my_apps/BenchKeeper/).
 
 Both apps run in any editor or terminal; only the chat and the design interview need Kiro.
 
@@ -47,9 +60,60 @@ Both apps run in any editor or terminal; only the chat and the design interview 
 - Rules saved in Kiro's own settings (for example the `autoApprove` list in `.kiro/settings/mcp.json`, or allow rules made with "Always allow") let Kiro act without asking Mold & Magic. The chat panel says so in one line when it finds any. The rules stay yours to change in Kiro.
 - Without chat (no Kiro CLI, not signed in, or chat not started yet) the three buttons copy their message, and you paste it into Kiro's own chat.
 
+## Try it in your browser
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/rajeevkumar-05/ShapeIn3D)
+
+The badge opens the repository in GitHub Codespaces, a Linux machine in your browser. Its setup is in [.devcontainer/devcontainer.json](.devcontainer/devcontainer.json): Python 3.12 with Node.js 22; `./setup.sh` runs once when the codespace is created, and both apps start with `--no-browser` every time it starts (Mold & Magic on port 8731, BenchKeeper on port 8750, whose console output goes to `.venv/_logs/benchkeeper_console.log`).
+
+The two ports stay private, so only you, signed in to GitHub, can open them. Inside a codespace each app also accepts its own forwarded address, `https://<codespace name>-<port>.<forwarding domain>`, and nothing else new: it still listens only on 127.0.0.1, still checks its token on every change, and outside a codespace it accepts exactly the local addresses it always did.
+
+### Test it in Codespaces
+
+1. Click the badge above, then **Create codespace**.
+2. Wait for setup to finish. It took about **[fill in] minutes** on our test run; the terminal shows `Setup is done.` when it is ready.
+3. The **Mold & Magic** tab opens by itself. If your browser blocked it, open the **Ports** tab and click the globe icon on port 8731.
+4. For BenchKeeper, open the **Ports** tab and click the globe icon on port 8750 (labelled BenchKeeper).
+5. Everything works there except Kiro chat: the examples, the 3D view, the 9 checks, Download STL, BenchKeeper's shelf, reprints and Make a tool. Without Kiro, the chat panel says the Kiro CLI is missing or not signed in, and its buttons copy their message instead. To use chat, install the Kiro CLI in the codespace terminal with `curl -fsSL https://cli.kiro.dev/install | bash`, sign in with `kiro-cli login`, then restart the apps (stop the codespace and start it again).
+6. When you are done, delete the codespace (on https://github.com/codespaces, **...** then **Delete**) so it stops using your Codespaces hours.
+
+## First run without Kiro
+
+These work with no Kiro at all, right after setup:
+
+- Mold & Magic: the examples, the 3D view, the 9 checks with their report, and Download STL.
+- BenchKeeper: the examples, the parts shelf with its stock, reprints with the print log, and Make a tool.
+
+These need Kiro: designing a new object (**Make something new**) and **Ask for a change** on an existing one. Without Kiro, their buttons copy the message so you can paste it into Kiro's own chat.
+
+To add Kiro, install the Kiro CLI once (`irm 'https://cli.kiro.dev/install.ps1' | iex` in Windows PowerShell, `curl -fsSL https://cli.kiro.dev/install | bash` on macOS and Linux), sign in once with `kiro-cli login`, then restart the app. Both apps find the Kiro CLI by themselves.
+
+## The two apps
+
+### Mold & Magic
+
+Mold & Magic turns what you want (words, sizes, photos) into a checked, printable part. Kiro interviews you, proposes the pieces for you to agree, and writes the design; the SDK builds it, runs the 9 checks and shows the part in 3D. You approve the preview and download the STL. It listens on `http://127.0.0.1:8731/` and the code is in [my_apps/MoldAndMagic/](my_apps/MoldAndMagic/).
+
+_Screenshot: Mold & Magic (to be added)._
+
 ## BenchKeeper (App 2)
 
-BenchKeeper is for a small workshop that 3D prints its own tools and spare parts. It keeps the tools you made, a parts shelf with stock, a print log and the cost of each print, and it blocks printing of any part that fails its check or is safety-critical. Start it with `python my_apps/BenchKeeper/main.py` and open `http://127.0.0.1:8750/`. It sends nothing off your computer. The steps and the privacy statement are in [my_apps/BenchKeeper/README.md](my_apps/BenchKeeper/README.md). The code is in [my_apps/BenchKeeper/](my_apps/BenchKeeper/).
+BenchKeeper is for a small workshop that 3D prints its own tools and spare parts. It keeps the tools you made, a parts shelf with stock, a print log and the cost of each print, and it blocks printing of any part that fails its check or is safety-critical. It listens on `http://127.0.0.1:8750/` and sends nothing off your computer. The steps and the privacy statement are in [my_apps/BenchKeeper/README.md](my_apps/BenchKeeper/README.md).
+
+_Screenshot: BenchKeeper (to be added)._
+
+The two apps share no code: each has its own server, gate and Kiro CLI bridge, and neither imports the other.
+
+## How we used Kiro
+
+| Kiro feature | How we used it | Why it mattered |
+|---|---|---|
+| Specs (`.kiro/specs/`) | One spec per piece of work, each with requirements, design and tasks: `app-01-studio`, `app-02-workshop`, `m012b-t01-spatial-composition`, `m014-t01-assembly-interference`, `m014-t02-assembly-clearance`, `m015-deterministic-curved-geometry`, `m016-macos-platform-verification`, `m017-sdk-release-readiness`, `m018-api-docs-onboarding`, `m019-real-world-workflows`, `parts-01-build-design`, `parts-02-check-design`, `parts-03-command-line`, and the bugfix spec `task9-image-preparation-security-fixes`. | Each change was agreed as numbered requirements first, and the tests name the requirements they cover. |
+| Steering (`.kiro/steering/`) | `product.md`, `structure.md`, `tech.md`, `testing.md`, `geometry-rules.md`, `sdk-building-blocks.md`, `sdk-conventions.md`, `design-interview.md`, `app-builder-interview.md`, `judge-check.md`. | Kiro follows the same rules in every session: never invent a size, use only the SDK's building blocks, a part is done only when the check passes and the person approves it. |
+| Agent hooks (`.kiro/hooks/`) | `start-studio.json` starts Mold & Magic when a session starts. `auto-check-design.json` checks a pack when its `design.json` is saved, fixes the findings and asks for approval. `auto-integrate-object-pack.json` checks a new pack's folder name, lists it in this README and keeps `tests/test_packs.py` re-checking every pack. `catalogue-entry-guard.json` and `catalogue-entry-guard-created.json` run `tests/test_catalogue.py` when a catalogue entry is edited or created. `geometry-grammar-guard.json` and `interference-guard.json` run the protecting tests when the instruction parser, the compiler IR or the exact-geometry code is saved. `lint-on-save.json` runs ruff on saved `shapein3d.parts` files. `tests-after-task.json` runs the parts and catalogue tests after each spec task. | Checks run at the moment a file changes, so a failing design or catalogue entry is caught before anyone builds on it. |
+| MCP (`.kiro/settings/mcp.json`) | Context7 for library documentation (`query-docs` auto-approved), Fetch (`mcp-server-fetch`) for official spec pages with real sizes, and thingfinder for existing printable designs (configured, disabled by default). | Sizes come from a source, and library code follows current documentation. |
+| Property-based tests (Hypothesis) | Mold & Magic: `test_studio_approve_properties.py` checks what Approve inserts, that it writes both files or neither, and that approving twice changes nothing. BenchKeeper: one `test_workshop_prop<n>_*.py` file per numbered property of the `app-02-workshop` spec, for example `prop02_cost_formulas` (every cost step follows its formula or says what is missing), `prop11_gate` (a change needs POST, the app's Host and Origin and the token) and `prop19_safety` (the safety flag is cleared only with the typed name, in both files). | Each property is checked over many generated inputs, not a few hand-picked ones. |
+| Kiro CLI through ACP | Both apps start the Kiro CLI and talk to it over the Agent Client Protocol: it is the design engine behind Mold & Magic's chat panel and BenchKeeper's chat. Each app decides which files and tools Kiro may use, and shows anything it refuses. | The person designs in the app's own page, with Kiro doing the interview and the design and the SDK doing the checks. |
 
 ## Vision
 
@@ -182,9 +246,12 @@ ShapeIn3D/
 ├── infrastructure/           Placeholders
 ├── scripts/                  Placeholder
 ├── shared/                   Placeholders
-├── tests/                    Placeholders for end-to-end, integration and performance tests
-└── .kiro/                    Kiro workspace configuration: specifications (an earlier bugfix spec, the M012B-T01
-                              spatial composition spec, the M014-T01 assembly interference spec and the M014-T02 assembly clearance spec), steering and hooks
+├── my_apps/                  The two apps: MoldAndMagic/ and BenchKeeper/
+├── packs/                    One checked object per folder (see Objects)
+├── catalogue/                Checked component sizes, each with its source
+├── tests/                    Offline checks of the packs and the catalogue
+├── .devcontainer/            The GitHub Codespaces setup
+└── .kiro/                    Kiro workspace configuration: specs, steering, hooks and MCP (see How we used Kiro)
 ```
 
 The folders `docs/api` and `docs/user-guides` are placeholders; the SDK documentation is in `docs/sdk`. The root `pyproject.toml` and `docker-compose.yml` are currently empty.
@@ -310,3 +377,8 @@ GitHub Actions runs the same checks on every pull request to `main`: lint and st
 ## License
 
 ShapeIn3D is licensed under the Apache License, Version 2.0 (`Apache-2.0`). The full text is in [LICENSE](LICENSE) and the copyright notice is in [NOTICE](NOTICE). Third-party dependencies are covered by their own licenses.
+
+## What's next
+
+- More parts in the library, each with checked sizes in `catalogue/` and a pack that passes the 9 checks.
+- Any ACP-compatible agent as an option for the design engine, alongside the Kiro CLI.

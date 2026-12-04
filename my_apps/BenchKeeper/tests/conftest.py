@@ -36,6 +36,12 @@ sys.path.insert(0, str(WORKSHOP_DIR))
 for _name in [n for n in os.environ if n.upper().endswith("_API_KEY")]:
     del os.environ[_name]
 
+# --- Not in a codespace --------------------------------------------------------------------------------------------
+
+# Run inside GitHub Codespaces, the tests still see the local addresses; the Codespaces tests set these themselves.
+for _name in ("CODESPACES", "CODESPACE_NAME", "GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN"):
+    os.environ.pop(_name, None)
+
 # --- Hypothesis --------------------------------------------------------------------------------------------------
 
 # 25 examples by default keeps the whole suite well within Requirement 19.1's 120 s. Every test tagged

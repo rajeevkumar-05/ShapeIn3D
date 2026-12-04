@@ -1,0 +1,14 @@
+{
+  "name": "ShapeIn3D",
+  "image": "mcr.microsoft.com/devcontainers/python:1-3.12-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "22" }
+  },
+  "postCreateCommand": "./setup.sh",
+  "postStartCommand": "mkdir -p .venv/_logs; .venv/bin/python my_apps/MoldAndMagic/main.py --background --no-browser; nohup .venv/bin/python my_apps/BenchKeeper/main.py --no-browser > .venv/_logs/benchkeeper_console.log 2>&1 &",
+  "forwardPorts": [8731, 8750],
+  "portsAttributes": {
+    "8731": { "label": "Mold & Magic", "onAutoForward": "openBrowser" },
+    "8750": { "label": "BenchKeeper", "onAutoForward": "notify" }
+  }
+}
