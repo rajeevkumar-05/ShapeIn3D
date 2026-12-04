@@ -6,15 +6,11 @@
 
 The 9 checks are `sound_mesh`, `fits_bed`, `flat_base`, `overhang`, `min_wall`, `hole_edge`, `no_collision`, `joins` and `strength` (`python -m shapein3d.parts blocks` lists them). A part is done only when it passes all of them and you approve its preview.
 
-ShapeIn3D is an architecture-first, modular and reusable 3D intelligence platform designed to simplify how applications understand, process, analyze, validate, manipulate and work with 3D data.
-
-Rather than building isolated 3D functionality into individual applications, ShapeIn3D provides a reusable Software Development Kit (SDK) with clearly defined interfaces, modular components and provider-independent architecture. This allows developers to build different 3D-powered applications using a common engineering foundation.
-
-The platform aims to bring together 3D geometry processing, intelligent object detection, image and asset ingestion, provenance tracking, workflow management, validation, verification and export capabilities.
+ShapeIn3D is a skeleton (the `shapein3d` SDK and its 9 geometry checks) with two separate apps built on it: Mold & Magic (design a part that fits, prove it, print it) and BenchKeeper (a workshop's printed tools, spare-part shelf and reprints).
 
 **Local-first: free to create, free to process, free to validate, free to export.** ShapeIn3D's essential functionality needs no paid AI API, API key, cloud account or internet connection. Installing the SDK, creating and transforming geometry, generating it from parameters or from rule-based text instructions, validating, repairing, simplifying and verifying meshes, and reading and writing STL, OBJ, PLY and GLB all run on your machine. AI services are optional integrations that your code chooses explicitly; nothing calls one by default. See [ADR-003](docs/architecture/ADR-003-local-first-zero-paid-api.md).
 
-> **Project status: early development (SDK version 0.1.0).** The SDK is implemented and tested for three workflows: image-based object detection with human review, provenance and resumable checkpoints; parametric geometry generation (geometry document, compiler, plan executor, mesh verification and STL, OBJ, PLY and GLB export); and local generation from plain-text instructions in a fixed, documented vocabulary. Asset and versioning contracts exist as data and pure functions, with no storage. Two working apps are built on it, Mold & Magic and BenchKeeper (see [The two apps](#the-two-apps)). The PartScout and SpaceFit applications, the API and the command-line packages are **planned and not yet implemented**. See [Current implementation status](#current-implementation-status).
+> **Project status: early development (SDK version 0.1.0).** The SDK is implemented and tested for three workflows: image-based object detection with human review, provenance and resumable checkpoints; parametric geometry generation (geometry document, compiler, plan executor, mesh verification and STL, OBJ, PLY and GLB export); and local generation from plain-text instructions in a fixed, documented vocabulary. Asset and versioning contracts exist as data and pure functions, with no storage. The two apps, Mold & Magic and BenchKeeper, work today (see [The two apps](#the-two-apps)). The API and the command-line packages are **planned and not yet implemented**. See [Current implementation status](#current-implementation-status).
 
 ## Contents
 
@@ -28,7 +24,6 @@ The platform aims to bring together 3D geometry processing, intelligent object d
 - [Vision](#vision)
 - [Current implementation status](#current-implementation-status)
 - [Core architecture](#core-architecture)
-- [Planned applications](#planned-applications)
 - [Key design principles](#key-design-principles)
 - [Repository structure](#repository-structure)
 - [Getting started](#getting-started)
@@ -48,7 +43,7 @@ You need Python 3.12 or later and Git. Run every command from the repository fol
 4. Start BenchKeeper in a second terminal: on Windows, `.venv\Scripts\python.exe my_apps\BenchKeeper\main.py`; on macOS and Linux, `.venv/bin/python my_apps/BenchKeeper/main.py`. It opens `http://127.0.0.1:8750/`.
 5. In Mold & Magic, open an example, or click **Make something new** and answer Kiro's questions (this needs Kiro, see [Chat with Kiro](#chat-with-kiro)). Approve the part and open it in your slicer.
 
-Add `--no-browser` to either start command to skip opening the browser, and run the same command with `--stop` to stop the app. Tested on Windows 10, Windows 11 and macOS. The code is in [my_apps/MoldAndMagic/](my_apps/MoldAndMagic/) and [my_apps/BenchKeeper/](my_apps/BenchKeeper/).
+Add `--no-browser` to either start command to skip opening the browser, and run the same command with `--stop` to stop the app. Tested on Windows 10, Windows 11, macOS and GitHub Codespaces. The code is in [my_apps/MoldAndMagic/](my_apps/MoldAndMagic/) and [my_apps/BenchKeeper/](my_apps/BenchKeeper/).
 
 Both apps run in any editor or terminal; only the chat and the design interview need Kiro.
 
@@ -64,15 +59,15 @@ Both apps run in any editor or terminal; only the chat and the design interview 
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/rajeevkumar-05/ShapeIn3D)
 
-The badge opens the repository in GitHub Codespaces, a Linux machine in your browser. Its setup is in [.devcontainer/devcontainer.json](.devcontainer/devcontainer.json): Python 3.12 with Node.js 22; `./setup.sh` runs once when the codespace is created, and both apps start with `--no-browser` every time it starts (Mold & Magic on port 8731, BenchKeeper on port 8750, whose console output goes to `.venv/_logs/benchkeeper_console.log`).
+The badge opens the repository in GitHub Codespaces, a Linux machine in your browser. Its setup is in [.devcontainer/devcontainer.json](.devcontainer/devcontainer.json): Python 3.12 with Node.js 22; `./setup.sh` runs once when the codespace is created, and both apps start with `--no-browser` every time it starts (Mold & Magic on port 8731, BenchKeeper on port 8750, which runs detached from the setup shell and writes its console output to `.venv/_logs/benchkeeper_console.log`).
 
 The two ports stay private, so only you, signed in to GitHub, can open them. Inside a codespace each app also accepts its own forwarded address, `https://<codespace name>-<port>.<forwarding domain>`, and nothing else new: it still listens only on 127.0.0.1, still checks its token on every change, and outside a codespace it accepts exactly the local addresses it always did.
 
 ### Test it in Codespaces
 
 1. Click the badge above, then **Create codespace**.
-2. Wait for setup to finish. It took about **[fill in] minutes** on our test run; the terminal shows `Setup is done.` when it is ready.
-3. The **Mold & Magic** tab opens by itself. If your browser blocked it, open the **Ports** tab and click the globe icon on port 8731.
+2. Wait for setup to finish. It takes a few minutes the first time, while setup installs the SDK; the terminal shows `Setup is done.` when it is ready.
+3. Open the **Ports** tab (next to Terminal) and click the globe icon on port 8731 (Mold & Magic). If the ports are not listed yet, wait a few seconds for setup to finish.
 4. For BenchKeeper, open the **Ports** tab and click the globe icon on port 8750 (labelled BenchKeeper).
 5. Everything works there except Kiro chat: the examples, the 3D view, the 9 checks, Download STL, BenchKeeper's shelf, reprints and Make a tool. Without Kiro, the chat panel says the Kiro CLI is missing or not signed in, and its buttons copy their message instead. To use chat, install the Kiro CLI in the codespace terminal with `curl -fsSL https://cli.kiro.dev/install | bash`, sign in with `kiro-cli login`, then restart the apps (stop the codespace and start it again).
 6. When you are done, delete the codespace (on https://github.com/codespaces, **...** then **Delete**) so it stops using your Codespaces hours.
@@ -94,13 +89,9 @@ To add Kiro, install the Kiro CLI once (`irm 'https://cli.kiro.dev/install.ps1' 
 
 Mold & Magic turns what you want (words, sizes, photos) into a checked, printable part. Kiro interviews you, proposes the pieces for you to agree, and writes the design; the SDK builds it, runs the 9 checks and shows the part in 3D. You approve the preview and download the STL. It listens on `http://127.0.0.1:8731/` and the code is in [my_apps/MoldAndMagic/](my_apps/MoldAndMagic/).
 
-_Screenshot: Mold & Magic (to be added)._
-
 ## BenchKeeper (App 2)
 
 BenchKeeper is for a small workshop that 3D prints its own tools and spare parts. It keeps the tools you made, a parts shelf with stock, a print log and the cost of each print, and it blocks printing of any part that fails its check or is safety-critical. It listens on `http://127.0.0.1:8750/` and sends nothing off your computer. The steps and the privacy statement are in [my_apps/BenchKeeper/README.md](my_apps/BenchKeeper/README.md).
-
-_Screenshot: BenchKeeper (to be added)._
 
 The two apps share no code: each has its own server, gate and Kiro CLI bridge, and neither imports the other.
 
@@ -165,11 +156,9 @@ This section describes what exists in the repository today. Planned architecture
 
 ### Planned (scaffolded)
 
-- **PartScout application.**
-- **SpaceFit application.**
 - **API and command-line packages.**
 
-The two applications, the API package and the command-line package are placeholders, not products. They are outside the scope of the SDK.
+The API package and the command-line package are placeholders, not products. They are outside the scope of the SDK.
 
 ## Core architecture
 
@@ -188,22 +177,6 @@ The SDK is organized into independent, reusable modules. The import rules betwee
 | **Exporters** (`exporters`) | Exporting processed results into supported formats | Implemented (STL, OBJ, PLY, GLB) |
 
 Dependencies point in one direction. `core` and `contracts` import no other SDK module. `ingestion`, `providers`, `checkpoints`, `assets`, `versioning`, `compiler` and `geometry` use only those two. `intelligence` also uses `providers`. `verification` and `exporters` also use `geometry`. `executor` uses `compiler`, `geometry` and `assets`. `workflows` composes all of the above. No SDK module imports an application. The full table is in [docs/architecture/SDK-ARCHITECTURE.md](docs/architecture/SDK-ARCHITECTURE.md).
-
-## Planned applications
-
-ShapeIn3D is designed to power multiple applications through its shared SDK. Neither application has been started: their directories hold placeholder files only.
-
-### PartScout – Engineering Parts Intelligence
-
-An application focused on engineering-part discovery, identification, comparison and 3D/CAD integration. It aims to help users identify components, review detection results and work with engineering models.
-
-**Status: Planned.**
-
-### SpaceFit – Intelligent Space Planning
-
-An application focused on room modelling, furniture placement, spatial constraints and interior-space utilization, with support for 3D visualization and model export.
-
-**Status: Planned.**
 
 ## Key design principles
 
@@ -233,9 +206,6 @@ ShapeIn3D/
 │   │   └── README.md         SDK documentation
 │   ├── shapein3d-api/        Placeholder (empty files)
 │   └── shapein3d-cli/        Placeholder (empty files)
-├── apps/
-│   ├── partscout/            Placeholder
-│   └── spacefit/             Placeholder
 ├── docs/                     architecture/ (ADR-001, ADR-003 to ADR-007, SDK-ARCHITECTURE), development/ (SDK_ROADMAP, CI,
 │                             RELEASING), sdk/ (documentation index, task guides, examples index and the generated API
 │                             reference), licence provenance audit; api and user-guides are placeholders
@@ -258,7 +228,7 @@ The folders `docs/api` and `docs/user-guides` are placeholders; the SDK document
 
 ## Getting started
 
-Only the SDK can be installed and used today. It requires **Python 3.12 or later** and is not published on PyPI yet. **New to the SDK? Start with the [Quickstart](packages/shapein3d-sdk/README.md#quickstart)**: install, create and transform primitives, check an assembly, and export STL, in one runnable script ([examples/quickstart](examples/quickstart/quickstart.py)). Run the commands below from the repository root. Create a virtual environment named `.venv` with Python 3.12 or later (for example with `python -m venv .venv`), then install the SDK (editable mode, for development, is shown; `pip install packages/shapein3d-sdk` installs it as a regular package).
+This section is for using the SDK on its own. To run the two apps, see [Quick start](#quick-start). The SDK requires **Python 3.12 or later** and is not published on PyPI yet. **New to the SDK? Start with the [Quickstart](packages/shapein3d-sdk/README.md#quickstart)**: install, create and transform primitives, check an assembly, and export STL, in one runnable script ([examples/quickstart](examples/quickstart/quickstart.py)). Run the commands below from the repository root. Create a virtual environment named `.venv` with Python 3.12 or later (for example with `python -m venv .venv`), then install the SDK (editable mode, for development, is shown; `pip install packages/shapein3d-sdk` installs it as a regular package).
 
 Linux and macOS:
 
@@ -337,6 +307,7 @@ One folder per object in `packs/`, each checked with `python -m shapein3d.parts 
 
 - [OB1_galaxy_a36_case](packs/OB1_galaxy_a36_case/): a protective TPU case for the Samsung Galaxy A36 5G that covers its back and sides, with openings for the camera, buttons, USB-C port, speakers and microphones.
 - [OB2_galaxy_a36_test_frame](packs/OB2_galaxy_a36_test_frame/): a test frame for the Galaxy A36 case, printed first to check the fit: the full case with most of the back left out.
+- [OB3_jack_o_lantern_robot_car](packs/OB3_jack_o_lantern_robot_car/): a long, low two-wheel robot car body with a front skid and a jack-o'-lantern face cut through its lid, built with "Build around my parts".
 
 ## Documentation
 
