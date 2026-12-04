@@ -72,6 +72,9 @@ class ListPrinter:
     nozzle: float
     source: str
     read: str
+    #: A typical filament use per hour for this kind of printer. It is an estimate, not a measured or published figure;
+    #: the person can change it in Settings. None when the list gives no estimate.
+    grams_per_hour: float | None = None
 
     def as_json(self) -> dict[str, Any]:
         return {
@@ -82,6 +85,8 @@ class ListPrinter:
             "nozzle": self.nozzle,
             "source": self.source,
             "read": self.read,
+            "gramsPerHour": self.grams_per_hour,
+            "gramsPerHourIsEstimate": self.grams_per_hour is not None,
         }
 
 
@@ -105,7 +110,12 @@ def parse_list_printer(entry: object) -> ListPrinter | None:
     if nozzle is None or nozzle <= 0 or any(s is None or s <= 0 for s in sides):
         return None
     x, y, z = (float(s or 0) for s in sides)
-    return ListPrinter(texts["id"], texts["maker"], texts["model"], (x, y, z), nozzle, texts["source"], texts["read"])
+    grams = _number(entry.get("gramsPerHour"))
+    if grams is not None and not settings_model.GRAMS_PER_HOUR_MIN <= grams <= settings_model.GRAMS_PER_HOUR_MAX:
+        grams = None
+    return ListPrinter(
+        texts["id"], texts["maker"], texts["model"], (x, y, z), nozzle, texts["source"], texts["read"], grams
+    )
 
 
 def load_printer_list(path: str | os.PathLike[str]) -> list[ListPrinter]:

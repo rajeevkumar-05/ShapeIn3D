@@ -224,6 +224,45 @@ export function printerLabel(printer) {
   return `${name}: ${sizeText(printer.bed)} mm bed, ${Number(printer.nozzle)} mm nozzle`;
 }
 
+export const CHOOSE_PRINTER_TEXT = 'Choose a printer from the list first.';
+export const ADD_PRINTER_TEXT = 'Add at least one printer.';
+
+/** What "Add this printer" does with the list's choice: {problem} when nothing real is chosen, else {row} for the form. */
+export function listedPrinterRow(list, id) {
+  const picked = (Array.isArray(list) ? list : []).find((p) => p && id && p.id === id);
+  if (!picked) return { problem: CHOOSE_PRINTER_TEXT, row: null };
+  const grams = Number.isFinite(picked.gramsPerHour) ? picked.gramsPerHour : null;
+  const name = picked.maker && !String(picked.model).includes(picked.maker) ? `${picked.maker} ${picked.model}` : picked.model;
+  return {
+    problem: null,
+    row: { name, bed: picked.bed, nozzle: picked.nozzle, gramsPerHour: grams, from: picked.id },
+    note: grams === null ? '' : `Grams per hour is set to ${grams}: an estimate for this kind of printer. Change it here if you know better.`,
+  };
+}
+
+/** The refusal shown before the printer list is sent, or null: an empty list is never saved. */
+export function printersSaveProblem(count) {
+  return count < 1 ? ADD_PRINTER_TEXT : null;
+}
+
+/**
+ * The buttons a shelf row shows first. `primary` is 'replacement' (safety-critical part), 'design' (no design yet),
+ * 'reprint' or null (no printer saved). `canTake` is false at 0 in stock.
+ */
+export function shelfRowPlan(entry, hasPrinter) {
+  let primary = null;
+  if (entry.safetyCritical) primary = 'replacement';
+  else if (hasPrinter) primary = entry.state === 'no_design' ? 'design' : 'reprint';
+  return { primary, canTake: Number(entry.inStock) >= 1 };
+}
+
+/** The settings the saving card names as missing (empty when nothing is left out for want of a cost). */
+export function savingMissing(saving) {
+  const list = saving && Array.isArray(saving.missingSettings) ? saving.missingSettings : [];
+  if (!list.length) return [];
+  return saving.leftOutMissingCost > 0 || saving.covered === 0 ? list : [];
+}
+
 /**
  * Check the Make a tool answers before they are sent (the server checks them again). `values` holds the text of each
  * field. Returns null, or {field, message} naming the first answer that is missing or out of range.
@@ -1045,7 +1084,17 @@ function savingCard(saving) {
     el('p', { class: 'small', text: saving.how }),
     el('p', { class: 'small', text: `Covers ${saving.covered} of ${saving.monthLines} ${saving.monthLines === 1 ? 'line' : 'lines'} of this month.` }),
     saving.leftOutText ? el('p', { class: 'small', text: saving.leftOutText }) : null,
+    savingMissingNote(saving),
   );
+}
+
+/** "To work out the cost to print, set:" with one link to Settings per missing setting; null when none is missing. */
+function savingMissingNote(saving) {
+  const missing = savingMissing(saving);
+  if (!missing.length) return null;
+  const list = el('ul', { class: 'saving-missing' });
+  for (const item of missing) list.append(el('li', {}, el('a', { href: item.link || '#/settings', text: item.text })));
+  return el('div', { class: 'small saving-missing-note' }, el('p', { text: 'The cost to print cannot be worked out yet. Set these in Settings:' }), list);
 }
 
 const NO_NUMBER = '\u2013';
@@ -1786,26 +1835,38 @@ function mountShelf(route) {
       );
       return tbody;
     }
+    const plan = shelfRowPlan(entry, hasPrinter);
     const row = el('div', { class: 'row' });
-    if (entry.safetyCritical) row.append(el('strong', { class: 'replacement', text: REPLACEMENT_TEXT }));
-    else if (hasPrinter) row.append(button('Reprint', () => openReprint(entry.pack), { class: 'primary' }));
-    row.append(button('Open', () => { location.hash = routeHash({ name: 'pack', pack: entry.pack }); }));
-    row.append(button('Take one from stock', () => act(`/api/shelf/${entry.pack}/take`, {}), { disabled: entry.inStock < 1 }));
-    row.append(button('Edit', () => setMode(entry.pack, 'edit')));
-    if (hasPrinter) {
-      row.append(button('Design it', () => askKiro({ kind: 'design_part', pack: entry.pack, printer: defaults.printer, material: defaults.material, help })));
+    if (plan.primary === 'replacement') row.append(el('strong', { class: 'replacement', text: REPLACEMENT_TEXT }));
+    else if (plan.primary === 'reprint') row.append(button('Reprint', () => openReprint(entry.pack), { class: 'primary' }));
+    else if (plan.primary === 'design') {
+      row.append(button('Design it', () => askKiro({ kind: 'design_part', pack: entry.pack, printer: defaults.printer, material: defaults.material, help }), { class: 'primary' }));
       row.append(kiroLine('design'));
     }
-    if (entry.safetyCritical) row.append(button('Clear the safety flag\u2026', () => setMode(entry.pack, 'clear')));
-    else row.append(button('Mark as safety-critical', () => act(`/api/shelf/${entry.pack}/safety`, { safetyCritical: true }, 'Marked as safety-critical.')));
-    row.append(button('Delete\u2026', () => setMode(entry.pack, 'delete')));
-    li.append(row, help, photoControl(entry, status), status);
+    row.append(button('Take one from stock', () => act(`/api/shelf/${entry.pack}/take`, {}), { disabled: !plan.canTake }));
+    row.append(button('Edit', () => setMode(entry.pack, 'edit')));
+    // The less used actions wait in "More" so the row stays short.
+    const more = el('details', { class: 'more-menu' }, el('summary', { text: 'More' }));
+    const moreItems = el('div', { class: 'more-items' });
+    moreItems.append(button('Open', () => { location.hash = routeHash({ name: 'pack', pack: entry.pack }); }));
+    if (entry.safetyCritical) moreItems.append(button('Clear the safety flag\u2026', () => setMode(entry.pack, 'clear')));
+    else moreItems.append(button('Mark as safety-critical', () => act(`/api/shelf/${entry.pack}/safety`, { safetyCritical: true }, 'Marked as safety-critical.')));
+    moreItems.append(button('Delete\u2026', () => setMode(entry.pack, 'delete'), { class: 'danger' }));
+    moreItems.append(photoControl(entry, status));
+    more.append(moreItems);
+    row.append(more);
+    li.append(row, help, status);
     return tbody;
   }
 
   function photoControl(entry, status) {
-    const input = el('input', { type: 'file', id: uid('photo'), accept: PHOTO_TYPES.join(',') });
-    const label = el('label', { htmlFor: input.id, text: entry.photo ? 'Replace the photo' : 'Add a photo' });
+    // The real file input stays (hidden) so keyboards and screen readers keep working; its label looks like a button.
+    const input = el('input', { type: 'file', id: uid('photo'), accept: PHOTO_TYPES.join(','), class: 'file-input' });
+    const label = el('label', { htmlFor: input.id, class: 'button file-button', text: entry.photo ? 'Replace the photo' : 'Add a photo' });
+    const chosen = el('span', { class: 'small file-name', text: 'No photo chosen' });
+    input.addEventListener('change', () => {
+      chosen.textContent = input.files && input.files[0] ? input.files[0].name : 'No photo chosen';
+    });
     const send = button('Upload the photo', async () => {
       const file = input.files && input.files[0] ? input.files[0] : null;
       if (!file) {
@@ -1822,7 +1883,7 @@ function mountShelf(route) {
       status.textContent = result.ok ? '' : result.message;
       if (result.ok) await load();
     });
-    return el('div', { class: 'photo-control' }, label, input, send);
+    return el('div', { class: 'photo-control' }, input, label, chosen, send);
   }
 
   function editForm(entry) {
@@ -2826,20 +2887,26 @@ function mountSettings(route) {
     listSelect.append(el('option', { value: '', text: ctx.printerList.length ? 'Choose a printer from the list' : 'Loading the list\u2026' }));
     for (const printer of ctx.printerList) listSelect.append(el('option', { value: printer.id, text: printerLabel(printer) }));
     const addFromList = button('Add this printer', () => {
-      const picked = ctx.printerList.find((p) => p.id === listSelect.value);
-      if (!picked) {
-        status.textContent = 'Choose a printer from the list first.';
+      const chosen = listedPrinterRow(ctx.printerList, listSelect.value);
+      if (chosen.problem) {
+        status.textContent = chosen.problem;
+        listSelect.focus();
         return;
       }
-      addRow({ name: picked.maker && !picked.model.includes(picked.maker) ? `${picked.maker} ${picked.model}` : picked.model, bed: picked.bed, nozzle: picked.nozzle, gramsPerHour: null, from: picked.id });
+      addRow(chosen.row);
       markDirty();
-      status.textContent = '';
+      status.textContent = chosen.note;
     });
     const addOwn = button('Add my own printer', () => {
       addRow({ name: '', bed: ['', '', ''], nozzle: 0.4, gramsPerHour: null, from: 'the person' });
       markDirty();
     });
     const saveButton = button('Save the printers', () => {
+      const refusal = printersSaveProblem(rows.length);
+      if (refusal) {
+        status.textContent = refusal;
+        return undefined;
+      }
       const value = rows.map((row) => {
         const entry = {
           name: row.name.value,
@@ -2855,7 +2922,7 @@ function mountSettings(route) {
     }, { class: 'primary' });
     const node = settingsCard(
       'Printers',
-      el('p', { class: 'small', text: 'Bed sides 50 to 1000 mm, nozzle 0.1 to 2.0 mm, grams per hour 0.1 to 1000. Grams per hour has no default: until you enter it, print time and machine cost show "not set".' }),
+      el('p', { class: 'small', text: 'Bed sides 50 to 1000 mm, nozzle 0.1 to 2.0 mm, grams per hour 0.1 to 1000. A printer from the list starts with an estimated grams per hour: change it to what your printer really uses. For a printer of your own, until you enter it, print time and machine cost show "not set".' }),
       rowsHost,
       plainRow(listSelect, addFromList),
       plainRow(addOwn, saveButton),

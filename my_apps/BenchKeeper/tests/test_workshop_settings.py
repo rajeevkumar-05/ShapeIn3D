@@ -267,10 +267,13 @@ def test_the_checklist_is_finished_after_all_five_items_and_one_printer(app: Wor
 
 def test_all_five_saved_but_no_printer_is_not_finished(app: WorkshopApp) -> None:
     for item in ws.ITEMS:
-        save(app, item, GOOD[item])
-    response = save(app, "printers", [])
-    assert response.body["setup"]["finished"] is False
-    assert response.body["setup"]["hasPrinter"] is False
+        if item != "printers":
+            assert save(app, item, GOOD[item]).status == 200
+    response = save(app, "printers", [])  # an empty list is refused, so the printers item is never ticked
+    assert response.status == 400 and response.body["error"]["message"] == "Add at least one printer."
+    setup = app.settings_summary()["setup"]
+    assert setup["finished"] is False and setup["hasPrinter"] is False
+    assert "printers" not in setup["saved"]
 
 
 def test_a_missing_file_shows_a_welcome_not_an_error(app: WorkshopApp) -> None:

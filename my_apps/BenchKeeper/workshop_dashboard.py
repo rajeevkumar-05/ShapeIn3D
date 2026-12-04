@@ -9,12 +9,13 @@ from __future__ import annotations
 
 import datetime
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from fractions import Fraction
 from typing import Any
 
 import workshop_costs
 from workshop_printlog import LogLine
+from workshop_settings import Settings
 from workshop_shelf import ShelfEntry
 
 RECENT_LIMIT = 10
@@ -40,8 +41,52 @@ def month_of(moment: datetime.date | datetime.datetime, tz: datetime.tzinfo | No
     return moment.year, moment.month
 
 
+MONTH_NAMES = (
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+)  # fmt: skip
+
+
 def month_label(month: tuple[int, int]) -> str:
-    return f"{month[0]:04d}-{month[1]:02d}"
+    """The month in words, always in English whatever the machine's language: ``December 2026``."""
+    return f"{MONTH_NAMES[month[1] - 1]} {month[0]:04d}"
+
+
+# --- Settings the costs wait for ----------------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class MissingSetting:
+    """One setting that keeps a cost to print from being worked out, and where the person fixes it."""
+
+    item: str
+    text: str
+    link: str = "#/settings"
+
+    def as_json(self) -> dict[str, str]:
+        return {"item": self.item, "text": self.text, "link": self.link}
+
+
+def _names(names: Sequence[str]) -> str:
+    return ", ".join(names)
+
+
+def missing_cost_settings(settings: Settings) -> list[MissingSetting]:
+    """The settings the cost to print needs and does not have yet: grams per hour of a printer, price per kg of a
+    material and the machine cost per hour. A list is empty when everything is set."""
+    missing: list[MissingSetting] = []
+    if not settings.printers:
+        missing.append(MissingSetting("printers", "Add a printer"))
+    else:
+        no_speed = [p.name for p in settings.printers if p.grams_per_hour is None]
+        if no_speed:
+            missing.append(MissingSetting("printers", f"Grams per hour of {_names(no_speed)}"))
+    no_price = [m.name for m in settings.materials if m.price_per_kg is None]
+    if no_price:
+        missing.append(MissingSetting("materials", f"Price per kg of {_names(no_price)}"))
+    if settings.machine_cost_per_hour is None:
+        missing.append(MissingSetting("machine", "Machine cost per hour"))
+    return missing
 
 
 # --- Below_Stock (Requirement 4.1) ----------------------------------------------------------------------------------------
@@ -223,6 +268,7 @@ class MonthlySaving:
     covered: int
     left_out_missing: int
     left_out_currency: int
+    missing_settings: tuple[MissingSetting, ...] = ()
 
     @property
     def month_lines(self) -> int:
@@ -240,7 +286,7 @@ class MonthlySaving:
     def how_text(self) -> str:
         lines = _lines(self.covered)
         return (
-            f"Estimated: for each of the {lines} of {self.month} in {self.currency} with both costs, "
+            f"Estimated: for each of the {lines} of {self.month} in {self.currency or 'your currency'} with both costs, "
             "cost to buy × quantity − cost to print, added up."
         )
 
@@ -252,7 +298,7 @@ class MonthlySaving:
         if self.left_out_missing:
             parts.append(f"{_lines(self.left_out_missing)} without a cost to buy or a cost to print")
         if self.left_out_currency:
-            parts.append(f"{_lines(self.left_out_currency)} in another currency than {self.currency}")
+            parts.append(f"{_lines(self.left_out_currency)} in another currency than {self.currency or 'the one you chose'}")
         return f"Left out: {', '.join(parts)}."
 
     def as_json(self) -> dict[str, Any]:
@@ -269,6 +315,7 @@ class MonthlySaving:
             "leftOutMissingCost": self.left_out_missing,
             "leftOutOtherCurrency": self.left_out_currency,
             "leftOutText": self.left_out_text,
+            "missingSettings": [m.as_json() for m in self.missing_settings],
         }
 
 
@@ -342,6 +389,7 @@ def build_dashboard(
     currency: str,
     shelf_message: str | None = None,
     log_message: str | None = None,
+    missing_settings: Sequence[MissingSetting] = (),
 ) -> Dashboard:
     """Put the Dashboard together. ``entries`` or ``lines`` is None when that file cannot be read (its message is
     shown instead); the empty message needs both to be readable, no entry, no Tool_Pack and no log line."""
@@ -352,7 +400,7 @@ def build_dashboard(
         below_stock=tuple(below_stock(shelf, decide)),
         recent=tuple(recent_prints(log)),
         tools=tools_made(tools),
-        saving=monthly_saving(log, today, currency),
+        saving=replace(monthly_saving(log, today, currency), missing_settings=tuple(missing_settings)),
         empty=empty,
         shelf_message=shelf_message,
         log_message=log_message,

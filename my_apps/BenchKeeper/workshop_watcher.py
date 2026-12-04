@@ -195,6 +195,7 @@ class Watcher:
         loader: Loader = default_loader,
         saved_printers: Callable[[], Sequence[Mapping[str, Any]]] | None = None,
         checking: Callable[[str], bool] | None = None,
+        kiro_active: Callable[[], bool] | None = None,
         interval: float = LOOK_INTERVAL_SECONDS,
     ) -> None:
         self._paths = paths
@@ -204,6 +205,7 @@ class Watcher:
         self._loader = loader
         self._saved_printers = saved_printers
         self._checking = checking
+        self._kiro_active = kiro_active
         self._interval = interval
         self._lock = threading.Lock()
         self._cond = threading.Condition(self._lock)
@@ -283,6 +285,7 @@ class Watcher:
             approved=snap.approved,
             failed_in_a_row=snap.failed_in_a_row,
             printer_note=printer_note(snap.design_printer, saved),
+            kiro_active=bool(self._kiro_active()) if self._kiro_active is not None else True,
         )
 
     def status(self, pack: str, now_ns: int | None = None) -> PackStatus | None:

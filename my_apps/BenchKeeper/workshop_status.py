@@ -45,6 +45,8 @@ EARLIER_VERSION_TEXT = "This result may be for an earlier version"
 MSG_CANT_READ_DESIGN = "The design can't be read yet, so it can't be printed."
 MSG_CHECKING = "Checking… wait for the check to finish."
 MSG_KIRO_WORKING = "Kiro is working… wait for the check."
+CHECKING_DESIGN = "Checking the design… try again in a moment"
+MSG_CHECKING_DESIGN = f"{CHECKING_DESIGN}."
 MSG_WAIT_FOR_CHECK = "Wait for the check to finish before printing."
 MSG_REPORT_UNREADABLE = "The check result can't be read. Ask Kiro to look at this design."
 MSG_NOT_PASSING = "This part does not pass every check yet: click Fix with Kiro."
@@ -85,6 +87,8 @@ class PackFacts:
     approved: bool = False
     failed_in_a_row: int | None = None
     printer_note: str | None = None
+    #: False when Kiro is not installed or not in use: a design waiting for its check is then not "Kiro's work".
+    kiro_active: bool = True
 
 
 @dataclass(frozen=True)
@@ -123,6 +127,7 @@ class PackStatus:
     design_recent: bool
     report_recent: bool
     failed_in_a_row: int | None
+    kiro_active: bool = True
 
 
 # --- Pending and the card state ------------------------------------------------------------------------------------
@@ -192,7 +197,9 @@ def print_gate(facts: PackFacts) -> Gate:
         return Gate(False, MSG_CHECKING)
     report = _effective_report(facts)
     if not has_current_report(facts):
-        return Gate(False, MSG_KIRO_WORKING if card_state(facts) == "kiro_working" else MSG_WAIT_FOR_CHECK)
+        if card_state(facts) != "kiro_working":
+            return Gate(False, MSG_WAIT_FOR_CHECK)
+        return Gate(False, MSG_KIRO_WORKING if facts.kiro_active else MSG_CHECKING_DESIGN)
     if not isinstance(report, ParsedReport):
         return Gate(False, MSG_REPORT_UNREADABLE)
     if not report.passes:
@@ -342,7 +349,7 @@ def compute_status(facts: PackFacts) -> PackStatus:
             note = EARLIER_VERSION_TEXT if facts.maybe_earlier else None
             status = StatusLine(singular_findings(report.first_line), "pass" if state == "passes" else "fail", note=note)
         elif state == "kiro_working":
-            status = StatusLine("Kiro is working…", "working", spinner=True)
+            status = StatusLine("Kiro is working…" if facts.kiro_active else CHECKING_DESIGN, "working", spinner=True)
             previous_label = PREVIOUS_LABEL if previous is not None else None
         else:
             status = StatusLine("Not checked yet", "not_checked", greyed=True)
@@ -357,7 +364,11 @@ def compute_status(facts: PackFacts) -> PackStatus:
     age_report = facts.now_ns - facts.report_mtime_ns if facts.report_mtime_ns is not None else PENDING_LIMIT_NS
     return PackStatus(
         card_state=state,
-        card_text="Checking…" if facts.checking and state == "kiro_working" else _card_text(state, report if current else None),
+        card_text=(
+            "Checking…"
+            if state == "kiro_working" and (facts.checking or not facts.kiro_active)
+            else _card_text(state, report if current else None)
+        ),
         status=status,
         checks=checks,
         findings=findings,
@@ -371,6 +382,7 @@ def compute_status(facts: PackFacts) -> PackStatus:
         design_recent=facts.design_exists and age_design < PENDING_LIMIT_NS,
         report_recent=age_report < PENDING_LIMIT_NS,
         failed_in_a_row=facts.failed_in_a_row,
+        kiro_active=facts.kiro_active,
     )
 
 
@@ -475,7 +487,7 @@ def next_step(situation: Situation) -> str:
     if status.status.kind == "checking":
         return LINE_CHECKING
     if status.card_state == "kiro_working":
-        return LINE_WORKING
+        return LINE_WORKING if status.kiro_active else CHECKING_DESIGN
     if status.card_state != "passes":
         return LINE_FIX
     if not status.approved:

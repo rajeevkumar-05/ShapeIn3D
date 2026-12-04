@@ -54,7 +54,14 @@ FAILS = "FAILS: 1 findings\nmin_wall: the wall is thin (measured 0.5 mm, require
 class Rig:
     """A WorkshopApp over a temporary BenchKeeper with one passing spare part on its shelf."""
 
-    def __init__(self, tmp_path: Path, *, part: dict[str, Any] | None = None, printer: dict[str, Any] | None = None) -> None:
+    def __init__(
+        self,
+        tmp_path: Path,
+        *,
+        part: dict[str, Any] | None = None,
+        printer: dict[str, Any] | None = None,
+        with_printer: bool = True,
+    ) -> None:
         workshop = make_workshop_layout(tmp_path)
         for name in ("printers.json", "materials.json"):
             shutil.copy(WORKSHOP_DIR / "Assets" / name, workshop / "Assets" / name)
@@ -63,7 +70,8 @@ class Rig:
         self.started: list[list[str]] = []
         self.fail_shelf_write = False
         self.app = self.new_app()
-        self.app.settings.save_item("printers", [printer or PRINTER])
+        if with_printer:
+            self.app.settings.save_item("printers", [printer or PRINTER])
         self.app.settings.save_item("materials", [MATERIAL])
         self.app.settings.save_item("machine", 10)
         self.pack = self.app.shelf.add(part or PART)
@@ -428,8 +436,8 @@ def test_a_tool_pack_an_example_and_an_unknown_pack_are_not_reprinted(rig: Rig) 
     assert rig.started == [] and len(rig.app.reprints) == 0
 
 
-def test_no_printer_means_no_reprint(rig: Rig) -> None:
-    rig.app.settings.save_item("printers", [])
+def test_no_printer_means_no_reprint(tmp_path: Path) -> None:
+    rig = Rig(tmp_path, with_printer=False)  # no printer was ever saved
     refused(rig.open(), 409, "no_printer")
     assert len(rig.app.reprints) == 0
 

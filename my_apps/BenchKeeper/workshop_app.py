@@ -12,7 +12,7 @@ import os
 import re
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import date
 from pathlib import Path
@@ -236,6 +236,7 @@ class WorkshopApp:
             loader=loader,
             saved_printers=self._saved_printers,
             checking=self.checker.is_running,
+            kiro_active=self._kiro_active,
         )
         #: The Chat_Bridge (Requirement 18): it starts after the watcher and closes before it and the AutoChecker. A
         #: test may pass a bridge of its own; the bridge starts no process until ``start()``.
@@ -262,6 +263,10 @@ class WorkshopApp:
         self.reprint_offered: Callable[[str, str], bool] = reprint_offered or self.reprints.may_download
         #: The shelf file writer of the Reprint record; tests replace it to make the shelf write fail.
         self._reprint_writer: Callable[[Any, bytes], None] = reprint_writer or atomic_write
+
+    def _kiro_active(self) -> bool:
+        """Whether Kiro's chat is installed, signed in and running, so a design waiting for its check is Kiro's work."""
+        return bool(self.chat.state().available)
 
     def _load_assets(self) -> None:
         """Read ``Assets/printers.json`` and ``Assets/materials.json`` once; a broken one is logged and answered as 500."""
@@ -637,6 +642,8 @@ class WorkshopApp:
         return ApiResponse(200, self._entry_body(entry))
 
     def _shelf_take(self, request: ApiRequest) -> ApiResponse:
+        if request.body:
+            return _error(400, "bad_entry", workshop_shelf.MSG_BAD_FIELDS)
         try:
             entry = self.shelf.take_one(str(request.pack))
         except ShelfRefused as refused:
@@ -1409,7 +1416,12 @@ class WorkshopApp:
         return decide
 
     def _dashboard(
-        self, shelf: ShelfState, *, has_printer: bool, currency: str
+        self,
+        shelf: ShelfState,
+        *,
+        has_printer: bool,
+        currency: str,
+        missing_settings: Sequence[workshop_dashboard.MissingSetting] = (),
     ) -> tuple[workshop_dashboard.Dashboard, list[ShelfEntry] | None]:
         """The Dashboard from the shelf, the Print_Log and the Tool_Packs; the Example_Packs are not among them."""
         entries = None if isinstance(shelf, ShelfUnreadable) else [e for e in shelf if isinstance(e, ShelfEntry)]
@@ -1437,6 +1449,7 @@ class WorkshopApp:
             currency=currency,
             shelf_message=shelf_message,
             log_message=log_message,
+            missing_settings=missing_settings,
         )
         return dashboard, entries
 
@@ -1503,7 +1516,12 @@ class WorkshopApp:
         setup = workshop_settings.setup_state(read)
         has_printer = bool(read.settings.printers)
         shelf = self.shelf_state()
-        dashboard, entries = self._dashboard(shelf, has_printer=has_printer, currency=read.settings.currency)
+        dashboard, entries = self._dashboard(
+            shelf,
+            has_printer=has_printer,
+            currency=read.settings.currency,
+            missing_settings=workshop_dashboard.missing_cost_settings(read.settings),
+        )
         situation = self._situation(
             view,
             pack,

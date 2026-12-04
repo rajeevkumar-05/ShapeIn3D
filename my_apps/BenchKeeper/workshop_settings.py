@@ -56,6 +56,7 @@ MSG_UNREADABLE = (
 MSG_WELCOME = "Welcome! Fill in the setup checklist to start."
 MSG_ONE_VALUE = "Send one value for this setting."
 MSG_NO_ITEM = "There is no such setting."
+MSG_ADD_PRINTER = "Add at least one printer."
 
 Number = int | float
 
@@ -438,7 +439,10 @@ class SettingsStore:
         elif item == "currency":
             changed = replace(base, currency=validate_currency(value))
         elif item == "printers":
-            changed = replace(base, printers=validate_printers(value, self._printer_ids))
+            printers = validate_printers(value, self._printer_ids)
+            if not printers:
+                raise SettingError(MSG_ADD_PRINTER)
+            changed = replace(base, printers=printers)
         elif item == "materials":
             changed = replace(base, materials=validate_materials(value))
         elif item == "machine":

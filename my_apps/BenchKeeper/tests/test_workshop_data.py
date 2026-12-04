@@ -52,9 +52,10 @@ def test_every_printer_entry_has_its_fields_positive_sizes_an_https_source_and_a
     ids = [e["id"] for e in entries]
     assert len(set(ids)) == len(ids)
     for entry in entries:
-        assert set(entry) == {"id", "maker", "model", "bed", "nozzle", "source", "read"}, entry["id"]
+        assert set(entry) == {"id", "maker", "model", "bed", "nozzle", "gramsPerHour", "source", "read"}, entry["id"]
         for key in ("id", "maker", "model"):
             assert isinstance(entry[key], str) and entry[key].strip()
+        assert _positive(entry["gramsPerHour"]), entry["id"]
         assert len(entry["bed"]) == 3 and all(_positive(side) for side in entry["bed"]), entry["id"]
         assert _positive(entry["nozzle"]), entry["id"]
         assert entry["source"].startswith("https://"), entry["id"]
@@ -152,7 +153,9 @@ def app(temp_repo: Path) -> WorkshopApp:
 def test_get_printers_answers_the_printer_list(app: WorkshopApp) -> None:
     response = get(app, "/api/printers")
     assert response.status == 200
-    assert response.body["printers"] == json.loads(PRINTERS.read_text(encoding="utf-8"))["printers"]
+    # Every file entry comes back as it is, with the flag that says its grams per hour is an estimate.
+    expected = [{**e, "gramsPerHourIsEstimate": True} for e in json.loads(PRINTERS.read_text(encoding="utf-8"))["printers"]]
+    assert response.body["printers"] == expected
 
 
 def test_get_printers_answers_500_when_the_list_is_broken(temp_repo: Path) -> None:

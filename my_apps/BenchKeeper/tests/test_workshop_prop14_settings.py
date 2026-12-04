@@ -35,7 +35,7 @@ _side = _numbers(ws.BED_MIN_MM, ws.BED_MAX_MM)
 
 @st.composite
 def _printers(draw: st.DrawFn) -> tuple[ws.Printer, ...]:
-    count = draw(st.integers(0, 4))
+    count = draw(st.integers(1, 4))  # an empty printer list is refused on purpose (see the test at the end)
     result = []
     for number in range(1, count + 1):
         grams = draw(st.one_of(st.none(), _numbers(ws.GRAMS_PER_HOUR_MIN, ws.GRAMS_PER_HOUR_MAX)))
@@ -150,3 +150,12 @@ def test_saving_every_item_reads_back_the_same_values(folder: Path, settings: ws
         ws.ITEMS,
     )
     assert read.settings == expected
+
+
+def test_an_empty_printer_list_is_refused_and_nothing_is_written(tmp_path: Path) -> None:
+    path = tmp_path / "workshop.json"
+    store = ws.SettingsStore(path)
+    with pytest.raises(ws.SettingError) as caught:
+        store.save_item("printers", [])
+    assert str(caught.value) == ws.MSG_ADD_PRINTER == "Add at least one printer."
+    assert not path.exists()

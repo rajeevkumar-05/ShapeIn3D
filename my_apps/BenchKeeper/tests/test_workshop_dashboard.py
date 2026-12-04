@@ -140,7 +140,7 @@ def test_the_monthly_saving_covers_the_months_complete_lines_in_the_current_curr
     body = saving.as_json()
     assert body["label"] == "estimated"
     assert body["amount"] == "21.25" and body["text"] == f"{RUPEE}21.25"
-    assert body["month"] == "2025-06"
+    assert body["month"] == "June 2025"
     assert body["covered"] == 2 and body["leftOut"] == 3
     assert "2 lines" in body["how"]
     assert "2 lines without a cost" in body["leftOutText"]
