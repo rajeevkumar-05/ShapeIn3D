@@ -2,7 +2,7 @@
 
 The SDK in `packages/shapein3d-sdk` is checked by one GitHub Actions workflow, [`.github/workflows/sdk-ci.yml`](../../.github/workflows/sdk-ci.yml). It runs on every pull request to `main`, on every push to `main`, and on demand (Actions tab, "SDK CI", "Run workflow"). Every command it runs can be run locally; the commands are listed below.
 
-Status of this document: the commands were run locally on Windows x64 with Python 3.12.10 (M013). Whether they pass on GitHub's Ubuntu and Windows runners is recorded in [SDK_ROADMAP.md](SDK_ROADMAP.md) only once a workflow run has been observed.
+Status of this document: the commands were first run locally on Windows x64 with Python 3.12.10 (M013). The workflow now runs 13 jobs: lint and type check; tests on Ubuntu and Windows (base, images, full) and on macOS Apple Silicon arm64 (base, full); distribution on Ubuntu, Windows and macOS; and the Ubuntu, Windows and macOS determinism comparison. All 13 passed on `main` in run 44678121836; results per milestone are in [SDK_ROADMAP.md](SDK_ROADMAP.md).
 
 ## Jobs
 
@@ -128,7 +128,7 @@ The offline parts run in every test job: `tests/test_quickstart.py` (the example
 
 | Group | What | Why | How it is tested |
 |---|---|---|---|
-| exact | Box tessellation, translation and scaling, unit conversion, canonical mesh digest, plan compilation, every exporter, the readers, measurements, assembly interference and clearance reports, and since M015 sphere and cylinder tessellation, rotations and their exports | Only IEEE 754 basic operations, exact rationals, `math.fsum`, float `repr`, `struct`, and sine and cosine correctly rounded by the SDK in integers (ADR-007) | Digests pinned in the test; the `Cross-platform determinism` job fails if Ubuntu and Windows differ |
+| exact | Box tessellation, translation and scaling, unit conversion, canonical mesh digest, plan compilation, every exporter, the readers, measurements, assembly interference and clearance reports, and since M015 sphere and cylinder tessellation, rotations and their exports | Only IEEE 754 basic operations, exact rationals, `math.fsum`, float `repr`, `struct`, and sine and cosine correctly rounded by the SDK in integers (ADR-007) | Digests pinned in the test; the `Cross-platform determinism` job fails if Windows or macOS differs from Ubuntu |
 | libm | Results that call the C library's `math.sin` or `math.cos`: none since M015 (kept so reports stay comparable) | The last bit can differ between C libraries | Not pinned. `LibmBoundTests` still bounds curved coordinates and rotations against a `decimal` reference (4 ulp of the radius, 8 ulp of the largest coordinate), now as an independent second check |
 | engine | Manifold3D Boolean results | Third-party engine | Not pinned. Volume within `1e-6` of the analytic value, area within `1e-9` relative, bounds within `1e-9` |
 

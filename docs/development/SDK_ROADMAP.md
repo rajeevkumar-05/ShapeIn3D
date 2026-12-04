@@ -2,10 +2,10 @@
 
 Statuses: Not started, In progress, Implemented, Testing, Verified, Blocked.
 
-## Current status (20 November 2026, `main` at 346909c)
+## Current status (20 November 2026, `main` at c9a9dcf)
 
-PRs #20 to #29 are merged and no pull request is open. PR #29 was a documentation-only reconciliation, not an
-implementation milestone (see [below](#documentation-reconciliation-pr-29)). M014-T02 to M019 are delivered:
+PRs #20 to #30 are merged. PRs #29 and #30 were documentation-only reconciliations, not implementation milestones
+(see [below](#documentation-reconciliation-pr-29)). M014-T02 to M019 are delivered:
 
 | Milestone | PR | Merge commit | Verified CI run (PR head) | Post-merge run | Platforms in CI | Status |
 |---|---|---|---|---|---|---|
@@ -30,6 +30,14 @@ time) as merge commit 346909cb21f031af689bf9e7e51717003a994d3e. SDK CI run 44622
 and post-merge run 44623193783 (`push` on 346909c) each passed 13 of 13 jobs: lint and type check; tests on Ubuntu
 and Windows (base, images, full) and macOS (base, full); distribution on Ubuntu, Windows and macOS; and the Ubuntu,
 Windows and macOS determinism comparison. GitHub records no submitted review on PR #29.
+
+### Documentation reconciliation (PR #30)
+
+[PR #30](https://github.com/rajeevkumar-05/ShapeIn3D/pull/30) ("docs: record PR29 merge and final CI verification")
+recorded PR #29 in this section. Documentation only: one Markdown file, 13 additions and 2 deletions. Final PR head
+1fa0bcee9f9d552a8d29c9c36db1347bc9738aa5; merge commit c9a9dcf10b1b786dc2f73de741da5532b442c5c4. SDK CI run
+44677572519 (`pull_request` on 1fa0bce) and post-merge run 44678121836 (`push` on c9a9dcf) each passed 13 of 13 jobs,
+with tests, distribution and determinism on Ubuntu, Windows and macOS. GitHub records no submitted review on PR #30.
 
 Implemented is not released. Still open, and not to be marked done without evidence: a public PyPI release and a
 release tag; the authors and the PyPI name (owner decisions,
@@ -206,15 +214,20 @@ None were needed. The seven PRs merged without conflicts, and no code or test wa
 
 ## M013: Cross-platform CI and quality gates
 
-Branch `feat/m013-cross-platform-ci-quality-gates`, based on `main` at b06a886 (PRs #11 to #17 merged). Status: **Testing**. Verified locally on Windows x64; the GitHub Actions run on Ubuntu and Windows has not been observed yet.
+Branch `feat/m013-cross-platform-ci-quality-gates`, based on `main` at b06a886 (PRs #11 to #17 merged). Status: **Merged** (PR #18, merge commit e3940f1e3fa6be9977246aef2a993256addcd3e0). When this section and the PR
+description were written, only local verification on Windows x64 existed and the GitHub Actions run was pending. GitHub
+now shows run 44258432965 (`pull_request` on the PR head e2d847b, 10 of 10 jobs, finished shortly before the merge) and
+post-merge run 44259162229 (`push` on e3940f1, 10 of 10). M013 introduced CI on Ubuntu and Windows; M016 added macOS
+Apple Silicon. The current workflow passed all 13 jobs on `main` in run 44678121836 (lint and type check, tests and
+distribution on the three systems, three-platform determinism).
 
 | Area | Implementation | Status |
 |---|---|---|
-| Workflow | `.github/workflows/sdk-ci.yml`: lint and type check; tests on Ubuntu and Windows in the base, images and full configurations; cross-platform determinism comparison; distribution on Ubuntu and Windows. See [CI.md](CI.md) | Local replay passed on Windows; GitHub run pending |
+| Workflow | `.github/workflows/sdk-ci.yml`: lint and type check; tests on Ubuntu and Windows in the base, images and full configurations; cross-platform determinism comparison; distribution on Ubuntu and Windows. See [CI.md](CI.md) | Local replay passed on Windows; GitHub runs 44258432965 and 44259162229 passed (10 of 10); extended to macOS by M016 |
 | Configuration check | `scripts/check_test_environment.py`: the installed optional modules match the configuration, and every skip has a documented reason the configuration allows | Verified locally |
 | Lint | Ruff 0.17.5, rules E4, E7, E9, F, W, B, UP; tests with E4, E7, E9, F, W | Passes; 53 bugbear and pyupgrade findings in tests not yet enforced |
 | Type check | mypy 2.4.1, strict, Pydantic plugin, `src` and `scripts`; `scripts/check_types.py` with `mypy-baseline.txt` | Passes; 103 of the 136 errors on b06a886 fixed with type-only or behaviour-preserving changes, 33 baselined in older modules |
-| Determinism | `scripts/determinism_report.py` and `tests/test_cross_platform_determinism.py`: exact results pinned, libm results within an ulp bound of a `decimal` reference, engine results by measurement | Verified on Windows; Linux pending |
+| Determinism | `scripts/determinism_report.py` and `tests/test_cross_platform_determinism.py`: exact results pinned, libm results within an ulp bound of a `decimal` reference, engine results by measurement | Verified on Windows, then in CI on Ubuntu and Windows; since M016 also on macOS arm64 (current: run 44678121836, 13 of 13) |
 | Distribution | Smoke script now checks the exact Boolean volume and STL, OBJ, PLY and GLB read-back in both modes | Verified locally |
 | Dependency pins | `requirements/constraints.txt`, `requirements/test.txt`, `requirements/lint.txt` | Used by the local replay |
 
@@ -250,7 +263,7 @@ This is a foundational subtask of M012B. It does not deliver general natural-lan
 | Executor | `_place`: exact translation from the bounds of both executed meshes, rounded once, applied with the transform kernel; `StepRecord.offset` | Tested, including rotated, scaled, curved and chained placements |
 | Text | place / put / position with right of, left of, in front of, behind, above, below, on top of, under (and synonyms), gaps in any unit, centered; center ... on / in; align ... along / with the side of; `unsupported_relationship`; `another`; existing texts unchanged | Tested, including diagnostics, determinism and fuzzing |
 | Offline proof | `tests/test_local_first.py` composes four assemblies under the network and subprocess guard with no engine | Tested |
-| Determinism | An exact assembly case in `scripts/determinism_report.py`, pinned in `tests/test_cross_platform_determinism.py` | Verified on Windows; Linux pending (CI) |
+| Determinism | An exact assembly case in `scripts/determinism_report.py`, pinned in `tests/test_cross_platform_determinism.py` | Verified in CI on Ubuntu, Windows and (since M016) macOS arm64; current: run 44678121836, 13 of 13 |
 | Example | `examples/spatial-composition/compose_assembly.py` | Runs with no extra |
 
 Limitations: bounding-box relations only (no oriented boxes, surface contact, collision detection or avoidance, physics, load or manufacturability analysis); one reference object per statement; no absolute positioning or automatic layout; curved shapes are measured on their tessellated meshes. Interference between placed parts is now checked by M014-T01 (below).
@@ -272,7 +285,7 @@ Verification record:
 | Limits | `InterferenceLimits` (pairs, faces, bounding-box checks, exact tests, grid entries, point tests), budgets shared per assembly, never a false `separate` | Tested |
 | Assembly | `verification.verify_assembly` and `AssemblySpec`: all pairs or listed pairs, name order, `assembly_interference` check (touching warns, or fails with `touching_is_failure`) | Tested |
 | Workflow | `GeometryGenerationWorkflow(assembly=..., assembly_blocks_export=...)`, `GenerationResult.assembly`, `assembly_interference_failed`, `assembly_verification_incomplete`; unchanged without `assembly` | Tested |
-| Offline and determinism | Offline workload under the network and subprocess guard; an exact interference case pinned in the determinism report | Verified on Windows; Linux pending (CI) |
+| Offline and determinism | Offline workload under the network and subprocess guard; an exact interference case pinned in the determinism report | Verified in CI on Ubuntu, Windows and (since M016) macOS arm64; current: run 44678121836, 13 of 13 |
 | Example | `examples/assembly-verification/verify_assembly.py` | Runs with no extra |
 
 Limitations: exact on stored (possibly rounded) coordinates with no tolerance; valid single-shell solids only for containment and touching; no formal proof for every degenerate configuration (tested against references); quadratic worst case bounded by limits; no clearance (candidate M014-T02), interference volume, collision avoidance, physics or manufacturability.

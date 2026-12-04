@@ -58,7 +58,7 @@ Modules that produce contract data: upload ingestion (media inputs), image prepa
 - Ingestion does not fetch URLs; applications supply bytes.
 - The SDK ships no storage implementation. Applications own storage and supply readers and sinks.
 - GLB exports keep the SDK's right-handed +Z-up frame. The file's `asset.extras.shapein3d` records `axes_converted` as false, so a viewer that assumes glTF's Y-up convention shows the model rotated.
-- Curved coordinates (spheres, cylinders, cones, tubes) and rotations use sine and cosine that the SDK rounds correctly itself, in integer arithmetic, instead of the platform's `math` library, so they and their mesh digests are bit-identical across platforms (M015, ADR-007; verified on Ubuntu and Windows in CI). Digests of curved shapes computed with SDK versions before M015 can differ by one ulp in some coordinates on some platforms.
+- Curved coordinates (spheres, cylinders, cones, tubes) and rotations use sine and cosine that the SDK rounds correctly itself, in integer arithmetic, instead of the platform's `math` library, so they and their mesh digests are bit-identical across platforms (M015, ADR-007; verified in CI on Ubuntu and Windows, and since M016 on macOS arm64). Digests of curved shapes computed with SDK versions before M015 can differ by one ulp in some coordinates on some platforms.
 - `GenerationResult.model_dump_json()` fails when an export contains bytes that are not valid UTF-8 (binary STL, binary PLY and GLB). Use `model_dump()` and store the bytes separately.
 - Mesh Booleans need the optional `geometry-mesh` extra. Without it they fail with the structured code `kernel_unavailable`.
 - The SDK is synchronous and reads no file or network except through application-supplied readers and sinks.
