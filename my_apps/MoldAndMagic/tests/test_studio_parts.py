@@ -293,10 +293,67 @@ def test_the_example_design_is_what_its_parts_list_makes_and_passes_the_app_chec
     bed = plan.design["printer"]["bed"]
     assert bed[:2] == [180, 180]
     info = pack_parts_inside(EXAMPLE, library, None)
-    assert info is not None and info["ok"] and info["designMatches"] and info["batches"] == 2
+    assert info is not None and info["ok"] and info["designMatches"] and info["batches"] == 5
+    assert [p["name"] for p in plan.design["parts"]] == ["base", "lid", "skid", "wheel_left", "wheel_right"]
+    # The face is cut right through the lid (from below it to above it), at the front half of the lid.
     lid = features(plan, "lid")
-    carve = [f for f in lid if f["block"] == "cutout" and f["size"][2] == pytest.approx(body.CARVE_DEPTH + 1.0)]
-    assert len(carve) >= 8 and all(f["at"][2] >= lid[0]["at"][2] + lid[0]["size"][2] - body.CARVE_DEPTH - 1e-6 for f in carve)
+    plate = lid[0]
+    bottom, top = plate["at"][2], plate["at"][2] + plate["size"][2]
+    face = [f for f in lid if f["block"] == "cutout"]
+    assert len(face) >= 20
+    assert all(f["at"][2] < bottom and f["at"][2] + f["size"][2] > top and f["at"][0] > 0 for f in face)
+    reach = max(abs(f["at"][1]) + f["size"][0] / math.sqrt(2) for f in face)
+    assert reach >= 20 and reach <= plate["size"][1] / 2 - 4, "large, with material all around it"
+
+
+# --- 5b. The car ------------------------------------------------------------------------------------------------------
+
+
+def test_the_car_is_long_and_low_and_stands_on_three_points(library: Library) -> None:
+    plan = plan_for(library, "car", CAR, style="jack_o_lantern")
+    assert plan.ok, plan.findings
+    shell = features(plan, "base")[0]
+    assert shell["size"][0] > 2 * shell["size"][1] and shell["size"][0] <= 180 - 5
+    skid = features(plan, "skid")[0]
+    assert skid["at"][2] == -body.GROUND_CLEARANCE and skid["height"] == body.GROUND_CLEARANCE and skid["at"][0] > 0
+    poses = {p["part"]: p for p in body.summary(plan)["assembled"]}
+    assert set(poses) == {"wheel_left", "wheel_right"}
+    for p in plan.placed:
+        if p.part.id != "n20_motor":
+            continue
+        assert p.part.shaft is not None
+        x, _, z = body._port_face(p, "+x", p.part.shaft.at)
+        pose = poses["wheel_left" if p.side("+x") == "-y" else "wheel_right"]
+        assert pose["to"][0] == pytest.approx(x) and pose["to"][2] == pytest.approx(z)
+        assert z - body.WHEEL_D / 2 == pytest.approx(-body.GROUND_CLEARANCE), "the wheels stand level with the skid"
+        assert x - body.WHEEL_D / 2 >= -shell["size"][0] / 2 + plan.settings.wall + body.WHEEL_CLEAR - 1e-6, "clear of the rear posts"
+
+
+def test_each_wheel_prints_flat_with_a_d_hole_and_tread_grooves(library: Library) -> None:
+    plan = plan_for(library, "car", CAR)
+    wheel = features(plan, "wheel_left")
+    assert min(f["at"][2] for f in wheel if f["block"] in ("tube", "cylinder")) == 0.0
+    assert wheel[0]["block"] == "tube" and wheel[0]["outer"] == 42.0
+    grooves = next(f for f in wheel if f["block"] == "cutout" and "repeat" in f)
+    assert grooves["repeat"]["count"] >= 12
+    centre = wheel[0]["at"]
+    d_cuts = [f for f in wheel if f["block"] == "cutout" and "repeat" not in f]
+    tops = [f["at"][1] - centre[1] + f["size"][1] / 2 for f in d_cuts]
+    bottoms = [f["at"][1] - centre[1] - f["size"][1] / 2 for f in d_cuts]
+    flat = body.D_ACROSS_FLAT - 1.5 + body.D_FIT
+    assert max(tops) == pytest.approx(flat, abs=1e-3) and -min(bottoms) > flat, "a D: one flat side"
+    for f in d_cuts:  # every cut stays inside the D's round side
+        half_x, half_y = f["size"][0] / 2, f["size"][1] / 2
+        cy = f["at"][1] - centre[1]
+        assert math.hypot(half_x, abs(cy) + half_y) <= 1.5 + body.D_FIT + 1e-3
+
+
+def test_a_wheel_is_turned_onto_its_shaft_for_the_view() -> None:
+    pose = {"part": "wheel_left", "turn": 90, "from": [10.0, -60.0, 0.0], "to": [-50.0, -33.0, 13.0]}
+    moved = body.posed_vertices([10.0, -60.0, 0.0, 10.0, -60.0, 8.0, 31.0, -60.0, 0.0], pose)
+    assert moved == [-50.0, -33.0, 13.0, -50.0, -41.0, 13.0, -29.0, -33.0, 13.0]
+    right = body.posed_vertices([0.0, 0.0, 8.0], {"turn": -90, "from": [0, 0, 0], "to": [0, 33, 13]})
+    assert right == [0.0, 41.0, 13.0]
 
 
 def test_the_example_passes_every_sdk_check(tmp_path: Path) -> None:

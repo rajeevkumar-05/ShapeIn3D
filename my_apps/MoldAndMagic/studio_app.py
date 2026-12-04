@@ -39,6 +39,7 @@ from studio_files import (
     read_design_bytes,
 )
 from studio_history import HistoryKeeper, Version
+from studio_body import posed_vertices
 from studio_parts_routes import PartsRoutes, blocked_reason, merge_marks, pack_parts_inside
 from studio_paths import StudioPaths, is_pack_name, pack_dir
 from studio_report import WORDING, ParsedReport, Unreadable, parse_report, short_reason
@@ -681,6 +682,14 @@ class StudioApp:
             get_logger().warning("parts_inside_failed %s", error.__class__.__name__)
             return {"problem": "The parts list could not be read.", "rows": [], "findings": [], "notes": [], "ok": False}
 
+    def _assembled_poses(self, folder: Path) -> dict[str, dict[str, Any]]:
+        """Where each part made in print pose sits on the object (a car's wheels), when the design is the one its
+        parts list makes; otherwise nothing is moved."""
+        info = self._parts_inside(folder)
+        if not info or not info.get("designMatches"):
+            return {}
+        return {str(pose["part"]): pose for pose in info.get("assembled") or []}
+
     def _parts_block(self, folder: Path) -> ApiResponse | None:
         why = blocked_reason(self._parts_inside(folder))
         return _error(409, "not_ready", why) if why else None
@@ -776,13 +785,18 @@ class StudioApp:
             return _error(409, "cannot_show", built.message or FAILED_TEXT)
         if built.state == STATE_READY and built.payload is not None:
             payload = built.payload
+            poses = self._assembled_poses(folder) if current else {}
+            parts = []
+            for p in payload["parts"]:
+                item = {k: p[k] for k in ("name", "colour", "vertices", "triangles")}
+                if p["name"] in poses:  # a car's wheel: shown on its shaft, not flat as it prints
+                    item["vertices"] = posed_vertices(p["vertices"], poses[p["name"]])
+                parts.append(item)
             return ApiResponse(
                 200,
                 {
                     "sha256": sha,
-                    "parts": [
-                        {k: p[k] for k in ("name", "colour", "vertices", "triangles")} for p in payload["parts"]
-                    ],
+                    "parts": parts,
                     "components": [
                         {k: c[k] for k in ("name", "colour", "opacity", "vertices", "triangles")}
                         for c in payload["components"]

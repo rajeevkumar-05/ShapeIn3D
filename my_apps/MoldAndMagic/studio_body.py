@@ -6,9 +6,15 @@ A pack's ``parts_inside.json`` says which parts go inside and which body shape t
      "printer": {"bed": [180, 180, 180], "nozzle": 0.4},
      "parts": [{"id": "n20_motor", "count": 2}, {"id": "esp32_devkitc"}]}
 
-``body`` is ``box``, ``cylinder``, ``sphere`` or ``auto`` (Box or Cylinder, whichever is smaller). ``printer`` is
-optional; without it the saved printer (``my_printer.json``) is used. A part not in the library is given in full as
-``{"custom": {...an entry in the library's form...}}``.
+``body`` is ``box``, ``cylinder``, ``sphere``, ``car`` or ``auto`` (Box or Cylinder, whichever is smaller).
+``printer`` is optional; without it the saved printer (``my_printer.json``) is used. A part not in the library is given
+in full as ``{"custom": {...an entry in the library's form...}}``.
+
+Car: a long, low box on two printed drive wheels and a front skid. The two motors sit at the back on raised cradles,
+their shafts out through the side walls; the other parts stand in a line down the middle, the one with a port at the
+front (its port through the front wall), small parts with a port at the back. Each wheel (42 mm, a D-shaped hub for
+the 3 mm shaft, tread grooves) and the skid are their own parts in print pose; ``summary`` gives the turn and move
+that show each wheel on its shaft. With the jack-o'-lantern style the face is cut right through the lid.
 
 ``plan_body`` places the parts and writes the design as blocks only (it never builds geometry). Box and Cylinder:
 a base and a flat lid joined by 4 screws, screw posts at the parts' mounting holes, an opening in the wall for every
@@ -42,7 +48,7 @@ from typing import Any
 from studio_parts_library import Library, LibraryError, LibraryPart, load_library, parse_library
 
 SPEC_NAME = "parts_inside.json"
-BODIES = ("box", "cylinder", "sphere", "auto")
+BODIES = ("box", "cylinder", "sphere", "car", "auto")
 STYLES = ("jack_o_lantern",)
 DEFAULT_PRINTER: dict[str, Any] = {"bed": [220.0, 220.0, 250.0], "nozzle": 0.4}
 MAX_COUNT = 10
@@ -59,6 +65,28 @@ CARVE_DEPTH = 0.6  # the pumpkin face is cut this deep into the lid: surface det
 SLAB = 1.0  # the sphere's outside steps, in mm of height
 MIN_STEP = 0.4  # the least a step of the sphere's outside may come in, in mm
 LAYOUT_GAP = 10.0  # between the sphere's pieces in print pose
+# The car. The wheel is a printed part, so its sizes are this design's own; the shaft's are the library's.
+WHEEL_D = 42.0
+WHEEL_W = 8.0  # the tyre's width, which is also the hub's length
+WHEEL_RIM = 4.0  # the tyre's wall, from the tread inward
+WHEEL_WEB = 2.4  # the disc between rim and hub
+WHEEL_HUB_D = 10.0
+WHEEL_GAP = 1.0  # between the wheel's inner face and the side wall
+WHEEL_CLEAR = 1.0  # between the wheel and the rear corner posts
+WHEEL_GROOVES = 24
+GROOVE_W = 1.6
+GROOVE_DEPTH = 1.0
+WHEEL_HOLES = 6  # lightening holes in the web
+WHEEL_HOLE_D = 7.0
+MIN_ENGAGEMENT = 3.0  # the least length of shaft inside the hub
+# The 3 mm D shaft's flat is not in the maker's published text: 2.5 mm across the flat is assumed (measure yours,
+# 2.4 to 2.6 mm) and the hole is D_FIT larger on every side. Print one wheel first and try it on the shaft.
+D_ACROSS_FLAT = 2.5
+D_FIT = 0.1
+GROUND_CLEARANCE = 8.0  # from the floor to the underside of the body
+SKID_D = 16.0
+SKID_SCREW_SPACING = 8.0
+FACE_GROW = 0.1  # each square of the face is this much larger, so neighbours overlap instead of sharing a face
 LIMITS_TEXT = (
     "Mold & Magic designs printable parts that fit your components. It does not simulate motion, balance or motor "
     "torque: whether a robot drives, rolls or tips over is for you to test."
@@ -435,6 +463,125 @@ def _row_items(row: Mapping[str, Any]) -> list[tuple[str, LibraryPart, int]]:
     return [x for x in (row["start"], row["end"], row["alone"]) if x is not None] + list(row["middle"])
 
 
+def _yaw_facing(part: LibraryPart, side: str) -> int | None:
+    """The turn that points every horizontal port of ``part`` at ``side``, or None."""
+    needed = _sides(part)
+    return next((y for y in (0, 90, 180, 270) if all(_SIDE_TURN[y][s] == side for s in needed)), None)
+
+
+def _long_along_x(part: LibraryPart) -> int:
+    return 0 if part.box[0] >= part.box[1] else 90
+
+
+def motor_raise(part: LibraryPart, wall: float) -> float:
+    """How far a car's motor sits above the floor, so the body clears the ground by ``GROUND_CLEARANCE``."""
+    assert part.shaft is not None
+    return WHEEL_D / 2 - GROUND_CLEARANCE - wall - part.shaft.at[1]
+
+
+def layout_car(spec: Spec, settings: Settings) -> Layout:
+    """Place the parts for a car: two motors at the back, shafts out through the -y and +y walls, raised so the body
+    clears the ground; behind them a space so the wheels clear the rear corner posts; the other parts in a line down
+    the middle (the one with a port at the front, its port through the front wall); small parts with a port at the
+    back, their port through the rear wall; a wire path along the -y wall and between the motors."""
+    wall = settings.wall
+    floor = wall
+    findings: list[tuple[str, str]] = []
+    instances = _instances(spec)
+    motors = [(n, p) for n, p in instances if _is_axle_motor(p)]
+    stacked = [(n, p) for n, p in instances if p.mount == "stack"]
+    rest = [(n, p) for n, p in instances if (n, p) not in motors and (n, p) not in stacked]
+    if len(motors) != 2:
+        findings.append(("no_collision", f"a car needs exactly two drive motors with a shaft out of one end; the list has {len(motors)}"))
+    pair = motors[:2]
+    with_ports = sorted((x for x in rest if _sides(x[1])), key=lambda np: (-np[1].box[0] * np[1].box[1], np[0]))
+    front = with_ports[0] if with_ports else None
+    plain = sorted((x for x in rest if not _sides(x[1])), key=lambda np: (-np[1].box[0] * np[1].box[1], np[0]))
+    others = with_ports[1:]
+
+    # The axle row. A motor's centre sits 2 mm + half its footprint in from the start of its slot.
+    fx_motor = max((footprint(p, 90)[0] for _, p in pair), default=0.0)
+    slot = fx_motor + 4.0
+    setback = max(0.0, WHEEL_D / 2 + WHEEL_CLEAR - (2.0 + fx_motor / 2)) if pair else 0.0
+    x_start = setback + slot if pair else 0.0
+    motor_width = sum(footprint(p, 90)[1] for _, p in pair) + WIRE_GAP
+
+    # Small parts with a port go at the back when the space behind the motors holds them, else beside the front part.
+    back: list[tuple[str, LibraryPart, int]] = []
+    beside: list[tuple[str, LibraryPart, int]] = []
+    for name, part in others:
+        yaw = _yaw_facing(part, "-x")
+        if yaw is not None and footprint(part, yaw)[0] <= setback - 1.0 and not back:
+            back.append((name, part, yaw))
+            continue
+        yaw = _yaw_facing(part, "+y")
+        if yaw is None:
+            findings.append(("no_collision", f'"{name}" has ports on {len(_sides(part))} sides; the car has no place where every one faces a wall'))
+            yaw = 0
+        beside.append((name, part, yaw))
+    line: list[tuple[str, LibraryPart, int]] = [(n, p, _long_along_x(p)) for n, p in plain]
+    if front is not None:
+        yaw = _yaw_facing(front[1], "+x")
+        if yaw is None:
+            findings.append(("no_collision", f'"{front[0]}" has ports on {len(_sides(front[1]))} sides; only one side can face the front wall'))
+            yaw = 0
+        line.append((front[0], front[1], yaw))
+    widest = max((footprint(p, y)[1] for _, p, y in line), default=0.0)
+    width = max(motor_width, widest + 2 * WIRE_GAP, 20.0)
+    length = x_start + sum(footprint(p, y)[0] for _, p, y in line)
+    length = max(length, x_start + 20.0)
+    hx, hy = length / 2, width / 2
+
+    placed: list[Placed] = []
+    for k, (name, part) in enumerate(pair):
+        yaw = 270 if k == 0 else 90
+        fx, fy = footprint(part, yaw)
+        cx = setback + 2.0 + fx / 2
+        cy = fy / 2 if k == 0 else width - fy / 2
+        side = "-y" if k == 0 else "+y"
+        z = floor + max(motor_raise(part, wall), 0.0)
+        placed.append(Placed(name, part, yaw, cx - hx, cy - hy, z, f"base, at the back on a raised cradle, shaft through the {side} wall", "axle"))
+    cursor = x_start
+    for name, part, yaw in line:
+        fx, fy = footprint(part, yaw)
+        is_front = front is not None and name == front[0]
+        rest_z = floor + (POST_H if part.mount in ("posts", "top") and part.holes and part.hole_z == 0 else 0.0)
+        where = "base, at the front, its port through the front (+x) wall" if is_front else "base, down the middle"
+        row = "A" if (is_front or part.warm) else "line"
+        placed.append(Placed(name, part, yaw, cursor + fx / 2 - hx, 0.0, rest_z, where, row))
+        cursor += fx
+    for name, part, yaw in back:
+        fx, fy = footprint(part, yaw)
+        placed.append(Placed(name, part, yaw, fx / 2 - hx, 0.0, floor, "base, at the back, its port through the rear (-x) wall", "back"))
+    if beside:
+        host = next(p for p in placed if front is not None and p.name == front[0]) if front is not None else None
+        x0 = (host.keep_box[0] if host else x_start - hx) + 2.0
+        for name, part, yaw in beside:
+            fx, fy = footprint(part, yaw)
+            placed.append(Placed(name, part, yaw, x0 + fx / 2, hy - fy / 2, floor, "base, against the +y wall", "B"))
+            x0 += fx
+    for name, part in stacked:
+        host = next((p for p in placed if p.part.id in part.stack_on), None)
+        if host is None:
+            findings.append(("no_collision", f'"{name}" stacks on {", ".join(part.stack_on)}, and none is listed'))
+            continue
+        top = host.z + host.part.box[2]
+        placed.append(Placed(name, part, host.yaw, host.cx, host.cy, top, f'on top of "{host.name}"', host.row))
+
+    channels: list[tuple[str, float, float, float, float]] = []
+    front_x0 = next((p.keep_box[0] for p in placed if front is not None and p.name == front[0]), length - hx)
+    if front_x0 > x_start - hx + 1e-9:
+        channels.append(("wires_side", x_start - hx, -hy, front_x0, -hy + WIRE_GAP))
+    if len(pair) == 2:
+        low = footprint(pair[0][1], 270)[1]
+        high = width - footprint(pair[1][1], 90)[1]
+        channels.append(("wires_axle", setback - hx, low - hy, setback + slot - hx, high - hy))
+
+    tops = [p.keep_box[5] for p in placed]
+    height = max([*tops, floor + WIRE_H, floor + 10.0]) - floor
+    return Layout(length, width, round(height, 3), placed, channels, findings)
+
+
 # --- Building the design (blocks only) -------------------------------------------------------------------------------
 
 
@@ -460,6 +607,7 @@ class Plan:
     findings: list[tuple[str, str]]
     notes: list[str]
     hollow: tuple[float, float] | None = None  # sphere: bore diameter, height
+    assembled: list[dict[str, Any]] = field(default_factory=list)  # car: how to show each wheel on its shaft
 
     @property
     def ok(self) -> bool:
@@ -569,9 +717,92 @@ def pumpkin_face(cx: float, cy: float, top: float, length: float, width: float) 
     return cuts
 
 
-def _box_or_cylinder(spec: Spec, settings: Settings, kind: str) -> Plan:
+def _diamonds_for_triangle(u: float, v: float, h: float, depth: int) -> list[tuple[float, float, float]]:
+    """Squares turned 45 degrees (centre u, v and half their diagonal) that fill a triangle pointing up: base centre
+    (u, v), height h, base 2h. Each square fills the top of a triangle and leaves two half-size triangles below it."""
+    out: list[tuple[float, float, float]] = []
+
+    def fill(mu: float, mv: float, ph: float, left: int) -> None:
+        out.append((mu, mv + ph / 2, ph / 2))
+        if left > 0:
+            fill(mu - ph / 2, mv, ph / 2, left - 1)
+            fill(mu + ph / 2, mv, ph / 2, left - 1)
+
+    fill(u, v, h, depth)
+    return out
+
+
+def lantern_face(front: float, base_top: float, lid_t: float, half_width: float) -> tuple[list[dict[str, Any]], float]:
+    """A bold jack-o'-lantern face cut right through the lid, so a light inside shines out: two triangle eyes and a
+    triangle nose pointing up, and a jagged grin of overlapping squares (their corners make the teeth). Every cut is
+    a straight cut through a flat plate, so it prints without support. The face looks toward +x (the front): its "up"
+    is -x. Returns the cuts and the x of the top of the face (for the stem)."""
+    scale = min(1.0, half_width / 26.0)
+    centre = front - 8.0 - 19.0 * scale
+    z, height = base_top - 0.5, lid_t + 1.0
+    cuts: list[dict[str, Any]] = []
+
+    def square(u: float, v: float, half: float) -> None:
+        side = half * scale * math.sqrt(2.0) + FACE_GROW
+        cuts.append({"block": "cutout", "size": _pt(side, side, height), "at": _pt(centre - v * scale, -u * scale, z), "yaw": 45.0})
+
+    for su in (-1.0, 1.0):  # eyes
+        for u, v, half in _diamonds_for_triangle(su * 12.0, 8.0, 8.0, 2):
+            square(u, v, half)
+    for u, v, half in _diamonds_for_triangle(0.0, -1.0, 5.0, 2):  # nose
+        square(u, v, half)
+    for k in range(-3, 4):  # the grin: a curve of overlapping squares
+        square(7.0 * k, -14.0 + 3.0 * (k / 3.0) ** 2, 5.0)
+    return cuts, centre - 16.0 * scale
+
+
+def _d_hole(x: float, y: float, z: float, height: float) -> list[dict[str, Any]]:
+    """A D-shaped hole for the 3 mm D shaft, from straight cuts inside the D (the flat toward +y): a round side of
+    1.5 mm radius and the flat at D_ACROSS_FLAT from the round side, both D_FIT larger."""
+    r = 1.5 + D_FIT
+    flat = D_ACROSS_FLAT - 1.5 + D_FIT
+    cuts: list[dict[str, Any]] = []
+    for half in (0.4, 0.8, math.sqrt(r * r - flat * flat), 1.35, 1.5):
+        bottom = -math.sqrt(r * r - half * half)
+        top = min(flat, -bottom)
+        cuts.append({"block": "cutout", "size": _pt(2 * half, top - bottom, height), "at": _pt(x, y + (top + bottom) / 2, z)})
+    return cuts
+
+
+def wheel_features(x: float, y: float) -> list[dict[str, Any]]:
+    """A drive wheel in print pose (flat, its inner face down): tyre with tread grooves across it, web with
+    lightening holes, hub with the D-shaped hole."""
+    r = WHEEL_D / 2
+    feats: list[dict[str, Any]] = [
+        {"block": "tube", "outer": WHEEL_D, "inner": _r(WHEEL_D - 2 * WHEEL_RIM), "height": WHEEL_W, "at": _pt(x, y, 0)},
+        {"block": "cylinder", "diameter": _r(WHEEL_D - 2 * WHEEL_RIM + 1.0), "height": WHEEL_WEB, "at": _pt(x, y, 0)},
+        {"block": "cylinder", "diameter": WHEEL_HUB_D, "height": WHEEL_W, "at": _pt(x, y, 0)},
+        {"block": "hole", "diameter": WHEEL_HOLE_D, "depth": _r(WHEEL_WEB + 1.0), "at": _pt(x + 11.0, y, -0.5),
+         "repeat": {"count": WHEEL_HOLES, "around": _pt(x, y)}},
+        # From GROOVE_DEPTH inside the tread to 1.4 mm outside it: the wall check's sample points on the groove's
+        # sides then stay well clear of the tread itself, where the land would read as a thin sliver.
+        {"block": "cutout", "size": _pt(GROOVE_DEPTH + 1.4, GROOVE_W, WHEEL_W + 1.0), "at": _pt(x + r + (1.4 - GROOVE_DEPTH) / 2, y, -0.5),
+         "repeat": {"count": WHEEL_GROOVES, "around": _pt(x, y)}},
+    ]
+    return feats + _d_hole(x, y, -0.5, WHEEL_W + 1.0)
+
+
+def posed_vertices(vertices: Sequence[float], pose: Mapping[str, Any]) -> list[float]:
+    """A part's vertices (flat x, y, z list) moved from print pose to where it sits on the car: turned ``turn``
+    degrees (90 or -90) about the x axis through ``from``, then moved to ``to``."""
+    fx, fy, fz = (float(v) for v in pose["from"])
+    tx, ty, tz = (float(v) for v in pose["to"])
+    s = 1.0 if pose["turn"] == 90 else -1.0
+    out: list[float] = []
+    for i in range(0, len(vertices) - 2, 3):
+        dx, dy, dz = vertices[i] - fx, vertices[i + 1] - fy, vertices[i + 2] - fz
+        out += [round(tx + dx, 4), round(ty - s * dz, 4), round(tz + s * dy, 4)]
+    return out
+
+
+def _box_or_cylinder(spec: Spec, settings: Settings, kind: str, car: bool = False) -> Plan:
     wall, fit = settings.wall, settings.fit
-    lay = layout_parts(spec, settings)
+    lay = layout_car(spec, settings) if car else layout_parts(spec, settings)
     findings = list(lay.findings)
     notes: list[str] = []
     hx, hy = lay.length / 2, lay.width / 2
@@ -662,13 +893,16 @@ def _box_or_cylinder(spec: Spec, settings: Settings, kind: str) -> Plan:
                 for off in offsets:
                     cuts.append(_side_hole(walls, side, centre[0] + off, centre[1], centre[2], fd + 2 * fit))
                     holes_at[side].append((centre[0] + off, (fd + 2 * fit) / 2))
-            # Two cradle walls hold the motor on the floor.
+            # Two cradle walls hold the motor on the floor (a car's motor also sits on a block that raises it).
             fx, fy = footprint(part, p.yaw)
+            lift = p.z - wall
+            if lift > 1e-9:
+                base.append({"block": "box", "size": _pt(fx - 2 * part.clearance, fy - 2 * part.clearance, lift), "at": _pt(p.cx, p.cy, wall)})
             for sx in (-1, 1):
                 cx = p.cx + sx * (fx / 2 + 1.0)
                 span = fy - 6.0
                 cy = p.cy + (1.0 if side == "-y" else -1.0)
-                base.append({"block": "box", "size": _pt(2.0, span, min(6.0, part.box[2] * 0.6)), "at": _pt(cx, cy, wall)})
+                base.append({"block": "box", "size": _pt(2.0, span, lift + min(6.0, part.box[2] * 0.6)), "at": _pt(cx, cy, wall)})
 
     # Vents beside warm parts: a row of round holes in the wall next to them (lid slots in a cylinder).
     for p in lay.placed:
@@ -691,7 +925,12 @@ def _box_or_cylinder(spec: Spec, settings: Settings, kind: str) -> Plan:
         notes.append(f'"{p.name}" runs warm: vents next to it')
     base += cuts
 
-    if spec.style == "jack_o_lantern":
+    if spec.style == "jack_o_lantern" and car:
+        face_cuts, face_top = lantern_face(hx + wall, base_h, lid_t, hy + wall - 6.0)
+        lid += face_cuts
+        lid.append({"block": "cylinder", "diameter": 8.0, "height": 6.0, "at": _pt(face_top - 10.0, 0.0, base_h + lid_t)})
+        notes.append("the face is cut right through the lid, so a light inside shines out")
+    elif spec.style == "jack_o_lantern":
         span_x = lay.length + 2 * wall if kind == "box" else 2 * radius / math.sqrt(2)
         span_y = lay.width + 2 * wall if kind == "box" else 2 * radius / math.sqrt(2)
         lid += pumpkin_face(0.0, 0.0, base_h + lid_t, span_x, span_y)
@@ -705,14 +944,49 @@ def _box_or_cylinder(spec: Spec, settings: Settings, kind: str) -> Plan:
     for name, x0, y0, x1, y1 in lay.channels:
         components.append({"name": name, "shape": "box", "size": _pt(x1 - x0, y1 - y0, WIRE_H), "at": _pt((x0 + x1) / 2, (y0 + y1) / 2, wall),
                            "source": f"the wire path between the parts, {WIRE_GAP:g} mm wide and {WIRE_H:g} mm high (Mold & Magic)"})
+    parts: list[dict[str, Any]] = [{"name": "base", "features": base}, {"name": "lid", "features": lid}]
+    joins: list[dict[str, Any]] = [{"parts": ["base", "lid"], "by": "screws", "screws": len(bosses)}]
+    assembled: list[dict[str, Any]] = []
+    if car:
+        # The skid under the front: as tall as the ground clearance, held by two screws down through the floor.
+        skid_x = hx - SKID_D / 2 - 8.0
+        screws_at = [(skid_x, -SKID_SCREW_SPACING / 2), (skid_x, SKID_SCREW_SPACING / 2)]
+        base += [{"block": "hole", "diameter": _r(SCREW_D + 2 * fit), "depth": _r(wall + 1.0), "at": _pt(x, y, -0.5)} for x, y in screws_at]
+        skid: list[dict[str, Any]] = [{"block": "cylinder", "diameter": SKID_D, "height": GROUND_CLEARANCE, "at": _pt(skid_x, 0, -GROUND_CLEARANCE)}]
+        skid += [{"block": "hole", "diameter": PILOT_D, "depth": 6.5, "at": _pt(x, y, -6.0)} for x, y in screws_at]
+        parts.append({"name": "skid", "features": skid})
+        joins.append({"parts": ["base", "skid"], "by": "screws", "screws": len(screws_at)})
+        # The wheels, flat beside the body as they print; ``assembled`` turns each onto its shaft.
+        r = WHEEL_D / 2
+        for p in lay.placed:
+            axle = p.part.shaft
+            if axle is None or not _is_axle_motor(p.part):
+                continue
+            side = p.side(axle.side)
+            sign = -1.0 if side == "-y" else 1.0
+            sxw, _, szw = _port_face(p, axle.side, axle.at)
+            name = "wheel_left" if side == "-y" else "wheel_right"
+            wx, wy = -hx / 2, sign * (hy + wall + 10.0 + r)
+            parts.append({"name": name, "features": wheel_features(wx, wy)})
+            assembled.append({"part": name, "turn": 90 if sign < 0 else -90, "from": _pt(wx, wy, 0.0),
+                              "to": _pt(sxw, sign * (hy + wall + WHEEL_GAP), szw)})
+            engagement = axle.length - p.part.clearance - wall - WHEEL_GAP
+            if engagement < MIN_ENGAGEMENT - 1e-9:
+                findings.append(("joins", f'the shaft of "{p.name}" reaches only {engagement:.1f} mm into its wheel\'s hub; it needs {MIN_ENGAGEMENT:g} mm'))
+            if sxw - r < -hx + WHEEL_CLEAR - 1e-6:
+                findings.append(("no_collision", f'the wheel on "{p.name}" would rub on the rear corner posts'))
+            if abs((szw - r) + GROUND_CLEARANCE) > 1e-6:
+                findings.append(("no_collision", f'the wheel on "{p.name}" does not stand level with the skid; the motor is too low'))
+        notes.append(f"stands on three points: two {WHEEL_D:g} mm wheels and a skid, {GROUND_CLEARANCE:g} mm off the ground")
+        notes.append(f"the wheels' D-shaped hole assumes {D_ACROSS_FLAT:g} mm across the shaft's flat: print one wheel first and try it")
     design = {
         "name": spec.name,
         "printer": {"bed": list(settings.bed), "nozzle": settings.nozzle},
         "components": components,
-        "parts": [{"name": "base", "features": base}, {"name": "lid", "features": lid}],
-        "joins": [{"parts": ["base", "lid"], "by": "screws", "screws": len(bosses)}],
+        "parts": parts,
+        "joins": joins,
     }
-    plan = Plan(spec, settings, kind, design, lay.placed, openings, posts, findings, notes)
+    plan = Plan(spec, settings, "car" if car else kind, design, lay.placed, openings, posts, findings, notes, assembled=assembled)
     plan.findings += check_box_joins(plan, bosses, lid_hole_d)
     plan.findings += check_room(plan)
     return plan
@@ -950,6 +1224,8 @@ def plan_body(spec: Spec, printer: Mapping[str, Any] | None = None) -> Plan:
         return _sphere(spec, settings)
     if spec.body in ("box", "cylinder"):
         return _box_or_cylinder(spec, settings, spec.body)
+    if spec.body == "car":
+        return _box_or_cylinder(spec, settings, "box", car=True)
     box, cylinder = _box_or_cylinder(spec, settings, "box"), _box_or_cylinder(spec, settings, "cylinder")
     box_area = _footprint_area(box)
     chosen = box if box_area <= _footprint_area(cylinder) or not cylinder.ok else cylinder
@@ -985,6 +1261,7 @@ def summary(plan: Plan) -> dict[str, Any]:
         "fit": plan.settings.fit,
         "ok": plan.ok,
         "limits": LIMITS_TEXT,
+        "assembled": [dict(pose) for pose in plan.assembled],
     }
 
 

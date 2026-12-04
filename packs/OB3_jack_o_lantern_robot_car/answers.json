@@ -1,11 +1,12 @@
 {
-  "object": "Jack-o'-lantern robot car: a box body around 2 N20 motors, a 2 x 18650 holder, an ESP32 DevKit and a slide switch",
+  "object": "Jack-o'-lantern robot car",
+  "description": "A long, low two-wheel robot car body with a front skid and a jack-o'-lantern face cut through its lid, built around 2 N20 motors, a 2 x 18650 holder, an ESP32 DevKit and a slide switch.",
   "answers": [
     {"stage": 1, "question": "What do you want made?", "answer": "A small robot car body, styled as a jack-o'-lantern, built around the parts I own.", "source": "the person, 2026-12-04"},
     {"stage": 2, "question": "Which parts go inside?", "answer": {"n20_motor": 2, "holder_2x18650": 1, "esp32_devkitc": 1, "slide_switch": 1}, "source": "my_apps/MoldAndMagic/Assets/parts_library.json (sizes from each maker's published drawing or the common module size, see notes.md)"},
-    {"stage": 3, "question": "Which body shape?", "answer": "Box: a base and a flat lid joined by 4 M2.5 screws, the motors' shafts out through the side walls.", "source": "the person, 2026-12-04"},
+    {"stage": 3, "question": "Which body shape?", "answer": "Car: a longer-than-wide box (base and flat lid, 4 M2.5 screws) about 8 mm off the ground, on two printed 42 mm drive wheels on the motor shafts and a printed front skid.", "source": "the person, final polish request"},
     {"stage": 4, "question": "Which printer?", "answer": {"bed": [180, 180, 180], "nozzle": 0.4}, "source": "the person: it must fit a small 180 x 180 mm bed, 2026-12-04"},
-    {"stage": 5, "question": "Style?", "answer": "A carved pumpkin face on the lid, 0.6 mm deep (surface detail only), and a small stem.", "source": "the person, 2026-12-04"},
-    {"stage": "checkpoint 1", "question": "Do you agree to the proposed pieces?", "answer": "Agreed: base and lid, each its own print job.", "source": "the person, 2026-12-04"}
+    {"stage": 5, "question": "Style?", "answer": "A bold jack-o'-lantern face cut right through the front of the lid (triangle eyes, triangle nose, jagged toothy grin) so an LED inside glows through, and a small stem.", "source": "the person, final polish request"},
+    {"stage": "checkpoint 1", "question": "Do you agree to the proposed pieces?", "answer": "Agreed: base, lid, skid and two wheels, each its own print job.", "source": "the person, final polish request"}
   ]
 }

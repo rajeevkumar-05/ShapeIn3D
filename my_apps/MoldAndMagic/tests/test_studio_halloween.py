@@ -348,11 +348,11 @@ def test_the_wood_is_dark_aged_planking_with_grain_cracks_and_a_knot() -> None:
     assert wood.count("<path") >= 8 and "S" in wood, "wavy grain lines"
     assert 'stroke="#1c1109"' in wood and "L47 14L43 22" in wood, "a crack"
     assert "<ellipse" in wood, "a knot"
-    assert re.search(r'viewBox="0 0 160 48"', wood), "a tile that repeats along the plank"
-    grain = re.findall(r'<path d="M0 (\d+)[^"]*?160 (\d+)"', wood)
-    assert len(grain) == 8
-    for start, end in grain:
-        assert start == end, "the grain meets itself at the tile's edges, so repeating shows no seam"
+    assert re.search(r'viewBox="0 0 480 48"', wood), "one piece, wide enough for the longest plank"
+    assert 'preserveAspectRatio="none"' in wood, "it fills the plank's height and any extra width, with no gaps"
+    assert wood.count("L47 14L43 22") == 1 and wood.count("<ellipse") == 2, "one crack and one knot, never a second"
+    grain = re.findall(r'<path d="M0 (\d+)[^"]*?480 (\d+)"', wood)
+    assert len(grain) == 8, "every grain line runs the full length"
 
 
 # --- The page: decorations are aria-hidden, take no clicks and sit behind the content -------------------------------
@@ -617,7 +617,10 @@ def test_each_plank_is_one_pointed_weathered_wood_sign_with_the_text_directly_on
     assert "box-shadow: none" in plank and "color: var(--on-plank)" in plank, "no inner box, text on the wood"
     wood = _rule("button.plank::before")
     assert "inset: 0" in wood and "z-index: -1" in wood, "the wood fills the whole button, behind its text"
-    assert 'url("/assets/wood.svg")' in wood and "repeat-x" in wood, "weathered wood with grain and cracks"
+    assert 'url("/assets/wood.svg") left center / max(480px, 100%) 100% no-repeat' in wood, (
+        "weathered wood in one continuous piece: never repeated, so a long plank shows no seam or second crack"
+    )
+    assert "repeat-x" not in wood
     assert wood.count("radial-gradient") == 2, "two nail heads"
     assert re.search(r"clip-path: polygon\(0 0, calc\(100% - 20px\) 0, 100% 50%, calc\(100% - 20px\) 100%, 0 100%\)", wood), (
         "a pointed end"

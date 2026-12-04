@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "jack_o_lantern_robot_car",
-  "body": "box",
+  "body": "car",
   "style": "jack_o_lantern",
   "printer": {"bed": [180, 180, 180], "nozzle": 0.4},
   "parts": [

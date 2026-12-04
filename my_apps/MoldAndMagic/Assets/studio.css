@@ -230,7 +230,8 @@ textarea { width: 100%; min-height: 6rem; resize: vertical; }
 }
 /* Each plank is as wide as its text plus room for the nails and the tip: the left nail (6 to 14 px) ends 16 px before
    the text, the right nail (40 to 32 px from the right edge) starts 12 px after it, and the 20 px tip starts 12 px
-   after that nail. A plank never shrinks below its text and never wraps it. */
+   after that nail. A plank never shrinks below its text and never wraps it. The wood is one piece, never repeated:
+   480 px of it, stretched for a wider plank, so a long plank ("Chat with Kiro (ready)") shows no second crack. */
 button.plank {
   position: relative;
   isolation: isolate;
@@ -257,7 +258,7 @@ button.plank::before {
   background:
     radial-gradient(circle, #cbbd9f 0 1.3px, #1c1109 1.8px 3px, transparent 3.4px) 6px 50% / 8px 8px no-repeat,
     radial-gradient(circle, #cbbd9f 0 1.3px, #1c1109 1.8px 3px, transparent 3.4px) calc(100% - 32px) 50% / 8px 8px no-repeat,
-    url("/assets/wood.svg") left center / 160px 100% repeat-x;
+    url("/assets/wood.svg") left center / max(480px, 100%) 100% no-repeat;
   clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 50%, calc(100% - 20px) 100%, 0 100%);
 }
 button.plank:hover, button.plank:focus-visible { filter: brightness(1.2); }
